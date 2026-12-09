@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
 from .common import on_rmtree_error
+from .projects import in_repo as _in_repo, stale as _stale
 from .disk_scan import DiskTree, scan_disk, system_drive, top_level, forget
 
 
@@ -24,7 +25,7 @@ class Rule:
     deletable: bool = False
     default: bool = False
     check: Optional[Callable[[str], bool]] = None
-    pick: Optional[Callable[[str], bool]] = None  # tick sẵn theo từng đường dẫn, thay cho default
+    pick: Optional[Callable[[str], Tuple[bool, str]]] = None  # (tick sẵn?, lý do) theo từng đường dẫn
 
 
 _DS_VER = re.compile(r"^(?:([A-Za-z]+\d+,\d+)\s+)?(\d+(?:\.\d+)*)")
@@ -49,47 +50,40 @@ def _near(*rel: str) -> Callable[[str], bool]:
     return lambda p: any(os.path.exists(os.path.join(p, r)) for r in rel)
 
 
-def _in_repo(p: str) -> bool:
-    d = os.path.dirname(p)
-    for _ in range(12):
-        if os.path.exists(os.path.join(d, ".git")):
-            return True
-        parent = os.path.dirname(d)
-        if parent == d:
-            break
-        d = parent
-    return False
-
-
 def _repo_and(*rel: str) -> Callable[[str], bool]:
     near = _near(*rel)
     return lambda p: _in_repo(p) and near(p)
 
 
+_SHARED = "Kho thư viện dùng chung mọi dự án, nên giữ (xoá là dự án nào cũng phải tải lại)"
 _RULES = [Rule(re.compile(p, re.I), *rest) for p, *rest in [
-    (r"\\node_modules$", "Thư viện npm, npm install lại khi cần", BUILD, True, True, _repo_and("../package.json")),
-    (r"\\target$", "Build Rust/Java, như cargo clean", BUILD, True, True,
-     _repo_and("../Cargo.toml", "../pom.xml", "CACHEDIR.TAG")),
-    (r"\\build$", "Build Flutter/Gradle, build lại được", BUILD, True, True,
-     _repo_and("../pubspec.yaml", "../build.gradle", "../build.gradle.kts")),
-    (r"\\(\.next|\.turbo|\.parcel-cache|\.dart_tool)$", "Cache build, tạo lại khi build", BUILD, True, True, _in_repo),
+    (r"\\node_modules$", "Thư viện npm, npm install lại khi cần", BUILD, True, False, _repo_and("../package.json"),
+     _stale),
+    (r"\\target$", "Build Rust/Java, như cargo clean", BUILD, True, False,
+     _repo_and("../Cargo.toml", "../pom.xml", "CACHEDIR.TAG"), _stale),
+    (r"\\build$", "Build Flutter/Gradle, build lại được", BUILD, True, False,
+     _repo_and("../pubspec.yaml", "../build.gradle", "../build.gradle.kts"), _stale),
+    (r"\\(\.next|\.turbo|\.parcel-cache|\.dart_tool)$", "Cache build, tạo lại khi build", BUILD, True, False, _in_repo,
+     _stale),
     (r"\\dist\d*$", "Bản đóng gói, build lại được", BUILD, True, False, _repo_and("../package.json")),
-    (r"\\library\\developer\\xcode\\deriveddata$", "Build Xcode, tạo lại khi build", BUILD, True, True),
+    (r"\\library\\developer\\xcode\\deriveddata$", "Build Xcode dùng chung mọi dự án, tạo lại khi build", BUILD, True, False),
     (r"\\library\\developer\\xcode\\archives$", "Bản archive Xcode cũ", BUILD, True, False),
     (r"\\library\\developer\\xcode\\(ios|watchos|tvos|visionos) devicesupport\\[^\\]+$",
-     "Symbol debug máy thật, Xcode chép lại khi cắm máy", CACHE, True, False, None, _old_device_support),
+     "Symbol debug máy thật, Xcode chép lại khi cắm máy", CACHE, True, False, None,
+     lambda p: (True, "đã có bản mới hơn") if _old_device_support(p) else (False, "bản mới nhất, nên giữ")),
     (r"\\library\\developer\\coresimulator\\devices$", "Simulator iOS: dọn bằng xcrun simctl delete unavailable", VM),
-    (r"\\library\\caches\\(homebrew|cocoapods|pip|yarn|go-build|jetbrains)$", "Cache, tự tải lại khi cần", CACHE, True, True),
+    (r"\\library\\caches\\(homebrew|cocoapods|pip|yarn|go-build|jetbrains)$", _SHARED, CACHE),
     (r"docker\.raw$|\\library\\containers\\com\.docker\.docker$",
      "Ổ ảo Docker Desktop: dọn ở Dọn nhanh, mục Docker, ổ tự co lại", VM),
     (r"\\application support\\com\.docker\.install\\in_progress$", "Bản cập nhật Docker tải dở", DL, True, False),
     (r"\\(\.gradle|\.nuget\\packages|\.cargo\\registry|go\\pkg\\mod|\.m2\\repository|\.pub-cache|"
-     r"uv\\cache|pip\\cache|yarn\\cache|pnpm\\store|npm-cache)$", "Cache thư viện, tự tải lại khi build", CACHE, True, True),
+     r"uv\\cache|pip\\cache|yarn\\cache|pnpm\\store|npm-cache)$", _SHARED, CACHE),
     (r"\\workspacestorage$", "Dữ liệu workspace cũ của VS Code/Cursor", CACHE, True, False),
     (r"\\\.rustup$", "Toolchain Rust: gỡ bản cũ bằng rustup toolchain uninstall", CACHE),
     (r"\\\.cache\\(huggingface|torch|whisper)$|\\ollama\\models$|\\\.lmstudio\\models$",
      "Model tải về, tải lại khi cần", AI, True, False),
-    (r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, True, False, _near("pyvenv.cfg")),
+    (r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, True, False, _near("pyvenv.cfg"),
+     _stale),
     (r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, True, False),
     (r"\\appdata\\local\\docker$|docker_data\.vhdx$|ext4\.vhdx$", "Docker/WSL: dùng nút Docker VHDX", VM),
     (r"\.(vhdx?|vmdk|vdi)$", "Ổ đĩa ảo, chỉ bỏ cùng máy ảo đó", VM),
@@ -192,8 +186,8 @@ def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
         if not r:
             continue
         picked.append(path)
-        pick = r.pick(path) if r.pick else r.default
-        note = r.text + ((" · đã có bản mới hơn" if pick else " · bản mới nhất, nên giữ") if r.pick else "")
+        pick, why = r.pick(path) if r.pick else (r.default, "")
+        note = r.text + (" · " + why if why else "")
         out.append(Suggestion(path, size, r, is_file, can_delete(path), pick, note))
         if len(out) >= limit:
             break

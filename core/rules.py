@@ -144,7 +144,7 @@ RULES: List[CleanRule] = [
         name="Gói cập nhật Windows cũ & Logs" if IS_WIN else "Xcode DerivedData & Build Cache",
         description="",
         group=SYS_GROUP_NAME,
-        default_selected=True,
+        default_selected=IS_WIN,  # mac: Xcode DerivedData dùng chung mọi dự án, không tick sẵn
         get_bases=get_delivery_optimization_bases,
         file_patterns=["*.log", "*.bak", "*.cab", "*.esd"] if IS_WIN else None,
     ),
@@ -152,10 +152,10 @@ RULES: List[CleanRule] = [
     # 3. Công cụ Lập trình & AI
     CleanRule(
         id="npm_pip_cache",
-        name="Bộ đệm thư viện (NPM / PIP / NuGet / Yarn)",
+        name="Kho thư viện dùng chung (NPM / PIP / NuGet / Yarn), xoá là phải tải lại",
         description="",
         group="Lập trình & AI",
-        default_selected=True,
+        default_selected=False,
         get_bases=get_npm_pip_cache_bases,
     ),
     CleanRule(
