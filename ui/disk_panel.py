@@ -209,7 +209,7 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
             self._ui(lambda: self.status.configure(text=f"Đang xoá {i + 1}/{len(paths)}: {short(p, 80)}"))
 
         def work():
-            done, failed = dr.delete_paths(paths, progress)
+            done, failed = dr.delete_paths(paths, progress, self.mode == "tree")
             self._ui(lambda: self._delete_done(done, failed))
         threading.Thread(target=work, daemon=True).start()
 

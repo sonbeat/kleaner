@@ -155,13 +155,14 @@ def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
     return out
 
 
-def delete_paths(paths: List[str], progress: Optional[Callable[[int, str], None]] = None) -> Tuple[List[str], List[str]]:
+def delete_paths(paths: List[str], progress: Optional[Callable[[int, str], None]] = None,
+                 manual: bool = False) -> Tuple[List[str], List[str]]:
     """Xoá vĩnh viễn. Kiểm tra lại can_delete từng mục. Trả (đã xoá, còn sót)."""
     done, failed = [], []
     for i, p in enumerate(top_level(paths)):
         if progress:
             progress(i, p)
-        if not can_delete(p):
+        if not can_delete(p, manual):
             failed.append(p)
             continue
         try:
@@ -200,6 +201,8 @@ def _selfcheck_delete():
     for p in done:
         forget(tree, p)
     assert tree.sizes[tmp] == before - 3000 - 5010 and nm not in tree.sizes
+    lnm = os.path.join(loose, "node_modules")
+    assert delete_paths([lnm])[0] == [] and delete_paths([lnm], manual=True)[0] == [lnm], "xoá tay phải được"
     shutil.rmtree(tmp)
     print("selfcheck xoá: ok")
 
