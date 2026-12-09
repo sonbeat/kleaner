@@ -66,6 +66,7 @@ type Api = {
   apps_uninstall(i: number): Promise<{ ok: boolean; msg: string; reload?: boolean }>;
   health(): Promise<Health>;
   theme(value?: string): Promise<string>;
+  open_license(): Promise<void>;
   docker(): Promise<boolean>;
   docker_compact(): Promise<void>;
   update_check(): Promise<string | null>;

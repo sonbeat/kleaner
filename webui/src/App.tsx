@@ -102,6 +102,13 @@ export default function App() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => api.open_license()}
+            className="cursor-pointer text-center text-xs text-foreground/45 transition-colors hover:text-foreground/80"
+          >
+            Tặng miễn phí · Không được bán lại
+          </button>
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-hidden">

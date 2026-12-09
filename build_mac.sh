@@ -6,6 +6,7 @@ echo "=== Building Kleaner.app & Kleaner-macOS.dmg for macOS ==="
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements.txt pyinstaller
 (cd webui && npm ci && npm run build)
+python3 tools/third-party-notices.py
 
 # Generate icon.icns from logo.png
 mkdir -p Kleaner.iconset
@@ -29,6 +30,7 @@ python3 -m PyInstaller \
   --name "Kleaner" \
   --icon "icon.icns" \
   --add-data "webui/dist:webui/dist" \
+  --add-data "notices:notices" \
   --collect-all webview \
   --noconfirm \
   main.py
@@ -42,6 +44,7 @@ fi
 # Package into Kleaner-macOS.dmg
 mkdir -p dmg_staging
 cp -R "dist/Kleaner.app" dmg_staging/
+cp notices/LICENSE.txt notices/THIRD_PARTY_NOTICES.txt dmg_staging/
 ln -sf /Applications dmg_staging/Applications
 hdiutil create -volname "Kleaner" -srcfolder dmg_staging -ov -format UDZO "Kleaner-macOS.dmg"
 rm -rf dmg_staging

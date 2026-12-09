@@ -21,12 +21,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
-          cd webui; npm ci; npm run build
+          cd webui; npm ci; npm run build; cd ..
+          python tools/third-party-notices.py
       - name: Build Kleaner.exe & Kleaner-Setup.exe
         run: |
           $v = python -c "from core.update import VERSION; print(VERSION)"
           if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") { throw "Tag ${{ github.ref_name }} khác VERSION $v trong core/update.py" }
-          python -m PyInstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "webui/dist;webui/dist" --add-data "compact_docker.bat;." --collect-all webview --noconfirm main.py
+          python -m PyInstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "webui/dist;webui/dist" --add-data "notices;notices" --add-data "compact_docker.bat;." --collect-all webview --noconfirm main.py
           Copy-Item "dist\Kleaner.exe" "Kleaner.exe" -Force
           choco install innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=$v installer.iss

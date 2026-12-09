@@ -6,7 +6,7 @@ from dataclasses import asdict
 
 from core import apps, health, update
 from core.icons import icon_url
-from core.common import is_admin, IS_WIN
+from core.common import is_admin, open_path, IS_WIN
 
 DOCKER_VHDX = os.path.expandvars(r"%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx")
 
@@ -36,6 +36,12 @@ class SystemApi:
             out.append({**asdict(d), "pct": d.health_pct, "smart": d.has_smart, "level": level, "issues": issues})
         return {"disks": out, "vols": [{"root": r, "total": t, "free": f} for r, t, f in health.volumes()],
                 "os": sys.platform, "admin": admin or m.get("t") == "done"}
+
+    def open_license(self):
+        base = getattr(sys, "_MEIPASS", None)
+        p = os.path.join(base, "notices", "LICENSE.txt") if base else \
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "LICENSE")
+        open_path(p)
 
     def docker(self):
         return IS_WIN and os.path.exists(DOCKER_VHDX)

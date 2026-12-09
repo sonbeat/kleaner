@@ -23,6 +23,7 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
+LicenseFile=notices\LICENSE.txt
 CloseApplications=force
 
 [Languages]
@@ -33,6 +34,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "Kleaner.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "notices\*.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

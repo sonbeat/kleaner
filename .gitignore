@@ -16,4 +16,5 @@ dist/
 *.icns
 Kleaner.iconset/
 dmg_staging/
+notices/
 .github/modernize/

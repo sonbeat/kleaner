@@ -33,6 +33,7 @@ jobs:
       - name: Tự kiểm tra
         shell: bash
         run: |
+          python tools/third-party-notices.py
           python -c "from core.disk_rules import _selfcheck_delete; _selfcheck_delete()"
           python -c "from core.duplicates import _selfcheck; _selfcheck()"
           python -c "from core.apps_mac import _selfcheck; _selfcheck()"
