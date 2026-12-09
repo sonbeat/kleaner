@@ -1,0 +1,3 @@
+customtkinter>=6.0.0
+send2trash>=2.1.0
+psutil>=5.9
