@@ -79,23 +79,9 @@ class AppsPanel(ctk.CTkFrame):
                       "Gỡ cài đặt", lambda: self._uninstall(app))
 
     def _uninstall(self, app: apps.InstalledApp):
-        if MAC:
-            try:
-                from send2trash import send2trash
-                send2trash(app.location)
-                self.info.configure(text=f"Đã chuyển {app.name} vào Thùng rác.")
-                self._load()
-            except Exception as e:
-                self.info.configure(text=f"Không gỡ được {app.name}, thử kéo vào Thùng rác trong Finder: {e}")
-            return
-        cmd = app.uninstall.strip()
-        if cmd.startswith('"'):
-            exe, _, args = cmd[1:].partition('"')
-        else:
-            i = cmd.lower().find(".exe")
-            exe, args = (cmd[:i + 4], cmd[i + 4:]) if i > 0 else (cmd, "")
         try:
-            os.startfile(exe, "open", args.strip())
-            self.info.configure(text=f"Đã mở trình gỡ {app.name}.")
-        except OSError as e:
-            self.info.configure(text=f"Không mở được trình gỡ: {e}")
+            self.info.configure(text=apps.uninstall(app))
+            if MAC:
+                self._load()
+        except Exception as e:
+            self.info.configure(text=f"Không gỡ được {app.name}: {e}")

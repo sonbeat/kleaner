@@ -144,6 +144,22 @@ def unused_apps(apps: List[InstalledApp], days: int = 60) -> List[InstalledApp]:
     return sorted(out, key=lambda a: -a.size)
 
 
+def uninstall(app: InstalledApp) -> str:
+    """Mac: chuyển .app vào Thùng rác. Windows: mở trình gỡ của app. Lỗi thì raise."""
+    if sys.platform == "darwin":
+        from send2trash import send2trash
+        send2trash(app.location)
+        return f"Đã chuyển {app.name} vào Thùng rác."
+    cmd = app.uninstall.strip()
+    if cmd.startswith('"'):
+        exe, _, args = cmd[1:].partition('"')
+    else:
+        i = cmd.lower().find(".exe")
+        exe, args = (cmd[:i + 4], cmd[i + 4:]) if i > 0 else (cmd, "")
+    os.startfile(exe, "open", args.strip())
+    return f"Đã mở trình gỡ {app.name}."
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     found = installed_apps()

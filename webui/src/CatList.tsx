@@ -1,43 +1,52 @@
-import { CaretRight, ChatCircleDots, CircleNotch, Code, Copy, Desktop, Folder, Globe, Package, Warning, type Icon } from "@phosphor-icons/react";
-import { COLORS, fmt, type Cat } from "./api";
+import { CaretRight, CircleNotch, Warning } from "@phosphor-icons/react";
+import { fmt, num, type Cat } from "./api";
 import Checkbox from "./ui/Checkbox";
-
-const ICONS: Record<string, Icon> = {
-  "File trùng": Copy,
-  "Bản cập nhật & Bộ cài cũ": Package,
-  Zalo: ChatCircleDots,
-  "Trình duyệt": Globe,
-  "Hệ thống Windows": Desktop,
-  "Hệ thống macOS": Desktop,
-  "Lập trình & AI": Code,
-};
+import GroupCard from "./ui/GroupCard";
 
 export default function CatList(p: {
   cats: Cat[];
   sel: Set<string>;
   scanning: boolean;
-  onToggle: (id: string, on: boolean) => void;
+  onToggle: (ids: string[], on: boolean) => void;
   onDetails: (c: Cat) => void;
 }) {
   const groups = new Map<string, Cat[]>();
   for (const c of p.cats) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
+    <div className="flex flex-col gap-3 pb-6">
       {[...groups].map(([g, items], gi) => {
-        const I = ICONS[g] ?? Folder;
+        const on = items.filter((c) => p.sel.has(c.id));
+        const onSize = on.reduce((s, c) => s + c.size, 0);
+        const total = items.reduce((s, c) => s + c.size, 0);
+        const busy = p.scanning && items.some((c) => !c.done);
         return (
-          <section key={g} className="rise" style={{ animationDelay: `${gi * 50}ms` }}>
-            <h3 className="mb-2.5 flex items-center gap-2.5 px-1 text-[13px] font-semibold text-foreground/65">
-              <I size={20} weight="fill" style={{ color: COLORS[g] }} />
-              {g}
-            </h3>
-            <div className="card flex flex-col rounded-2xl p-1.5">
-              {items.map((c) => (
-                <Row key={c.id} c={c} on={p.sel.has(c.id)} scanning={p.scanning} onToggle={p.onToggle} onDetails={p.onDetails} />
-              ))}
-            </div>
-          </section>
+          <GroupCard
+            key={g}
+            group={g}
+            index={gi}
+            check={{
+              checked: on.length === items.length,
+              mixed: on.length > 0 && on.length < items.length,
+              onChange: (v) => p.onToggle(items.map((c) => c.id), v),
+            }}
+            right={
+              busy ? (
+                <CircleNotch size={16} className="animate-spin text-foreground/35" />
+              ) : onSize > 0 ? (
+                <>
+                  {onSize < total && <span className="text-xs text-foreground/35">/ {fmt(total)}</span>}
+                  <span className="font-semibold text-accent">{fmt(onSize)}</span>
+                </>
+              ) : (
+                <span className={total ? "text-foreground/60" : "text-foreground/30"}>{fmt(total)}</span>
+              )
+            }
+          >
+            {items.map((c) => (
+              <Row key={c.id} c={c} on={p.sel.has(c.id)} scanning={p.scanning} onToggle={p.onToggle} onDetails={p.onDetails} />
+            ))}
+          </GroupCard>
         );
       })}
     </div>
@@ -54,14 +63,14 @@ function Row({
   c: Cat;
   on: boolean;
   scanning: boolean;
-  onToggle: (id: string, on: boolean) => void;
+  onToggle: (ids: string[], on: boolean) => void;
   onDetails: (c: Cat) => void;
 }) {
   const empty = c.done && c.size === 0 && c.count === 0;
   return (
-    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[0.04]">
-      <Checkbox checked={on} onChange={(v) => onToggle(c.id, v)} className="flex-1">
-        <span className={`truncate font-medium ${empty ? "text-foreground/40" : ""}`}>{c.name}</span>
+    <div className="flex items-center gap-3 rounded-xl py-2 pr-2 pl-[52px] transition-colors hover:bg-white/[0.04]">
+      <Checkbox checked={on} onChange={(v) => onToggle([c.id], v)} className="flex-1">
+        <span className={`truncate ${empty ? "text-foreground/40" : "text-foreground/85"}`}>{c.name}</span>
       </Checkbox>
       {c.error && (
         <span title={c.error}>
@@ -73,8 +82,8 @@ function Row({
           <CircleNotch size={16} className="animate-spin text-foreground/35" />
         ) : (
           <>
-            {c.count > 0 && <span className="text-xs text-foreground/35">{c.count.toLocaleString("en-US")}</span>}
-            <span className={c.size > 0 ? "font-semibold text-accent" : "text-foreground/30"}>{fmt(c.size)}</span>
+            {c.count > 0 && <span className="text-xs text-foreground/35">{num(c.count)}</span>}
+            <span className={c.size > 0 ? "font-medium text-foreground/85" : "text-foreground/30"}>{fmt(c.size)}</span>
           </>
         )}
       </div>

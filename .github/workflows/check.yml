@@ -22,7 +22,7 @@ jobs:
       - name: Mỗi file .py tối đa 300 dòng
         shell: bash
         run: |
-          big=$(wc -l main.py webapp.py core/*.py ui/*.py | awk '$2 != "total" && $1 > 300')
+          big=$(wc -l main.py webapp.py web/*.py core/*.py ui/*.py | awk '$2 != "total" && $1 > 300')
           [ -z "$big" ] || { echo "Quá 300 dòng, tách file:"; echo "$big"; exit 1; }
       - name: Tự kiểm tra
         shell: bash

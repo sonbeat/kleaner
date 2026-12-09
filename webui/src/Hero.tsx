@@ -1,27 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { ArrowsClockwise, Broom, CheckCircle, CircleNotch, Stop } from "@phosphor-icons/react";
 import { COLORS, fmt, type Cat, type Summary } from "./api";
 import Button from "./ui/Button";
+import BigNum from "./ui/BigNum";
 import type { Mode } from "./QuickClean";
-
-function useTween(v: number) {
-  const [x, setX] = useState(v);
-  const cur = useRef(v);
-  useEffect(() => {
-    const a = cur.current;
-    const t0 = performance.now();
-    let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 500);
-      cur.current = a + (v - a) * (1 - (1 - k) ** 3);
-      setX(cur.current);
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [v]);
-  return x;
-}
 
 export default function Hero(p: {
   cats: Cat[];
@@ -37,8 +18,6 @@ export default function Hero(p: {
 }) {
   const found = p.cats.reduce((s, c) => s + c.size, 0);
   const count = p.cats.reduce((s, c) => s + c.count, 0);
-  const big = useTween(p.mode === "scan" ? found : p.selSize);
-  const [num, unit] = fmt(Math.round(big)).split(" ");
   const label = { scan: "Đang quét", clean: "Đang dọn", idle: "Đã chọn" }[p.mode];
   const busy = p.mode !== "idle";
 
@@ -46,11 +25,7 @@ export default function Hero(p: {
     <section className="card rounded-3xl p-7">
       <div className="flex items-end justify-between gap-6">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-foreground/55">{label}</div>
-          <div className="mt-1 flex items-baseline gap-2 leading-none font-semibold tracking-tight tabular-nums">
-            <span className="text-[56px]">{num}</span>
-            <span className="text-2xl text-foreground/45">{unit}</span>
-          </div>
+          <BigNum label={label} bytes={p.mode === "scan" ? found : p.selSize} />
           <div className="mt-3 text-sm text-foreground/55 tabular-nums">
             Tìm thấy {fmt(found)} · {count.toLocaleString("en-US")} mục
           </div>

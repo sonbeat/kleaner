@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, COLORS, fmt, type Cat, type Summary } from "./api";
+import { api, COLORS, fmt, listen, type Cat, type Summary } from "./api";
 import { confirmAction } from "./ui/confirm";
 import Button from "./ui/Button";
 import Checkbox from "./ui/Checkbox";
@@ -31,29 +31,30 @@ export default function QuickClean() {
   };
 
   useEffect(() => {
-    window.kleaner = (e) => {
+    const off = listen((e) => {
       if (e.t === "cat") setCats((cs) => cs.map((c) => (c.id === e.cat.id ? e.cat : c)));
       else if (e.t === "status") setStatus(e.text);
-      else {
+      else if (e.t === "progress") {
         setRatio(e.ratio);
         setStatus(e.text);
       }
-    };
+    });
     api.rules().then((cs) => {
       setCats(cs);
       setSel(defaults(cs));
       scan();
     });
+    return off;
   }, []);
 
   const chosen = useMemo(() => cats.filter((c) => sel.has(c.id) && (c.size > 0 || c.count > 0)), [cats, sel]);
   const selSize = chosen.reduce((s, c) => s + c.size, 0);
   const allOn = cats.length > 0 && cats.every((c) => sel.has(c.id));
 
-  const toggle = (id: string, on: boolean) =>
+  const toggle = (ids: string[], on: boolean) =>
     setSel((s) => {
       const n = new Set(s);
-      if (on) n.add(id);
+      for (const id of ids) if (on) n.add(id);
       else n.delete(id);
       return n;
     });
@@ -84,7 +85,7 @@ export default function QuickClean() {
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-8">
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
       <Hero
         cats={cats}
         sel={sel}

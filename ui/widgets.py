@@ -7,6 +7,7 @@ import subprocess
 import customtkinter as ctk
 from typing import Optional
 
+from core.common import open_path  # noqa: F401
 from .theme import COLORS
 
 FONT = "Segoe UI"
@@ -51,16 +52,6 @@ def list_frame(parent, row=1):
 def clear(frame):
     for w in frame.winfo_children():
         w.destroy()
-
-
-def open_path(path: str, select: bool = False):
-    if sys.platform == "win32":
-        if select:
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
-        else:
-            os.startfile(path)
-    else:
-        subprocess.Popen(["open", "-R", path] if select else ["open", path])
 
 
 def short(p: str, n: int = 78) -> str:

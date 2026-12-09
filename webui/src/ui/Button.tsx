@@ -7,7 +7,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-accent text-on-accent hover:brightness-110 shadow-[0_10px_24px_-10px_rgba(124,109,255,0.7)]",
   secondary: "border border-white/12 text-foreground hover:border-accent",
   ghost: "text-foreground/70 hover:bg-white/5 hover:text-foreground",
-  danger: "bg-red-500 text-white hover:bg-red-600",
+  danger: "bg-red-500 text-white hover:bg-red-600 disabled:bg-white/[0.07] disabled:text-foreground/40 disabled:opacity-100",
 };
 
 export default function Button({

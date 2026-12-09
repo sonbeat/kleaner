@@ -89,6 +89,16 @@ def on_rmtree_error(func, path, exc_info):
         pass
 
 
+def open_path(path: str, select: bool = False):
+    if sys.platform == "win32":
+        if select:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+        else:
+            os.startfile(path)
+    else:
+        subprocess.Popen(["open", "-R", path] if select else ["open", path])
+
+
 def is_admin() -> bool:
     if sys.platform != "win32":
         return False
