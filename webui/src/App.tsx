@@ -15,6 +15,7 @@ import Disk from "./Disk";
 import Apps from "./Apps";
 import Health from "./Health";
 import Update from "./Update";
+import Donate from "./Donate";
 import { ConfirmHost } from "./ui/confirm";
 
 type Page = "quick" | "deep" | "tree" | "apps" | "health";
@@ -74,6 +75,7 @@ export default function App() {
         ))}
         <div className="mt-auto flex flex-col gap-3">
           <Update />
+          <Donate />
           <div className="flex rounded-xl border border-ink/8 p-1">
             {(
               [
