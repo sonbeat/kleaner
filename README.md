@@ -103,6 +103,6 @@ Cấu trúc:
 
 ## Giấy phép
 
-Kleaner tặng miễn phí cho mọi người, kể cả doanh nghiệp, không giới hạn số máy. **Không được bán, bán lại, đổi tên/logo rồi phát hành**, hay đưa vào sản phẩm có thu phí. Được chia sẻ lại bản gốc miễn phí và sửa mã để tự dùng. Toàn văn: [LICENSE](LICENSE).
+Kleaner tặng miễn phí cho mọi người, kể cả doanh nghiệp, không giới hạn số máy. Được chia sẻ lại bản gốc miễn phí và sửa mã để tự dùng. **Muốn đổi tên, đổi logo, phát triển thêm rồi phát hành, bán, hoặc đưa vào sản phẩm của mình thì cần mua giấy phép thương mại: liên hệ sonbeat@kick.vn.** Toàn văn: [LICENSE](LICENSE).
 
 Các bản đến 2.1.1 phát hành theo MIT. Thư viện và font bên thứ ba theo giấy phép riêng, liệt kê trong `THIRD_PARTY_NOTICES.txt` đi kèm bản cài (sinh bằng `python tools/third-party-notices.py`).

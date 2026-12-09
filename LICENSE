@@ -2,8 +2,8 @@ GIẤY PHÉP SỬ DỤNG KLEANER
 
 Bản quyền (c) 2026 SONBEAT. Giữ toàn quyền.
 
-Kleaner là phần mềm tặng miễn phí. Ai cũng được dùng, nhưng không ai được
-đem bán.
+Kleaner là phần mềm tặng miễn phí: ai cũng được dùng. Muốn đổi tên, phát
+triển tiếp để phát hành hay đem bán thì cần mua giấy phép thương mại.
 
 1. Dùng miễn phí
    Mọi cá nhân, doanh nghiệp, tổ chức được tải, cài và dùng Kleaner miễn
@@ -17,31 +17,37 @@ Kleaner là phần mềm tặng miễn phí. Ai cũng được dùng, nhưng kh�
 
 3. Mã nguồn
    Được xem mã nguồn và sửa để tự dùng (cá nhân hoặc trong nội bộ tổ chức).
-   Được gửi đóng góp (pull request) vào kho chính thức. Không được phát hành
-   bản đã sửa đổi nếu chưa có đồng ý bằng văn bản của SONBEAT.
+   Được gửi đóng góp (pull request) vào kho chính thức.
 
-4. Không được
+4. Giấy phép thương mại (có phí)
+   Muốn lấy Kleaner để đổi tên, đổi logo, phát triển thêm tính năng rồi
+   phát hành, bán, hoặc đưa vào sản phẩm, dịch vụ của mình thì phải mua
+   giấy phép thương mại của SONBEAT trước.
+   Liên hệ: sonbeat@kick.vn
+   Phạm vi, giá và điều kiện theo thoả thuận bằng văn bản giữa hai bên.
+
+5. Không được, nếu chưa có giấy phép thương mại
    a) Bán, bán lại, cho thuê, thu phí tải về hay cài đặt Kleaner, dù là bản
       gốc hay bản đã sửa đổi.
-   b) Đổi tên, đổi logo, đổi nhận diện rồi phát hành như sản phẩm của mình.
-   c) Đưa Kleaner hay bất kỳ phần mã nguồn nào của Kleaner vào sản phẩm,
-      dịch vụ có thu phí.
+   b) Đổi tên, đổi logo, đổi nhận diện rồi phát hành.
+   c) Phát hành bản đã sửa đổi, hay đưa Kleaner hoặc bất kỳ phần mã nguồn
+      nào của Kleaner vào sản phẩm, dịch vụ khác.
    d) Xoá hay sửa thông tin bản quyền, tên tác giả hoặc giấy phép này.
 
-5. Tên và logo
+6. Tên và logo
    Tên "Kleaner" và logo Kleaner thuộc về SONBEAT. Giấy phép này không cho
-   phép dùng chúng vào việc nào khác.
+   phép dùng chúng vào việc nào khác, trừ khi giấy phép thương mại cho phép.
 
-6. Chấm dứt
+7. Chấm dứt
    Vi phạm bất kỳ điều nào ở trên thì mọi quyền theo giấy phép này tự động
    chấm dứt.
 
-7. Thành phần bên thứ ba
+8. Thành phần bên thứ ba
    Kleaner có dùng thư viện và font mã nguồn mở, mỗi thành phần theo giấy
    phép riêng, liệt kê trong THIRD_PARTY_NOTICES.txt đi kèm bản cài. Giấy
    phép này không thay đổi quyền của bạn với các thành phần đó.
 
-8. Không bảo hành
+9. Không bảo hành
    Kleaner được cung cấp "nguyên trạng", không kèm bất kỳ bảo hành nào. Tác
    giả không chịu trách nhiệm cho thiệt hại phát sinh từ việc dùng phần mềm,
    kể cả mất dữ liệu.
@@ -55,8 +61,9 @@ KLEANER LICENSE (English translation; the Vietnamese text above prevails)
 
 Copyright (c) 2026 SONBEAT. All rights reserved.
 
-Kleaner is free software given away at no cost. Anyone may use it; no one
-may sell it.
+Kleaner is free software given away at no cost: anyone may use it. Renaming
+it, building on it for distribution, or selling it requires a paid
+commercial license.
 
 1. Free use
    Any individual, company or organization may download, install and use
@@ -71,33 +78,40 @@ may sell it.
 3. Source code
    You may read the source code and modify it for your own use (personal or
    internal to your organization). You may submit contributions (pull
-   requests) to the official repository. You may not distribute modified
-   versions without written permission from SONBEAT.
+   requests) to the official repository.
 
-4. You may not
+4. Commercial license (paid)
+   To rename, rebrand, add features to and then distribute Kleaner, sell
+   it, or include it in your own product or service, you must first buy a
+   commercial license from SONBEAT.
+   Contact: sonbeat@kick.vn
+   Scope, price and terms are set by a written agreement between the
+   parties.
+
+5. Without a commercial license you may not
    a) Sell, resell, rent, or charge for downloading or installing Kleaner,
       whether original or modified.
-   b) Rename, rebrand or replace the logo and distribute it as your own
-      product.
-   c) Include Kleaner or any part of its source code in a paid product or
-      service.
+   b) Rename, rebrand or replace the logo and distribute it.
+   c) Distribute modified versions, or include Kleaner or any part of its
+      source code in another product or service.
    d) Remove or alter the copyright notice, author information or this
       license.
 
-5. Name and logo
+6. Name and logo
    The name "Kleaner" and the Kleaner logo belong to SONBEAT. This license
-   grants no right to use them for anything else.
+   grants no right to use them for anything else, unless a commercial
+   license allows it.
 
-6. Termination
+7. Termination
    Any breach of the above automatically terminates all rights under this
    license.
 
-7. Third-party components
+8. Third-party components
    Kleaner includes open-source libraries and fonts, each under its own
    license, listed in THIRD_PARTY_NOTICES.txt shipped with the installer.
    This license does not change your rights to those components.
 
-8. No warranty
+9. No warranty
    Kleaner is provided "as is", without warranty of any kind. The author is
    not liable for any damages arising from its use, including data loss.
 
