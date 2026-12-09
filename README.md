@@ -71,8 +71,24 @@ Cần Python 3.10 trở lên. Tự kiểm tra phần phân tích: `python -m cor
 
 Thấy rác dev mà Kleaner chưa biết? Mở PR:
 
-- Luật dọn nhanh nằm trong `core/rules.py` (`RULES`).
-- Luật gợi ý và xoá trong Dọn chuyên sâu nằm trong `core/analyzer.py` (`_RULES`): regex đường dẫn, nhóm, xoá được hay không, có chọn sẵn không.
+- Luật dọn nhanh nằm trong `core/rules.py` (`RULES`), thư mục gốc của từng luật trong `core/paths.py`.
+- Luật gợi ý và xoá trong Dọn chuyên sâu nằm trong `core/disk_rules.py` (`_RULES`): regex đường dẫn, nhóm, xoá được hay không, có chọn sẵn không.
+- Mỗi file `.py` tối đa 300 dòng (CI kiểm tra), dài hơn thì tách file.
+
+Cấu trúc:
+
+| File | Việc |
+|---|---|
+| `ui/app.py` | Cửa sổ chính, thanh bên |
+| `ui/quick_clean.py` | Dọn nhanh |
+| `ui/disk_panel.py`, `ui/disk_views.py` | Dọn chuyên sâu và Cây thư mục (dùng chung một lần quét) |
+| `ui/apps_panel.py` | Ứng dụng lâu không dùng |
+| `ui/widgets.py` | Nút, font, hộp thoại xác nhận dùng chung |
+| `core/scanner.py`, `core/cleaner.py` | Quét và xoá của Dọn nhanh |
+| `core/old_versions.py`, `core/updaters.py` | Dò phiên bản app cũ, bộ cài cập nhật thừa |
+| `core/disk_scan.py`, `core/disk_rules.py` | Quét sâu ổ đĩa, luật gợi ý và kiểm tra trước khi xoá |
+| `core/apps.py` | Danh sách app, lần mở cuối |
+| `core/safety.py`, `core/common.py` | Chặn đường dẫn nguy hiểm, kiểu dữ liệu dùng chung |
 
 ## License
 

@@ -5,7 +5,7 @@ Mỗi mục chỉ 1 dòng gọn gàng: Checkbox + Tên danh mục | Dung lượn
 
 import customtkinter as ctk
 from typing import Callable
-from core.cleaner import CategoryScanResult
+from core.scanner import CategoryScanResult
 from .details_modal import DetailsModal
 from .theme import COLORS
 

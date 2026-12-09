@@ -4,8 +4,7 @@ Details Modal for Kleaner — Compact KICK Studio Edition
 
 import customtkinter as ctk
 from typing import List
-from core.rules import CleanItem
-from core.cleaner import format_size
+from core.common import CleanItem, format_size
 from .theme import COLORS
 
 

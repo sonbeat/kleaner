@@ -1,0 +1,179 @@
+"""Thư mục gốc cho từng luật Dọn nhanh (Windows & macOS)."""
+
+import os
+import tempfile
+from typing import List
+
+from .common import IS_WIN
+
+
+def get_capcut_junk_bases() -> List[str]:
+    if IS_WIN:
+        local = os.environ.get("LOCALAPPDATA", "")
+        ud = os.path.join(local, "CapCut", "User Data")
+        targets = [
+            os.path.join(ud, "Cache"),
+            os.path.join(ud, "Download"),
+            os.path.join(ud, "CEF"),
+            os.path.join(ud, "Log"),
+            os.path.join(ud, "ByteBench"),
+        ]
+    else:
+        home = os.path.expanduser("~")
+        ud1 = os.path.join(home, "Movies", "CapCut", "User Data")
+        ud2 = os.path.join(home, "Library", "Containers", "com.lemon.lvoverseas", "Data", "Movies", "CapCut", "User Data")
+        targets = []
+        for ud in [ud1, ud2]:
+            for sub in ["Cache", "Download", "CEF", "Log", "ByteBench"]:
+                targets.append(os.path.join(ud, sub))
+    return [t for t in targets if os.path.exists(t)]
+
+
+def get_ide_vsix_cache_bases() -> List[str]:
+    if IS_WIN:
+        root = os.environ.get("APPDATA", "")
+    else:
+        root = os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+    bases = []
+    for ide in ["Code", "Antigravity", "Kiro", "Cursor"]:
+        for sub in ["CachedExtensionVSIXs", "CachedData"]:
+            p = os.path.join(root, ide, sub)
+            if os.path.exists(p):
+                bases.append(p)
+    return bases
+
+
+_PROFILE_CACHES = ["Cache", "Code Cache", "GPUCache", "DawnCache", "DawnWebGPUCache", "DawnGraphiteCache"]
+_ROOT_CACHES = ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "component_crx_cache", "extensions_crx_cache"]
+
+
+def get_browser_cache_bases() -> List[str]:
+    # ponytail: chỉ thư mục cache, không bao giờ History/Cookies/Login Data/Storage
+    home = os.path.expanduser("~")
+    if IS_WIN:
+        local = os.environ.get("LOCALAPPDATA", "")
+        user_data = [os.path.join(local, *p, "User Data") for p in [
+            ("Google", "Chrome"), ("Microsoft", "Edge"), ("BraveSoftware", "Brave-Browser"),
+            ("CocCoc", "Browser"), ("Chromium",), ("Vivaldi",)]]
+        extra = [os.path.join(local, "Opera Software", "Opera Stable", "Cache")]
+        ff_root = os.path.join(local, "Mozilla", "Firefox", "Profiles")
+    else:
+        sup, caches = os.path.join(home, "Library", "Application Support"), os.path.join(home, "Library", "Caches")
+        user_data = [os.path.join(sup, *p) for p in [
+            ("Google", "Chrome"), ("Microsoft Edge",), ("BraveSoftware", "Brave-Browser"), ("Chromium",)]]
+        user_data += [os.path.join(caches, *p) for p in [
+            ("Google", "Chrome"), ("Microsoft Edge",), ("BraveSoftware", "Brave-Browser"), ("Chromium",)]]
+        extra = []
+        ff_root = os.path.join(caches, "Firefox", "Profiles")
+
+    bases = list(extra)
+    for ud in user_data:
+        if not os.path.isdir(ud):
+            continue
+        bases += [os.path.join(ud, c) for c in _ROOT_CACHES]
+        try:
+            profiles = [e.path for e in os.scandir(ud) if e.is_dir(follow_symlinks=False)
+                        and (e.name in ("Default", "Guest Profile", "System Profile") or e.name.startswith("Profile "))]
+        except OSError:
+            profiles = []
+        for prof in profiles:
+            bases += [os.path.join(prof, c) for c in _PROFILE_CACHES]
+    if os.path.isdir(ff_root):
+        try:
+            bases += [os.path.join(e.path, "cache2") for e in os.scandir(ff_root) if e.is_dir(follow_symlinks=False)]
+        except OSError:
+            pass
+    return [b for b in bases if os.path.isdir(b)]
+
+
+def get_user_temp_bases() -> List[str]:
+    bases = []
+    t = os.environ.get("TEMP") or tempfile.gettempdir()
+    if t and os.path.exists(t):
+        bases.append(t)
+    if IS_WIN:
+        local_temp = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Temp")
+        if local_temp and os.path.exists(local_temp) and local_temp not in bases:
+            bases.append(local_temp)
+    return bases
+
+
+def get_windows_temp_bases() -> List[str]:
+    if IS_WIN:
+        win = os.environ.get("WINDIR", r"C:\Windows")
+        p = os.path.join(win, "Temp")
+        return [p] if os.path.exists(p) else []
+    else:
+        # Trên macOS: ~/Library/Logs
+        p = os.path.join(os.path.expanduser("~"), "Library", "Logs")
+        return [p] if os.path.exists(p) else []
+
+
+def get_crash_dump_bases() -> List[str]:
+    bases = []
+    if IS_WIN:
+        local = os.environ.get("LOCALAPPDATA", "")
+        dumps = os.path.join(local, "CrashDumps")
+        if os.path.exists(dumps):
+            bases.append(dumps)
+
+        progdata = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
+        for sub in ["ReportArchive", "ReportQueue", "Temp"]:
+            p = os.path.join(progdata, "Microsoft", "Windows", "WER", sub)
+            if os.path.exists(p):
+                bases.append(p)
+    else:
+        home = os.path.expanduser("~")
+        for p in [
+            os.path.join(home, "Library", "Logs", "DiagnosticReports"),
+            os.path.join(home, "Library", "Application Support", "CrashReporter"),
+        ]:
+            if os.path.exists(p):
+                bases.append(p)
+    return bases
+
+
+def get_delivery_optimization_bases() -> List[str]:
+    if IS_WIN:
+        win = os.environ.get("WINDIR", r"C:\Windows")
+        targets = [
+            os.path.join(win, "SoftwareDistribution", "DeliveryOptimization"),
+            os.path.join(win, "Logs"),
+        ]
+        return [t for t in targets if os.path.exists(t)]
+    else:
+        # Trên macOS: Xcode DerivedData (nếu có)
+        p = os.path.join(os.path.expanduser("~"), "Library", "Developer", "Xcode", "DerivedData")
+        return [p] if os.path.exists(p) else []
+
+
+def get_npm_pip_cache_bases() -> List[str]:
+    bases = []
+    home = os.path.expanduser("~")
+    if IS_WIN:
+        local = os.environ.get("LOCALAPPDATA", "")
+        appdata = os.environ.get("APPDATA", "")
+        candidates = [
+            os.path.join(local, "npm-cache"),
+            os.path.join(appdata, "npm-cache"),
+            os.path.join(local, "pip", "cache"),
+            os.path.join(local, "NuGet", "v3-cache"),
+        ]
+    else:
+        candidates = [
+            os.path.join(home, ".npm", "_cacache"),
+            os.path.join(home, ".npm", "_npx"),
+            os.path.join(home, "Library", "Caches", "pip"),
+            os.path.join(home, "Library", "Caches", "Yarn"),
+            os.path.join(home, "Library", "pnpm", "store"),
+        ]
+    for p in candidates:
+        if os.path.exists(p) and p not in bases:
+            bases.append(p)
+    return bases
+
+
+def get_huggingface_cache_bases() -> List[str]:
+    user = os.path.expanduser("~")
+    hf = os.path.join(user, ".cache", "huggingface", "hub")
+    return [hf] if os.path.exists(hf) else []

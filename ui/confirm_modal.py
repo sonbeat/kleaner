@@ -4,7 +4,8 @@ Confirmation Modal for Kleaner — Compact KICK Studio Edition
 
 import customtkinter as ctk
 from typing import List, Callable
-from core.cleaner import CategoryScanResult, format_size
+from core.common import format_size
+from core.scanner import CategoryScanResult
 from .theme import COLORS
 
 
