@@ -28,6 +28,11 @@ COLORS = {
 }
 
 GROUP_BADGES = {
+    "File trùng": {
+        "bg": "#f59e0b",
+        "fg": "#000000",
+        "tag": "DUPLICATES",
+    },
     "Bản cập nhật & Bộ cài cũ": {
         "bg": "#7c6dff",
         "fg": "#000000",

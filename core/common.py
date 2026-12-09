@@ -33,6 +33,7 @@ class CleanItem:
     category_id: str
     is_dir: bool = False
     display_name: str = ""
+    keep: str = ""  # file trùng: bản được giữ lại
 
     def __post_init__(self):
         if not self.display_name:
@@ -86,3 +87,21 @@ def on_rmtree_error(func, path, exc_info):
         func(path)
     except Exception:
         pass
+
+
+def is_admin() -> bool:
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    return bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+
+def relaunch_as_admin(arg: str = "--fast") -> bool:
+    """Mở lại Kleaner với quyền admin (hiện popup UAC). True nếu user đồng ý."""
+    import ctypes
+    if getattr(sys, "frozen", False):
+        exe, params = sys.executable, arg
+    else:
+        w = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+        exe, params = (w if os.path.exists(w) else sys.executable), f'"{os.path.abspath(sys.argv[0])}" {arg}'
+    return ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, os.getcwd(), 1) > 32

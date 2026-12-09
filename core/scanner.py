@@ -10,6 +10,7 @@ from typing import Callable, List, Optional, Tuple
 
 from .common import IS_WIN, NO_WINDOW, CleanItem, CleanRule, format_size
 from .safety import is_safe_target
+from .duplicates import find_duplicates
 from .rules import RULES
 
 if IS_WIN:
@@ -129,6 +130,16 @@ class Scanner:
                         category_id=rule.id,
                         display_name=name
                     ))
+
+            elif rule.is_special and rule.id == "duplicates":
+                if progress_cb:
+                    progress_cb(rule.name, "Đang tìm file trùng...")
+                try:
+                    cat_result.items = find_duplicates()
+                    cat_result.total_size = sum(i.size for i in cat_result.items)
+                    cat_result.file_count = len(cat_result.items)
+                except Exception as e:
+                    cat_result.error_message = str(e)
 
             elif rule.custom_scanner is not None:
                 if progress_cb:

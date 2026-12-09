@@ -30,6 +30,15 @@ SYS_GROUP_NAME = "Hệ thống macOS" if IS_MAC else "Hệ thống Windows"
 
 # ================== DANH MỤC QUY TẮC RÁC MỤC TIÊU ==================
 RULES: List[CleanRule] = [
+    CleanRule(
+        id="duplicates",
+        name="File trùng trong Downloads, Desktop (giữ bản trong thư mục khác)",
+        description="",
+        group="File trùng",
+        default_selected=False,
+        get_bases=lambda: [],
+        is_special=True,
+    ),
     # 1. Bản cập nhật & Bộ cài cũ
     CleanRule(
         id="app_old_versions",

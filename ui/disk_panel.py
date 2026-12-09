@@ -9,7 +9,7 @@ import customtkinter as ctk
 from typing import Dict, List, Optional
 
 from core import disk_rules as dr, disk_scan as ds, mft
-from core.common import format_size
+from core.common import format_size, is_admin, relaunch_as_admin
 from .disk_views import DiskViews
 from .theme import COLORS
 from .widgets import ConfirmDialog, arm, btn, clear, font, list_frame, open_path, short
@@ -76,7 +76,7 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
         self.scan_btn = btn(top, "Bắt đầu phân tích", self._start_disk_scan, primary=True, width=140)
         self.scan_btn.pack(side="left", padx=6)
         if sys.platform == "win32":
-            self.fast_var = ctk.BooleanVar(value=mft.is_admin())
+            self.fast_var = ctk.BooleanVar(value=is_admin())
             ctk.CTkCheckBox(top, text="Tăng tốc (quyền admin)", variable=self.fast_var, command=self._toggle_fast,
                             font=font(11, True), text_color=COLORS["fg_muted"], checkbox_width=16, checkbox_height=16,
                             corner_radius=8, border_width=2, border_color="#525252", fg_color=COLORS["accent"],
@@ -144,9 +144,9 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
         threading.Thread(target=work, daemon=True).start()
 
     def _toggle_fast(self):
-        if not self.fast_var.get() or mft.is_admin():
+        if not self.fast_var.get() or is_admin():
             return
-        if mft.relaunch_as_admin():
+        if relaunch_as_admin():
             self.winfo_toplevel().destroy()
         else:
             self.fast_var.set(False)

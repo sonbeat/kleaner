@@ -1,4 +1,4 @@
-"""Cửa sổ chính Kleaner: thanh bên Dọn nhanh · Dọn chuyên sâu · Cây thư mục · Ứng dụng."""
+"""Cửa sổ chính Kleaner: thanh bên Dọn nhanh · Dọn chuyên sâu · Cây thư mục · Ứng dụng · Tình trạng."""
 
 import os
 import sys
@@ -7,12 +7,14 @@ from typing import Dict
 
 from .apps_panel import AppsPanel
 from .disk_panel import DiskPanel
+from .health_panel import HealthPanel
 from .quick_clean import QuickCleanPage
 from .theme import COLORS
 from .widgets import font, resource_path
 
-MODES = ["Dọn nhanh", "Dọn chuyên sâu", "Cây thư mục", "Ứng dụng"]
-PAGES = {"Dọn nhanh": QuickCleanPage, "Dọn chuyên sâu": DiskPanel, "Ứng dụng": AppsPanel}
+MODES = ["Dọn nhanh", "Dọn chuyên sâu", "Cây thư mục", "Ứng dụng", "Tình trạng"]
+PAGES = {"Dọn nhanh": QuickCleanPage, "Dọn chuyên sâu": DiskPanel, "Ứng dụng": AppsPanel, "Tình trạng": HealthPanel}
+START = {"--fast": "Dọn chuyên sâu", "--health": "Tình trạng"}
 
 
 class KleanerApp(ctk.CTk):
@@ -28,7 +30,7 @@ class KleanerApp(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
         self.pages: Dict[str, ctk.CTkFrame] = {}
         self._build_sidebar()
-        self.show_mode("Dọn chuyên sâu" if "--fast" in sys.argv else "Dọn nhanh")
+        self.show_mode(next((m for a, m in START.items() if a in sys.argv), "Dọn nhanh"))
 
     def _load_branding(self):
         try:

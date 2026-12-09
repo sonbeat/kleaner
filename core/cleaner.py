@@ -8,6 +8,7 @@ Chịu trách nhiệm quét tìm và xóa dọn rác với nhiều lớp bảo v
 
 import os
 import stat
+import filecmp
 import shutil
 import ctypes
 import subprocess
@@ -16,6 +17,7 @@ from typing import Callable, Dict, List, Optional
 from .common import IS_WIN, NO_WINDOW, on_rmtree_error
 from .safety import is_safe_target, assert_safe_to_delete, SecurityViolationError
 from .scanner import CategoryScanResult
+from .duplicates import in_bases
 
 if IS_WIN:
     from .common import SHERB_FLAGS
@@ -47,6 +49,7 @@ class Cleaner:
         categories_to_clean: List[CategoryScanResult] = []
         clean_recycle_bin = False
         clean_docker = False
+        dups: List[CategoryScanResult] = []
 
         for res in results:
             if not res.selected:
@@ -55,6 +58,9 @@ class Cleaner:
                 clean_recycle_bin = True
             elif res.rule.id == "docker_cache":
                 clean_docker = True
+            elif res.rule.id == "duplicates":
+                dups.append(res)
+                total_items += len(res.items)
             else:
                 categories_to_clean.append(res)
                 total_items += len(res.items)
@@ -115,6 +121,25 @@ class Cleaner:
             if not cat.rule.custom_scanner:
                 for base in bases:
                     self._remove_empty_subdirs(base, bases)
+
+        # 1b. File trùng: so lại từng byte với bản giữ rồi mới xoá
+        for item in [i for c in dups for i in c.items]:
+            if self.is_cancelled:
+                break
+            current_step += 1
+            if progress_cb:
+                progress_cb(current_step, total_items, item.path)
+            try:
+                same = (item.keep and item.keep != item.path and in_bases(item.path) and os.path.isfile(item.path)
+                        and os.path.isfile(item.keep) and filecmp.cmp(item.path, item.keep, shallow=False))
+                if not same:
+                    summary["skipped_files"] += 1
+                    continue
+                os.remove(item.path)
+                summary["freed_bytes"] += item.size
+                summary["deleted_files"] += 1
+            except OSError:
+                summary["skipped_files"] += 1
 
         # 2. Xóa Thùng rác nếu được chọn
         if clean_recycle_bin and not self.is_cancelled:

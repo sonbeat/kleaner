@@ -8,6 +8,7 @@ import struct
 from array import array
 from typing import Callable, Dict, List, Optional, Tuple
 
+from .common import is_admin
 from .disk_scan import DiskTree
 
 _U16, _U32, _U64 = struct.Struct("<H"), struct.Struct("<I"), struct.Struct("<Q")
@@ -21,24 +22,6 @@ _ROOT = 5
 _EPOCH = 11644473600
 _CLOUD = 0x1000 | 0x400000  # file đám mây chưa tải về; 0x40000 trong MFT là EA, không phải cloud
 _REPARSE = 0x400
-
-
-def is_admin() -> bool:
-    if sys.platform != "win32":
-        return False
-    import ctypes
-    return bool(ctypes.windll.shell32.IsUserAnAdmin())
-
-
-def relaunch_as_admin(arg: str = "--fast") -> bool:
-    """Mở lại Kleaner với quyền admin (hiện popup UAC). True nếu user đồng ý."""
-    import ctypes
-    if getattr(sys, "frozen", False):
-        exe, params = sys.executable, arg
-    else:
-        w = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        exe, params = (w if os.path.exists(w) else sys.executable), f'"{os.path.abspath(sys.argv[0])}" {arg}'
-    return ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, os.getcwd(), 1) > 32
 
 
 def supported(root: str) -> bool:

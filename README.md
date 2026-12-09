@@ -12,6 +12,7 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
 
 | Nhóm | Dọn gì |
 |---|---|
+| File trùng | Bản trùng nằm ngay trong Downloads/Desktop hoặc tên kiểu `x (1).zip`, `x - Copy`; giữ bản ở thư mục khác, so từng byte trước khi xoá. Không đụng file trùng bên trong app/project. Mặc định không chọn |
 | Bản cập nhật & bộ cài cũ | Phiên bản cũ của CapCut, Chrome, Edge, Zalo, Discord, Figma, GitHub Desktop, Playwright (luôn giữ bản mới nhất); bộ cài `*-updater`, `.nupkg`, ShipIt; cache `.vsix` của VS Code, Cursor, Kiro, Antigravity |
 | Trình duyệt | `Cache`, `Code Cache`, `GPUCache`, shader cache của Chrome, Edge, Brave, Cốc Cốc, Vivaldi, Firefox. **Không đụng** lịch sử, cookie, mật khẩu, dữ liệu web |
 | Hệ thống | `%TEMP%`, `Windows\Temp`, Thùng rác, crash dump, log Windows Update |
@@ -41,6 +42,10 @@ Kiểu TreeSize: dùng chung lần phân tích ở trên, duyệt thư mục t�
 ## Ứng dụng (mục thứ 4 ở thanh bên)
 
 App hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn trước, có nút Gỡ.
+
+## Tình trạng (mục thứ 5 ở thanh bên)
+
+Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/Hỏng) và dung lượng trống từng ổ, tô đỏ ổ còn dưới 10%. Có quyền admin thì xem thêm nhiệt độ, độ mòn, giờ chạy, số lỗi đọc/ghi.
 
 ## An toàn
 
@@ -90,6 +95,8 @@ Cấu trúc:
 | `core/old_versions.py`, `core/updaters.py` | Dò phiên bản app cũ, bộ cài cập nhật thừa |
 | `core/disk_scan.py`, `core/disk_rules.py` | Quét sâu ổ đĩa, luật gợi ý và kiểm tra trước khi xoá |
 | `core/mft.py` | Quét nhanh bằng bảng MFT (Tăng tốc, cần admin) |
+| `core/duplicates.py` | Tìm file trùng cho Dọn nhanh |
+| `core/health.py`, `ui/health_panel.py` | Tình trạng ổ cứng |
 | `core/apps.py` | Danh sách app, lần mở cuối |
 | `core/safety.py`, `core/common.py` | Chặn đường dẫn nguy hiểm, kiểu dữ liệu dùng chung |
 
