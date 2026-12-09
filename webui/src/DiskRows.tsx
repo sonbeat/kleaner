@@ -30,7 +30,7 @@ function DiskRow({
     <div
       onClick={onToggle}
       style={depth ? { paddingLeft: 12 + depth * 20 } : undefined}
-      className={`flex items-center gap-3 px-3 transition-colors ${tree ? "rounded-lg py-1" : "rounded-xl py-2"} hover:bg-ink/[0.04] ${onToggle ? "cursor-pointer" : ""}`}
+      className={`flex items-center gap-3 px-3 text-[15px] transition-colors ${tree ? "rounded-lg py-1" : "rounded-xl py-2"} hover:bg-ink/[0.04] ${onToggle ? "cursor-pointer" : ""}`}
     >
       {tree && (
         <span className="-mr-1.5 flex w-4 shrink-0 justify-center text-foreground/45">
@@ -55,7 +55,7 @@ function DiskRow({
           {r.name}
         </div>
         {note && (
-          <div className={`truncate text-xs ${r.deletable ? "text-warn" : "text-foreground/40"}`}>{note}</div>
+          <div className={`truncate text-[13px] ${r.deletable ? "text-warn" : "text-foreground/50"}`}>{note}</div>
         )}
       </div>
       <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-ink/[0.06]">
@@ -63,7 +63,7 @@ function DiskRow({
       </div>
       <span className="w-20 shrink-0 text-right font-medium tabular-nums">{fmt(r.size)}</span>
       {tree && (
-        <span className="w-12 shrink-0 text-right text-sm text-foreground/50 tabular-nums">
+        <span className="w-12 shrink-0 text-right text-sm text-foreground/60 tabular-nums">
           {pct < 10 ? pct.toFixed(1) : Math.round(pct)}%
         </span>
       )}
@@ -199,7 +199,7 @@ export function TreeView({
   return (
     <div className="card rise flex flex-col rounded-2xl" key={view}>
       <div className="flex items-center gap-3 border-b border-ink/8 px-3 py-2.5">
-        <span className="min-w-0 flex-1 truncate text-sm text-foreground/60" title={dir?.path}>
+        <span className="min-w-0 flex-1 truncate text-[15px] text-foreground/70" title={dir?.path}>
           {view === "dir" && dir && (
             <>
               {dir.name} · <b className="font-semibold text-foreground tabular-nums">{fmt(dir.total)}</b>
@@ -213,7 +213,7 @@ export function TreeView({
       </div>
       <div className="flex flex-col p-1.5">
         {view === "dir" && rows.length > 0 && (
-          <div className="flex items-center gap-3 px-3 pt-1 pb-1.5 text-xs text-foreground/40">
+          <div className="flex items-center gap-3 px-3 pt-1 pb-1.5 text-[13px] text-foreground/50">
             <span className="flex-1 pl-[84px]">Tên</span>
             <span className="w-20 shrink-0" />
             <span className="w-20 shrink-0 text-right">Dung lượng</span>
