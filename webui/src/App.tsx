@@ -65,7 +65,7 @@ export default function App() {
             className={`rise flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors ${
               page === key
                 ? "bg-[var(--nav)] text-foreground shadow-[var(--nav-shadow)]"
-                : "text-foreground/55 hover:bg-ink/[0.04] hover:text-foreground"
+                : "text-foreground/80 hover:bg-ink/[0.05] hover:text-foreground"
             }`}
           >
             <I size={22} weight="fill" className={page === key ? "text-accent" : ""} />
@@ -86,7 +86,7 @@ export default function App() {
                 type="button"
                 onClick={() => api.theme(k).then(pick)}
                 className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  theme === k ? "bg-[var(--nav)] text-foreground shadow-[var(--nav-shadow)]" : "text-foreground/55 hover:text-foreground"
+                  theme === k ? "bg-[var(--nav)] text-foreground shadow-[var(--nav-shadow)]" : "text-foreground/70 hover:text-foreground"
                 }`}
               >
                 <I size={16} weight="fill" />
