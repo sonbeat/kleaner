@@ -102,7 +102,7 @@ def system_drive() -> str:
 
 def drives() -> List[str]:
     if not IS_WIN:
-        return ["/", os.path.expanduser("~")]
+        return [os.path.expanduser("~")]  # ponytail: "/" trên mac đếm trùng firmlink + lan ra /Volumes
     return [p.mountpoint for p in psutil.disk_partitions(all=False) if "fixed" in p.opts or not p.opts]
 
 
@@ -150,6 +150,12 @@ _RULES = [Rule(re.compile(p, re.I), *rest) for p, *rest in [
      _repo_and("../pubspec.yaml", "../build.gradle", "../build.gradle.kts")),
     (r"\\(\.next|\.turbo|\.parcel-cache|\.dart_tool)$", "Cache build, tạo lại khi build", BUILD, True, True, _in_repo),
     (r"\\dist\d*$", "Bản đóng gói, build lại được", BUILD, True, False, _repo_and("../package.json")),
+    (r"\\library\\developer\\xcode\\deriveddata$", "Build Xcode, tạo lại khi build", BUILD, True, True),
+    (r"\\library\\developer\\xcode\\archives$", "Bản archive Xcode cũ", BUILD, True, False),
+    (r"\\library\\developer\\xcode\\ios devicesupport$", "Symbol iOS cũ, tự tải lại khi cắm máy", CACHE, True, True),
+    (r"\\library\\developer\\coresimulator\\devices$", "Simulator iOS: dọn bằng xcrun simctl delete unavailable", VM),
+    (r"\\library\\caches\\(homebrew|cocoapods|pip|yarn|go-build|jetbrains)$", "Cache, tự tải lại khi cần", CACHE, True, True),
+    (r"docker\.raw$|\\library\\containers\\com\.docker\.docker$", "Docker Desktop: dọn bằng docker system prune", VM),
     (r"\\(\.gradle|\.nuget\\packages|\.cargo\\registry|go\\pkg\\mod|\.m2\\repository|\.pub-cache|"
      r"uv\\cache|pip\\cache|yarn\\cache|pnpm\\store|npm-cache)$", "Cache thư viện, tự tải lại khi build", CACHE, True, True),
     (r"\\workspacestorage$", "Dữ liệu workspace cũ của VS Code/Cursor", CACHE, True, False),
