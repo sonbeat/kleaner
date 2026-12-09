@@ -8,7 +8,9 @@ import re
 import sys
 import time
 import heapq
+import json
 import shutil
+import subprocess
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -310,30 +312,51 @@ class Finding:
     detail: str = ""
 
 
-def top_processes(sample: float = 1.0) -> List[Tuple[str, int, int, float]]:
-    """(tên, số tiến trình, RAM bytes, CPU %) gộp theo tên, RAM giảm dần."""
+_PS_PROCS = (
+    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $a=@{}; Get-Process | % { $a[$_.Id]=$_.CPU }; "
+    "Start-Sleep -Milliseconds SLEEP_MS; Get-Process | % { [pscustomobject]@{n=$_.ProcessName; m=$_.WorkingSet64; "
+    "c=$(if ($a.ContainsKey($_.Id) -and $_.CPU) { $_.CPU - $a[$_.Id] } else { 0 })} } | ConvertTo-Json -Compress"
+)
+
+
+def _raw_processes(sample: float) -> List[Tuple[str, int, float]]:
+    """(tên, RAM bytes, giây CPU trong lúc lấy mẫu)."""
+    if IS_WIN:
+        # ponytail: psutil trên Windows giữ GIL ~4s (proc_info chụp lại cả hệ thống cho mỗi tiến trình hệ thống)
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_PROCS.replace("SLEEP_MS", str(int(sample * 1000)))],
+                             capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW).stdout
+        data = json.loads(out.decode("utf-8", "replace") or "[]")
+        return [(d["n"], int(d["m"] or 0), float(d["c"] or 0)) for d in (data if isinstance(data, list) else [data])]
     procs = list(psutil.process_iter(["name", "memory_info"]))
     for p in procs:
         try:
+            p.cpu_times()
             p.cpu_percent(None)
         except psutil.Error:
             pass
     time.sleep(sample)
-    groups: Dict[str, List[float]] = {}
-    ncpu = psutil.cpu_count() or 1
+    rows = []
     for p in procs:
         try:
-            name = (p.info["name"] or "?").removesuffix(".exe")
-            mem = p.info["memory_info"].rss if p.info["memory_info"] else 0
-            cpu = p.cpu_percent(None) / ncpu
+            mi = p.info["memory_info"]
+            rows.append((p.info["name"] or "?", mi.rss if mi else 0, p.cpu_percent(None) / 100 * sample))
         except psutil.Error:
             continue
+    return rows
+
+
+def top_processes(sample: float = 1.0) -> List[Tuple[str, int, int, float]]:
+    """(tên, số tiến trình, RAM bytes, CPU % cả máy) gộp theo tên, RAM giảm dần."""
+    ncpu = psutil.cpu_count() or 1
+    groups: Dict[str, List[float]] = {}
+    for name, mem, cpu_sec in _raw_processes(sample):
+        name = name.removesuffix(".exe")
         if name in ("System Idle Process", "Idle"):
             continue
         g = groups.setdefault(name, [0, 0, 0.0])
         g[0] += 1
         g[1] += mem
-        g[2] += cpu
+        g[2] += cpu_sec / sample / ncpu * 100
     rows = [(k, int(v[0]), int(v[1]), v[2]) for k, v in groups.items()]
     return sorted(rows, key=lambda r: -r[2])
 

@@ -8,7 +8,7 @@ Chạy offline, không cần AI, không gửi dữ liệu đi đâu.
 
 Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Kleaner-macOS.dmg`.
 
-## Dọn nhanh (màn hình chính, < 1 giây)
+## Dọn nhanh (mục đầu ở thanh bên, < 1 giây)
 
 | Nhóm | Dọn gì |
 |---|---|
@@ -17,7 +17,7 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
 | Hệ thống | `%TEMP%`, `Windows\Temp`, Thùng rác, crash dump, log Windows Update |
 | Lập trình & AI | Cache npm, pip, NuGet, Yarn; Docker (`docker system prune`); HuggingFace Hub |
 
-## Phân tích máy (nút "Phân tích máy")
+## Phân tích máy (mục thứ 2 ở thanh bên)
 
 - **Tổng quan**: vì sao máy nặng: ổ hệ thống sắp đầy, RAM/CPU, số app tự khởi động, bao lâu chưa restart. Kèm danh sách app ăn RAM/CPU nhất.
 - **Dung lượng**: quét sâu cả ổ (~2 phút cho 900 GB), chia nhóm rồi cho tích chọn để xoá:

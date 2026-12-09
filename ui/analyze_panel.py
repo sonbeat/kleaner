@@ -1,5 +1,5 @@
 """
-Cửa sổ Phân tích máy: Tổng quan (vì sao nặng) · Dung lượng (quét sâu) · Ứng dụng (lâu không dùng).
+Chế độ Phân tích máy: Tổng quan (vì sao nặng) · Dung lượng (quét sâu) · Ứng dụng (lâu không dùng).
 """
 
 import os
@@ -67,7 +67,7 @@ class ConfirmDialog(ctk.CTkToplevel):
         self.title(title)
         self.resizable(False, False)
         self.configure(fg_color=COLORS["bg"])
-        self.transient(parent)
+        self.transient(parent.winfo_toplevel())
         self.grab_set()
         card = ctk.CTkFrame(self, fg_color=COLORS["surface"], corner_radius=8, border_width=1,
                             border_color=COLORS["line"])
@@ -93,14 +93,9 @@ class ConfirmDialog(ctk.CTkToplevel):
         _btn(row, "Huỷ", self.destroy).pack(side="right", padx=6)
 
 
-class AnalyzeWindow(ctk.CTkToplevel):
+class AnalyzePanel(ctk.CTkFrame):
     def __init__(self, parent):
-        super().__init__(parent)
-        self.title("Phân tích máy")
-        self.geometry("780x620")
-        self.minsize(640, 480)
-        self.configure(fg_color=COLORS["bg"])
-        self.transient(parent)
+        super().__init__(parent, fg_color=COLORS["bg"], corner_radius=0)
 
         self.tree: Optional[az.DiskTree] = None
         self.cur: str = ""
@@ -132,11 +127,6 @@ class AnalyzeWindow(ctk.CTkToplevel):
         self._build_apps()
         self.tabs.set("Tổng quan")
         self._show_tab("Tổng quan")
-        self.protocol("WM_DELETE_WINDOW", self._close)
-
-    def _close(self):
-        self.cancel_scan = True
-        self.destroy()
 
     def _ui(self, fn):
         try:

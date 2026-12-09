@@ -1,6 +1,5 @@
 """
-Main Application Window for Kleaner — Compact KICK Studio Edition
-Giao diện thu gọn tối đa, bỏ toàn bộ mô tả thừa, hiển thị tất cả danh mục trên một khung nhìn gọn gàng.
+Cửa sổ chính Kleaner: thanh bên 2 chế độ — Dọn nhanh · Phân tích máy.
 """
 
 import os
@@ -13,7 +12,7 @@ from core.rules import RULES
 from core.cleaner import Scanner, Cleaner, CategoryScanResult, format_size
 from .category_item import CategoryItemWidget
 from .confirm_modal import ConfirmModal
-from .analyze_window import AnalyzeWindow
+from .analyze_panel import AnalyzePanel
 from .theme import COLORS, GROUP_BADGES
 
 
@@ -30,8 +29,8 @@ class KleanerApp(ctk.CTk):
         super().__init__()
 
         self.title("Kleaner")
-        self.geometry("720x640")
-        self.minsize(640, 520)
+        self.geometry("960x680")
+        self.minsize(820, 540)
         ctk.set_appearance_mode("Dark")
         self.configure(fg_color=COLORS["bg"])
 
@@ -57,12 +56,46 @@ class KleanerApp(ctk.CTk):
         except Exception:
             pass
 
+    def _build_sidebar(self):
+        side = ctk.CTkFrame(self, fg_color=COLORS["surface"], corner_radius=0, width=170)
+        side.grid(row=0, column=0, sticky="ns")
+        side.grid_propagate(False)
+        ctk.CTkFrame(self, fg_color=COLORS["line"], width=1, corner_radius=0).grid(row=0, column=1, sticky="ns")
+        self.nav_btns: Dict[str, ctk.CTkButton] = {}
+        for i, name in enumerate(["Dọn nhanh", "Phân tích máy"]):
+            b = ctk.CTkButton(side, text=name, anchor="w", height=36, corner_radius=6, width=146,
+                              font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+                              hover_color=COLORS["field_hi"], command=lambda n=name: self._show_mode(n))
+            b.grid(row=i, column=0, padx=12, pady=(12 if i == 0 else 2, 2))
+            self.nav_btns[name] = b
+        self.analyze_panel = None
+
+    def _show_mode(self, name: str):
+        for n, b in self.nav_btns.items():
+            on = n == name
+            b.configure(fg_color=COLORS["field_hi"] if on else "transparent",
+                        text_color=COLORS["accent"] if on else COLORS["fg_muted"])
+        if name == "Phân tích máy":
+            if self.analyze_panel is None:
+                self.analyze_panel = AnalyzePanel(self)
+            self.clean_page.grid_remove()
+            self.analyze_panel.grid(row=0, column=2, sticky="nsew")
+        else:
+            if self.analyze_panel is not None:
+                self.analyze_panel.grid_remove()
+            self.clean_page.grid(row=0, column=2, sticky="nsew")
+
     def _build_ui(self):
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        self.grid_columnconfigure(2, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+        self._build_sidebar()
+
+        page = self.clean_page = ctk.CTkFrame(self, fg_color=COLORS["bg"], corner_radius=0)
+        page.grid_columnconfigure(0, weight=1)
+        page.grid_rowconfigure(2, weight=1)
 
         # ================== 1. COMPACT HEADER BAR ==================
-        header_wrap = ctk.CTkFrame(self, fg_color=COLORS["bg"], corner_radius=0)
+        header_wrap = ctk.CTkFrame(page, fg_color=COLORS["bg"], corner_radius=0)
         header_wrap.grid(row=0, column=0, sticky="ew")
         header_wrap.grid_columnconfigure(0, weight=1)
 
@@ -115,7 +148,7 @@ class KleanerApp(ctk.CTk):
 
         # ================== 2. COMPACT ACTION & SUMMARY BAR ==================
         top_bar = ctk.CTkFrame(
-            self,
+            page,
             fg_color=COLORS["surface"],
             corner_radius=6,
             border_width=1,
@@ -178,21 +211,6 @@ class KleanerApp(ctk.CTk):
         )
         self.cancel_btn.pack(side="left")
 
-        ctk.CTkButton(
-            header_bar,
-            text="Phân tích máy",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            fg_color=COLORS["surface"],
-            hover_color=COLORS["field_hi"],
-            border_width=1,
-            border_color=COLORS["accent"],
-            text_color=COLORS["accent"],
-            height=26,
-            width=110,
-            corner_radius=5,
-            command=lambda: AnalyzeWindow(self)
-        ).pack(side="left")
-
         # Right Metrics
         metrics_box = ctk.CTkFrame(top_bar_inner, fg_color="transparent")
         metrics_box.pack(side="right")
@@ -217,7 +235,7 @@ class KleanerApp(ctk.CTk):
 
         # ================== 3. MAIN SCROLLABLE LIST ==================
         self.scroll_categories = ctk.CTkScrollableFrame(
-            self,
+            page,
             fg_color=COLORS["bg"],
             corner_radius=0,
             border_width=0,
@@ -230,7 +248,7 @@ class KleanerApp(ctk.CTk):
         self._populate_category_cards()
 
         # ================== 4. FOOTER STATUS BAR ==================
-        footer = ctk.CTkFrame(self, fg_color=COLORS["surface"], corner_radius=0)
+        footer = ctk.CTkFrame(page, fg_color=COLORS["surface"], corner_radius=0)
         footer.grid(row=3, column=0, sticky="ew")
         footer.grid_columnconfigure(0, weight=1)
 
@@ -255,6 +273,7 @@ class KleanerApp(ctk.CTk):
             anchor="w"
         )
         self.status_lbl.grid(row=2, column=0, sticky="ew", padx=14, pady=5)
+        self._show_mode("Dọn nhanh")
 
     def _populate_category_cards(self):
         groups: Dict[str, List[CategoryScanResult]] = {}
