@@ -1,4 +1,4 @@
-"""File trùng trong thư mục cá nhân: cùng dung lượng → cùng mẫu băm.
+"""File trùng trong thư mục cá nhân: cùng dung lượng → cùng mẫu băm → cùng SHA-256 cả file.
 Chỉ xoá bản lộn xộn (nằm ngay trong Downloads/Desktop, hoặc tên kiểu "x (1)", "x - Copy"), giữ bản trong
 thư mục có tổ chức: file trùng bên trong app/project (ffmpeg.exe, model...) thì không đụng.
 Trước khi xoá so lại từng byte với bản giữ (cleaner), nên mẫu băm có trùng nhầm cũng không mất dữ liệu."""
@@ -72,6 +72,21 @@ def _sample(path: str, size: int) -> bytes:
     return h.digest()
 
 
+def _sha(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").digest()
+
+
+def _split(group: list, key) -> list:
+    out: dict = {}
+    for t in group:
+        try:
+            out.setdefault(key(t[2]), []).append(t)
+        except OSError:
+            continue
+    return [g for g in out.values() if len(g) > 1]
+
+
 def find_duplicates() -> List[CleanItem]:
     files: List[Tuple[int, str, float]] = []
     for b in bases():
@@ -84,20 +99,16 @@ def find_duplicates() -> List[CleanItem]:
     for size, group in by_size.items():
         if len(group) < 2:
             continue
-        by_key: Dict[bytes, List[Tuple[float, int, str]]] = {}
-        seen = set()
+        cands, seen = [], set()
         for _, p, m in group:
             try:
                 st = os.stat(p)
-                if (st.st_dev, st.st_ino) in seen:
-                    continue  # hard link: cùng một file, xoá không được gì
-                seen.add((st.st_dev, st.st_ino))
-                by_key.setdefault(_sample(p, size), []).append((m, len(p), p))
             except OSError:
                 continue
-        for same in by_key.values():
-            if len(same) < 2:
-                continue
+            if (st.st_dev, st.st_ino) not in seen:  # hard link: cùng một file, xoá không được gì
+                seen.add((st.st_dev, st.st_ino))
+                cands.append((m, len(p), p))
+        for same in [s for g in _split(cands, lambda p: _sample(p, size)) for s in _split(g, _sha)]:
             same.sort()
             paths = [p for _, _, p in same]
             drop = [p for p in paths if _loose(p) or _is_copy(p)]
@@ -128,7 +139,9 @@ def _selfcheck():
         def w(name, d):
             with open(os.path.join(tmp, "proj", name), "wb") as fh:
                 fh.write(d)
+        mid = data[:200_000] + b"M" + data[200_001:]  # khác ở đoạn mẫu băm không đọc: SHA phải bắt
         for name, d in [("a.bin", data), ("a (1).bin", data), ("b - Copy.bin", data), ("diff.bin", data[:-1] + b"X"),
+                        ("mid (1).bin", mid),
                         ("c.wav", data[::-1]), ("c (2).wav", data[::-1])]:
             w(name, d)
         found = me.find_duplicates()  # me, không phải __main__: cleaner dùng bản trong core
@@ -137,7 +150,7 @@ def _selfcheck():
         cat = CategoryScanResult(next(r for r in RULES if r.id == "duplicates"))
         cat.selected, cat.items = True, found
         s = Cleaner().clean([cat])
-        assert sorted(os.listdir(os.path.join(tmp, "proj"))) == ["a.bin", "c (2).wav", "c.wav", "diff.bin"]
+        assert sorted(os.listdir(os.path.join(tmp, "proj"))) == ["a.bin", "c (2).wav", "c.wav", "diff.bin", "mid (1).bin"]
         assert s["deleted_files"] == 2 and s["skipped_files"] == 1
     finally:
         me.bases = real
