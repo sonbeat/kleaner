@@ -51,7 +51,8 @@ def download(u: dict, progress=lambda r: None) -> str:
 
 def install_on_exit(path: str):
     if sys.platform == "win32":
-        atexit.register(os.startfile, path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-")
+        # chờ helper admin thoát
+        atexit.register(lambda: (time.sleep(1.5), os.startfile(path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-")))
     else:
         atexit.register(subprocess.Popen, ["open", path])
 

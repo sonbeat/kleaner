@@ -75,6 +75,12 @@ class Elevated:
             self._sock = None
             return {"t": "error"}
 
+    def close(self):
+        if self._sock:
+            self._lines.close()
+            self._sock.close()
+            self._sock = self._lines = None
+
     def cancel(self):
         try:
             _send(self._sock, {"cmd": "cancel"})
