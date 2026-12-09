@@ -180,7 +180,7 @@ export default function Disk({ mode }: { mode: Mode }) {
     </Checkbox>
   );
   const foot = (busy || status) && (
-    <div className="flex min-h-5 min-w-0 items-center gap-2 text-sm text-foreground/55">
+    <div className="flex min-h-5 max-w-full min-w-0 items-center gap-2 text-sm text-foreground/55">
       {busy && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
       <span className="truncate">{status}</span>
     </div>
