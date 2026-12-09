@@ -107,7 +107,7 @@ export default function App() {
             onClick={() => api.open_license()}
             className="cursor-pointer text-center text-xs text-foreground/45 transition-colors hover:text-foreground/80"
           >
-            Tặng miễn phí · Không được bán lại
+            Giấy phép sử dụng
           </button>
         </div>
       </aside>
