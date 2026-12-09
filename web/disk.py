@@ -107,14 +107,20 @@ class DiskApi:
                  + (dr.hint(p) or "sửa " + time.strftime("%d/%m/%Y", time.localtime(m)))} for s, p, m in files]
 
     def disk_risk(self, sizes, trash):
-        out = {}
+        out, total = {}, Counter()
         for p, s in sizes.items():
             t, cap = risk(p), bin_max(p) if trash else -1
+            total[os.path.splitdrive(p)[0]] += s
             if 0 <= cap < s:
                 t = (t + " · " if t else "") + (f"Lớn hơn Thùng rác ({format_size(cap)}), Windows sẽ xoá vĩnh viễn"
                                                 if cap else "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn")
             if t:
                 out[p] = t
+        for d, s in total.items():
+            cap = bin_max(d + os.sep) if trash else -1
+            if 0 < cap < s:
+                out[""] = (f"Tổng {format_size(s)} lớn hơn Thùng rác ổ {d} ({format_size(cap)}): Windows sẽ xoá vĩnh viễn "
+                           "phần cũ nhất trong Thùng rác cho vừa")
         return out
 
     def disk_delete(self, paths, manual, trash=False):

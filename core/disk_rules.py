@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
 from .common import on_rmtree_error
-from .projects import in_repo as _in_repo, stale as _stale
+from .projects import in_repo as _in_repo, stale as _stale, unused as _unused
 from .disk_scan import DiskTree, scan_disk, system_drive, top_level, forget
 
 
@@ -81,10 +81,10 @@ _RULES = [Rule(re.compile(p, re.I), *rest) for p, *rest in [
     (r"\\workspacestorage$", "Dữ liệu workspace cũ của VS Code/Cursor", CACHE, True, False),
     (r"\\\.rustup$", "Toolchain Rust: gỡ bản cũ bằng rustup toolchain uninstall", CACHE),
     (r"\\\.cache\\(huggingface|torch|whisper)$|\\ollama\\models$|\\\.lmstudio\\models$",
-     "Model tải về, tải lại khi cần", AI, True, False),
+     "Model tải về, tải lại khi cần", AI, True, False, None, _unused),
     (r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, True, False, _near("pyvenv.cfg"),
      _stale),
-    (r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, True, False),
+    (r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, True, False, None, _unused),
     (r"\\appdata\\local\\docker$|docker_data\.vhdx$|ext4\.vhdx$", "Docker/WSL: dùng nút Docker VHDX", VM),
     (r"\.(vhdx?|vmdk|vdi)$", "Ổ đĩa ảo, chỉ bỏ cùng máy ảo đó", VM),
     (r"\\system-images\\[^\\]+$", "Image Android emulator, tải lại qua SDK Manager", VM, True, False),

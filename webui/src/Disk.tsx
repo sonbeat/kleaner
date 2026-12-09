@@ -93,18 +93,25 @@ export default function Disk({ mode }: { mode: Mode }) {
     const effSize = eff.reduce((s, p) => s + cur[p], 0);
     const risks = await api.disk_risk(Object.fromEntries(eff.map((p) => [p, cur[p]])), !perm);
     const bad = eff.filter((p) => p in risks);
+    const over = risks[""];
     const list = [...bad, ...eff.filter((p) => !(p in risks))];
     const ok = await confirmAction({
       title: perm ? `Xoá vĩnh viễn ${fmt(effSize)}?` : `Chuyển ${fmt(effSize)} vào Thùng rác?`,
-      danger: perm || bad.length > 0,
+      danger: perm || bad.length > 0 || !!over,
       ok: perm ? "Xoá vĩnh viễn" : "Chuyển vào Thùng rác",
-      require: (perm && !one) || bad.length ? "ok" : undefined,
+      require: (perm && !one) || bad.length || over ? "ok" : undefined,
       body: (
         <div className="flex flex-col gap-2 text-sm">
           {bad.length > 0 && (
             <div className="flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 font-medium text-red-500">
               <Warning size={18} weight="fill" className="shrink-0" />
               {eff.length === 1 ? "Mục này" : `${bad.length} mục`} quan trọng, đọc kỹ trước khi xoá.
+            </div>
+          )}
+          {over && (
+            <div className="flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 font-medium text-red-500">
+              <Warning size={18} weight="fill" className="shrink-0" />
+              {over}
             </div>
           )}
           <p className="text-foreground/60">

@@ -58,6 +58,36 @@ def stale(p: str) -> Tuple[bool, str]:
     return (True, f"dự án {d} ngày chưa đụng tới") if d >= STALE_DAYS else (False, "dự án mới làm gần đây, nên giữ")
 
 
+
+def _last_use(p: str) -> float:
+    """Lần mở file gần nhất (atime, NTFS bật mặc định), thư mục thì lấy file mới dùng nhất bên trong."""
+    if not os.path.isdir(p):
+        st = os.stat(p)
+        return max(st.st_atime, st.st_mtime)
+    newest, n = 0.0, 0
+    for dp, _, fns in os.walk(p):  # ponytail: bỏ atime thư mục, quét đĩa liệt kê là nó đổi
+        for f in fns:
+            n += 1
+            try:
+                st = os.stat(os.path.join(dp, f))
+                newest = max(newest, st.st_atime, st.st_mtime)
+            except OSError:
+                pass
+        if n > 3000:
+            break
+    return newest
+
+
+def unused(p: str) -> Tuple[bool, str]:
+    try:
+        d = int((time.time() - _last_use(p)) / 86400)
+    except OSError:
+        return False, ""
+    if d >= STALE_DAYS:
+        return True, f"{d} ngày chưa dùng"
+    return False, f"mới dùng {d} ngày trước, nên giữ" if d else "mới dùng hôm nay, nên giữ"
+
+
 if __name__ == "__main__":
     import sys
     import shutil
@@ -75,5 +105,6 @@ if __name__ == "__main__":
             os.utime(os.path.join(dp, x), (t, t))
     os.utime(old, (t, t))
     assert stale(os.path.join(old, "node_modules"))[0] and not stale(os.path.join(new, "node_modules"))[0]
+    assert unused(os.path.join(old, "package.json"))[0] and not unused(os.path.join(new, "package.json"))[0]
     shutil.rmtree(tmp)
     print("selfcheck dự án cũ: ok")
