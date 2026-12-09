@@ -45,7 +45,7 @@ App hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn tr
 
 ## Tình trạng (mục thứ 5 ở thanh bên)
 
-Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/Hỏng) và dung lượng trống từng ổ, tô đỏ ổ còn dưới 10%. Có quyền admin thì xem thêm nhiệt độ, độ mòn, giờ chạy, số lỗi đọc/ghi.
+Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/Hỏng) và dung lượng trống từng ổ, tô đỏ ổ còn dưới 10%. Có quyền admin thì xem thêm % sức khoẻ SSD (cách tính như CrystalDiskInfo), nhiệt độ, giờ chạy, số lỗi đọc/ghi.
 
 ## An toàn
 
