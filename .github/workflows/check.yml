@@ -22,7 +22,7 @@ jobs:
       - name: Mỗi file .py tối đa 300 dòng
         shell: bash
         run: |
-          big=$(wc -l main.py core/*.py ui/*.py | awk '$2 != "total" && $1 > 300')
+          big=$(wc -l main.py webapp.py core/*.py ui/*.py | awk '$2 != "total" && $1 > 300')
           [ -z "$big" ] || { echo "Quá 300 dòng, tách file:"; echo "$big"; exit 1; }
       - name: Tự kiểm tra
         shell: bash
@@ -34,3 +34,4 @@ jobs:
           python -c "from core.apps import installed_apps, unused_apps; a = installed_apps(); print(len(a), 'app'); unused_apps(a)"
           python -c "from core.disk_scan import drives, scan_disk; import os; print(drives()); scan_disk(os.path.expanduser('~'))"
           python -c "import ui.app"
+          python -c "import webapp"
