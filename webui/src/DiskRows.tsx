@@ -74,7 +74,7 @@ export function DeepView({ groups, sel, put }: { groups: Group[]; sel: Sel; put:
               onSize > 0 ? (
                 <>
                   <span className="text-xs text-foreground/35">/ {fmt(g.total)}</span>
-                  <span className="font-semibold text-accent">{fmt(onSize)}</span>
+                  <span className="font-semibold text-foreground">{fmt(onSize)}</span>
                 </>
               ) : (
                 <span className="text-foreground/60">{fmt(g.total)}</span>

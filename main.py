@@ -64,7 +64,7 @@ class Api(QuickApi, DiskApi, SystemApi):
             with open(SETTINGS, "w", encoding="utf-8") as f:
                 json.dump(s, f)
             self._caption(value)
-        return s.get("theme", "light")
+        return s.get("theme", "dark")
 
     def _caption(self, theme: str):
         if not IS_WIN or not (self._win and self._win.native):

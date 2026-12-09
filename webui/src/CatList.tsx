@@ -36,7 +36,7 @@ export default function CatList(p: {
               ) : onSize > 0 ? (
                 <>
                   {onSize < total && <span className="text-xs text-foreground/35">/ {fmt(total)}</span>}
-                  <span className="font-semibold text-accent">{fmt(onSize)}</span>
+                  <span className="font-semibold text-foreground">{fmt(onSize)}</span>
                 </>
               ) : (
                 <span className={total ? "text-foreground/60" : "text-foreground/30"}>{fmt(total)}</span>

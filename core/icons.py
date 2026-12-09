@@ -51,11 +51,12 @@ def _win(spec: str) -> Optional[bytes]:
     g.CreateDIBSection.argtypes = [ctypes.c_void_p, ctypes.c_void_p, w.UINT, ctypes.c_void_p, ctypes.c_void_p, w.DWORD]
     u.DrawIconEx.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, w.HICON, ctypes.c_int, ctypes.c_int,
                              w.UINT, ctypes.c_void_p, w.UINT]
+    S = max(32, round(32 * u.GetDpiForSystem() / 96))
     hicon, iid = w.HICON(), w.UINT()
-    if u.PrivateExtractIconsW(path, idx, SIZE, SIZE, ctypes.byref(hicon), ctypes.byref(iid), 1, 0) != 1 or not hicon:
+    if u.PrivateExtractIconsW(path, idx, S, S, ctypes.byref(hicon), ctypes.byref(iid), 1, 0) != 1 or not hicon:
         return None
-    n = SIZE * SIZE * 4
-    bih = (w.DWORD * 10)(40, SIZE, (-SIZE) & 0xFFFFFFFF, 1 | (32 << 16), 0, 0, 0, 0, 0, 0)
+    n = S * S * 4
+    bih = (w.DWORD * 10)(40, S, (-S) & 0xFFFFFFFF, 1 | (32 << 16), 0, 0, 0, 0, 0, 0)
 
     def draw(fill: int) -> bytes:
         bits = ctypes.c_void_p()
@@ -63,7 +64,7 @@ def _win(spec: str) -> Optional[bytes]:
         bm = g.CreateDIBSection(dc, bih, 0, ctypes.byref(bits), None, 0)
         old = g.SelectObject(dc, bm)
         ctypes.memset(bits, fill, n)
-        u.DrawIconEx(dc, 0, 0, hicon, SIZE, SIZE, 0, None, 3)
+        u.DrawIconEx(dc, 0, 0, hicon, S, S, 0, None, 3)
         g.GdiFlush()
         data = ctypes.string_at(bits, n)
         g.SelectObject(dc, old), g.DeleteObject(bm), g.DeleteDC(dc)
@@ -78,7 +79,7 @@ def _win(spec: str) -> Optional[bytes]:
         if a:
             out[i:i + 4] = bytes((min(255, black[i + 2] * 255 // a), min(255, black[i + 1] * 255 // a),
                                   min(255, black[i] * 255 // a), a))
-    return _png(SIZE, SIZE, bytes(out))
+    return _png(S, S, bytes(out))
 
 
 def _mac(app: str) -> Optional[bytes]:
