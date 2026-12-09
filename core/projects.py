@@ -32,7 +32,7 @@ def _idle_days(root: str) -> int:
     """Số ngày dự án không đụng tới: file mới nhất (sâu 3 cấp, bỏ thư mục build) và .git."""
     # ponytail: tối đa 3000 mục mỗi dự án, file sửa ở sâu hơn thì .git/index vẫn bắt khi git status/commit
     newest, n, stack = 0.0, 0, [(root, 0)]
-    for m in ("index", "HEAD", "FETCH_HEAD", "logs/HEAD"):
+    for m in ("index", "HEAD", "logs/HEAD"):  # bỏ FETCH_HEAD: app tự fetch ngầm
         try:
             newest = max(newest, os.stat(os.path.join(root, ".git", m)).st_mtime)
         except OSError:
