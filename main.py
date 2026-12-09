@@ -56,15 +56,22 @@ class Api(QuickApi, DiskApi, SystemApi):
         self._last = now
         self._win.evaluate_js(f"window.kleaner&&window.kleaner({json.dumps(e)})")
 
-    def theme(self, value=None):
+    def _pref(self, key, value, default):
         s = _settings()
-        if value in ("light", "dark"):
-            s["theme"] = value
+        if value is not None:
+            s[key] = value
             os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
             with open(SETTINGS, "w", encoding="utf-8") as f:
                 json.dump(s, f)
+        return s.get(key, default)
+
+    def theme(self, value=None):
+        if value in ("light", "dark"):
             self._caption(value)
-        return s.get("theme", "dark")
+        return self._pref("theme", value if value in ("light", "dark") else None, "dark")
+
+    def fast_pref(self, value=None):
+        return self._pref("fast", None if value is None else bool(value), False)
 
     def _caption(self, theme: str):
         if not IS_WIN or not (self._win and self._win.native):

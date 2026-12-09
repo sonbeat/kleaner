@@ -54,6 +54,7 @@ type Api = {
   drives(): Promise<Drive[]>;
   fast_info(): Promise<{ win: boolean; admin: boolean }>;
   elevate(): Promise<boolean>;
+  fast_pref(value?: boolean): Promise<boolean>;
   open_path(path: string, select?: boolean): Promise<void>;
   disk_scan(root: string, fast: boolean): Promise<ScanDone | null>;
   disk_cancel(): Promise<void>;

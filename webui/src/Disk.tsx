@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { markBusy } from "./busy";
-import { ArrowsClockwise, CircleNotch, MagnifyingGlass, Stop, Trash } from "@phosphor-icons/react";
+import { ArrowsClockwise, CircleNotch, MagnifyingGlass, ShieldCheck, Stop, Trash } from "@phosphor-icons/react";
 import { api, fmt, listen, topLevel, type Dir, type Drive, type Group, type Row, type ScanDone, type Sel } from "./api";
 import { confirmAction } from "./ui/confirm";
 import BigNum from "./ui/BigNum";
@@ -17,7 +17,6 @@ export default function Disk({ mode }: { mode: Mode }) {
   const [root, setRoot] = useState("");
   const [os, setOs] = useState({ win: false, admin: false });
   const [fast, setFast] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState<"" | "scan" | "delete">("");
   const [status, setStatus] = useState("");
   const [info, setInfo] = useState<ScanDone | null>(null);
@@ -33,9 +32,9 @@ export default function Disk({ mode }: { mode: Mode }) {
       setDrives(d);
       setRoot((d.find((x) => x.sys) ?? d[0])?.root ?? "");
     });
-    api.fast_info().then((o) => {
+    Promise.all([api.fast_info(), api.fast_pref()]).then(([o, want]) => {
       setOs(o);
-      setFast(o.admin);
+      setFast(o.admin || want);
     });
     return listen((e) => e.t === "disk" && setStatus(e.text));
   }, []);
@@ -53,8 +52,15 @@ export default function Disk({ mode }: { mode: Mode }) {
     const m = mode;
     markBusy(m, true);
     setInfo(null);
+    let f = fast && os.win;
+    if (f && !os.admin) {
+      setStatus("Đang chờ cấp quyền admin...");
+      f = await api.elevate();
+      setOs((o) => ({ ...o, admin: f }));
+      if (!f) pickFast(false);
+    }
     setStatus("Đang quét...");
-    const r = await api.disk_scan(root, fast && os.win);
+    const r = await api.disk_scan(root, f);
     setBusy("");
     markBusy(m, false);
     if (!r) return setStatus("Đã dừng.");
@@ -64,15 +70,9 @@ export default function Disk({ mode }: { mode: Mode }) {
     setInfo(r);
   };
 
-  const toggleFast = async (v: boolean) => {
-    if (!v || os.admin) return setFast(v);
-    setAsking(true);
-    setStatus("Đang chờ cấp quyền admin...");
-    const ok = await api.elevate();
-    setAsking(false);
-    setOs((o) => ({ ...o, admin: ok }));
-    setFast(ok);
-    setStatus(ok ? "Đã bật tăng tốc." : "Chưa được cấp quyền admin, vẫn quét cách thường.");
+  const pickFast = (v: boolean) => {
+    setFast(v);
+    api.fast_pref(v);
   };
 
   const cur = sel[mode];
@@ -86,14 +86,14 @@ export default function Disk({ mode }: { mode: Mode }) {
       return { ...s, [mode]: n };
     });
 
-  const del = async (eff: string[], cur: Sel) => {
+  const del = async (eff: string[], cur: Sel, one = false) => {
     if (busy) return;
     const effSize = eff.reduce((s, p) => s + cur[p], 0);
     const ok = await confirmAction({
       title: `Xoá vĩnh viễn ${fmt(effSize)}?`,
       danger: true,
       ok: "Xoá vĩnh viễn",
-      require: "ok",
+      require: one ? undefined : "ok",
       body: (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-foreground/60">{eff.length} mục, không vào Thùng rác, không khôi phục được.</p>
@@ -131,7 +131,7 @@ export default function Disk({ mode }: { mode: Mode }) {
     markBusy(m, false);
   };
 
-  const delOne = (r: Row) => del([r.path], { [r.path]: r.size });
+  const delOne = (r: Row) => del([r.path], { [r.path]: r.size }, true);
 
   const drive = drives.find((d) => d.root === root);
   const can = groups.reduce((s, g) => s + g.can, 0);
@@ -140,7 +140,7 @@ export default function Disk({ mode }: { mode: Mode }) {
 
   const pickDrive = (
     <Select
-      className="w-44"
+      className={mode === "tree" ? "w-64" : "w-44"}
       value={root}
       onChange={setRoot}
       disabled={!!busy}
@@ -151,6 +151,7 @@ export default function Disk({ mode }: { mode: Mode }) {
     <Button
       variant={busy ? "secondary" : "primary"}
       disabled={!root}
+      className={mode === "tree" ? "w-64" : ""}
       icon={
         busy ? (
           <Stop size={18} weight="fill" />
@@ -162,28 +163,26 @@ export default function Disk({ mode }: { mode: Mode }) {
       }
       onClick={scan}
     >
-      {busy ? "Dừng" : mode === "tree" ? (info ? "Quét lại" : "Quét") : info ? "Phân tích lại" : "Bắt đầu phân tích"}
+      {busy ? "Dừng" : mode === "tree" ? (info ? "Quét lại" : "Quét thư mục") : info ? "Phân tích lại" : "Bắt đầu phân tích"}
     </Button>
   );
-  const foot = (
-    <div className="flex min-h-5 items-center gap-4 text-sm text-foreground/55">
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        {(busy || asking) && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
-        <span className="truncate">{status}</span>
+  const fastBox = os.win && (
+    <Checkbox checked={fast} onChange={pickFast} disabled={!!busy}>
+      <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-foreground/75">
+        Tăng tốc
+        <span className="group relative flex">
+          <ShieldCheck size={17} weight="fill" className={fast ? "text-accent" : "text-foreground/45"} />
+          <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 rounded-lg border border-ink/10 bg-bar px-2.5 py-1.5 text-xs text-foreground opacity-0 shadow-[var(--shadow-float)] transition-opacity group-hover:opacity-100">
+            Yêu cầu quyền Admin
+          </span>
+        </span>
       </span>
-      {os.win && (
-        <Checkbox checked={fast} onChange={toggleFast} disabled={!!busy || asking}>
-          <span className="text-sm whitespace-nowrap text-foreground/75">Tăng tốc (quyền admin)</span>
-        </Checkbox>
-      )}
-    </div>
+    </Checkbox>
   );
-  const bar = (h: string) => (
-    <div className={`${h} overflow-hidden rounded-full bg-ink/[0.05]`}>
-      <div
-        className={`h-full rounded-full transition-all duration-500 ${low ? "bg-red-500" : "bg-accent"}`}
-        style={{ width: `${drive ? (used / drive.total) * 100 : 0}%` }}
-      />
+  const foot = (busy || status) && (
+    <div className="flex min-h-5 min-w-0 items-center gap-2 text-sm text-foreground/55">
+      {busy && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
+      <span className="truncate">{status}</span>
     </div>
   );
 
@@ -198,38 +197,30 @@ export default function Disk({ mode }: { mode: Mode }) {
                 {drive && `Trống ${fmt(drive.free)} / ${fmt(drive.total)}`}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              {pickDrive}
-              {scanBtn}
+            <div className="flex flex-col items-end gap-3">
+              {fastBox}
+              <div className="flex items-center gap-2">
+                {pickDrive}
+                {scanBtn}
+              </div>
             </div>
           </div>
-          <div className="mt-7">{bar("h-2.5")}</div>
-          <div className="mt-3">{foot}</div>
+          <div className="mt-7 h-2.5 overflow-hidden rounded-full bg-ink/[0.05]">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${low ? "bg-red-500" : "bg-accent"}`}
+              style={{ width: `${drive ? (used / drive.total) * 100 : 0}%` }}
+            />
+          </div>
+          {foot && <div className="mt-3">{foot}</div>}
         </section>
       ) : (
-        <section className="card flex flex-col gap-3 rounded-2xl p-4">
-          <div className="flex items-center gap-2">
-            {drive && (
-              <div className="flex w-60 flex-col gap-1.5 text-sm tabular-nums text-foreground/55">
-                <span>
-                  Đã dùng <b className="font-semibold text-foreground">{fmt(used)}</b> / {fmt(drive.total)}
-                </span>
-                {bar("h-1.5")}
-              </div>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              {pickDrive}
-              {scanBtn}
-            </div>
-          </div>
+        <section className="card flex flex-col items-center gap-4 rounded-3xl px-7 py-9">
+          <div className="text-lg font-semibold">Chọn ổ để phân tích</div>
+          {pickDrive}
+          {fastBox}
+          {scanBtn}
           {foot}
         </section>
-      )}
-
-      {!info && mode === "tree" && (
-        <div className="card rounded-2xl px-5 py-12 text-center text-foreground/45">
-          Chọn ổ rồi bấm Quét để xem dung lượng từng thư mục.
-        </div>
       )}
 
       {info &&
