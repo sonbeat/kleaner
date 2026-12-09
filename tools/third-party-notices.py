@@ -65,6 +65,8 @@ def web_packages():
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8")  # console Windows (cp1252) không in được tiếng Việt
     os.makedirs(OUT, exist_ok=True)
     groups = {}  # gộp các gói cùng nội dung giấy phép (vd. hàng chục gói pyobjc)
     for title, text in [python_runtime()] + python_packages() + web_packages() + \
