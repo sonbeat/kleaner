@@ -4,11 +4,13 @@ import os
 import sys
 import json
 import time
+import ctypes
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import webview
 
+from core.common import IS_WIN
 from core.rules import RULES
 from core.scanner import Scanner, CategoryScanResult
 from core.cleaner import Cleaner
@@ -19,6 +21,12 @@ from web.elevated import Elevated, serve
 
 SETTINGS = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/Library/Application Support"),
                         "Kleaner", "settings.json")
+BG = {"dark": "#131313", "light": "#f5f5f5"}
+FG = {"dark": "#fefefe", "light": "#18181b"}
+
+
+def _ref(h: str) -> int:
+    return int(h[5:7] + h[3:5] + h[1:3], 16)
 
 
 def _settings() -> dict:
@@ -55,7 +63,19 @@ class Api(QuickApi, DiskApi, SystemApi):
             os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
             with open(SETTINGS, "w", encoding="utf-8") as f:
                 json.dump(s, f)
+            self._caption(value)
         return s.get("theme", "light")
+
+    def _caption(self, theme: str):
+        if not IS_WIN or not (self._win and self._win.native):
+            return
+        try:
+            hwnd = self._win.native.Handle.ToInt32()
+            dwm = ctypes.WinDLL("dwmapi")
+            for attr, v in ((20, int(theme == "dark")), (35, _ref(BG[theme])), (36, _ref(FG[theme]))):
+                dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(ctypes.c_int(v)), 4)
+        except Exception:
+            pass
 
 
 def _page() -> str:
@@ -71,7 +91,8 @@ def main():
     api = Api()
     api._win = webview.create_window("Kleaner", "http://localhost:5173" if dev else _page(), js_api=api,
                                      width=1180, height=780, min_size=(900, 600),
-                                     background_color="#131313" if api.theme() == "dark" else "#f5f5f5")
+                                     background_color=BG[api.theme()])
+    api._win.events.shown += lambda: api._caption(api.theme())
     webview.start(debug=dev, http_server=not dev)
 
 
