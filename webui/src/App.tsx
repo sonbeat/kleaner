@@ -41,7 +41,7 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-ink/6 bg-sidebar p-3">
+      <aside className="flex w-60 shrink-0 flex-col gap-1 p-3">
         <div className="flex items-center gap-2.5 px-3 pt-3 pb-5">
           <img src="./logo.png" alt="" className="size-7" />
           <span className="text-[17px] font-semibold tracking-tight">Kleaner</span>

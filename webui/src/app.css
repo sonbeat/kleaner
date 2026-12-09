@@ -28,7 +28,6 @@
   --on-accent: #000000;
   --line: #2b2b2b;
   --ink: #ffffff;
-  --sidebar: #0f0f0f;
   --bar: #1c1c1c;
   --tick: #525252;
   --warn: #fcd34d;
@@ -51,7 +50,6 @@
   --field-hi: #ededed;
   --line: #e0e0e0;
   --ink: #000000;
-  --sidebar: #ebebeb;
   --bar: #ffffff;
   --tick: #c4c4c4;
   --warn: #b45309;
@@ -80,7 +78,6 @@ html:not([data-theme]) body {
   --color-on-accent: var(--on-accent);
   --color-line: var(--line);
   --color-ink: var(--ink);
-  --color-sidebar: var(--sidebar);
   --color-bar: var(--bar);
   --color-tick: var(--tick);
   --color-warn: var(--warn);
