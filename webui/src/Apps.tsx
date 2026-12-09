@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowsClockwise, CircleNotch } from "@phosphor-icons/react";
+import { AppWindow, ArrowsClockwise, CircleNotch } from "@phosphor-icons/react";
 import { api, fmt, type App } from "./api";
 import { confirmAction } from "./ui/confirm";
 import BigNum from "./ui/BigNum";
@@ -13,11 +13,16 @@ const ago = (t: number | null) =>
 export default function Apps() {
   const [list, setList] = useState<App[] | null>(null);
   const [msg, setMsg] = useState("");
+  const [icons, setIcons] = useState<string[]>([]);
   const [win, setWin] = useState(true);
 
   const load = () => {
     setList(null);
-    api.apps_list().then(setList);
+    setIcons([]);
+    api.apps_list().then((l) => {
+      setList(l);
+      api.app_icons().then(setIcons);
+    });
   };
   useEffect(() => {
     load();
@@ -68,7 +73,12 @@ export default function Apps() {
       ) : (
         <div className="card rise flex flex-col rounded-2xl p-1.5">
           {list.map((a) => (
-            <div key={a.i} className="flex items-center gap-4 rounded-xl px-4 py-2.5 transition-colors hover:bg-white/[0.04]">
+            <div key={a.i} className="flex items-center gap-4 rounded-xl px-4 py-2.5 transition-colors hover:bg-ink/[0.04]">
+              {icons[a.i] ? (
+                <img src={icons[a.i]} alt="" className="pop size-8 shrink-0" />
+              ) : (
+                <AppWindow size={32} weight="fill" className="shrink-0 text-foreground/20" />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{a.name}</div>
                 <div className="truncate text-xs text-foreground/45">{ago(a.last)}</div>

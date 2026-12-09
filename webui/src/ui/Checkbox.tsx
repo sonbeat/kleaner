@@ -31,7 +31,7 @@ export default function Checkbox({
     >
       <span
         className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ${
-          on ? "border-accent bg-accent text-on-accent" : "border-[#525252] group-hover:border-accent"
+          on ? "border-accent bg-accent text-on-accent" : "border-tick group-hover:border-accent"
         }`}
       >
         {checked ? (

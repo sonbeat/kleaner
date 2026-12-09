@@ -30,7 +30,7 @@ export function ConfirmHost() {
   return (
     <Modal onClose={() => close(false)}>
       <div className="flex items-start gap-3">
-        {o.danger && <Warning size={26} weight="fill" className="mt-0.5 shrink-0 text-red-400" />}
+        {o.danger && <Warning size={26} weight="fill" className="mt-0.5 shrink-0 text-bad" />}
         <h2 className="text-lg font-semibold tracking-tight">{o.title}</h2>
       </div>
       {o.body && <div className="mt-4 min-h-0 overflow-y-auto">{o.body}</div>}

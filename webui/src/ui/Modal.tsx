@@ -18,14 +18,14 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] px-6 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal
         onClick={(e) => e.stopPropagation()}
-        className={`rise flex max-h-[85vh] w-full flex-col rounded-3xl border border-white/8 bg-surface p-6 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] ${
+        className={`rise flex max-h-[85vh] w-full flex-col rounded-3xl border border-ink/8 bg-surface p-6 shadow-[var(--shadow-modal)] ${
           wide ? "max-w-2xl" : "max-w-md"
         }`}
       >

@@ -45,7 +45,6 @@ export type Evt =
   | { t: "disk"; text: string };
 
 type Api = {
-  start_page(): Promise<string>;
   rules(): Promise<Cat[]>;
   scan(): Promise<boolean>;
   clean(ids: string[]): Promise<Summary>;
@@ -53,7 +52,7 @@ type Api = {
   items(id: string): Promise<Item[]>;
   drives(): Promise<Drive[]>;
   fast_info(): Promise<{ win: boolean; admin: boolean }>;
-  elevate(arg: string): Promise<boolean>;
+  elevate(): Promise<boolean>;
   open_path(path: string, select?: boolean): Promise<void>;
   disk_scan(root: string, fast: boolean): Promise<ScanDone | null>;
   disk_cancel(): Promise<void>;
@@ -62,8 +61,10 @@ type Api = {
   disk_big(): Promise<Row[]>;
   disk_delete(paths: string[], manual: boolean): Promise<{ done: string[]; failed: string[] }>;
   apps_list(): Promise<App[]>;
+  app_icons(): Promise<string[]>;
   apps_uninstall(i: number): Promise<{ ok: boolean; msg: string; reload?: boolean }>;
   health(): Promise<Health>;
+  theme(value?: string): Promise<string>;
 };
 
 declare global {

@@ -39,6 +39,7 @@ class InstalledApp:
     uninstall: str
     installed: Optional[float]
     last_used: Optional[float]
+    icon: str = ""
 
 
 _KNOWN_FOLDERS = {
@@ -125,7 +126,7 @@ def installed_apps() -> List[InstalledApp]:
             inst = _parse_install_date(v.get("InstallDate"))
             prev = apps.get(name)
             if prev is None or size > prev.size:
-                apps[name] = InstalledApp(name, size, loc, str(un), inst, last)
+                apps[name] = InstalledApp(name, size, loc, str(un), inst, last, str(v.get("DisplayIcon") or un))
     return list(apps.values())
 
 

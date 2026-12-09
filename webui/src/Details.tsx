@@ -21,7 +21,7 @@ export default function Details({ cat, onClose }: { cat: Cat; onClose: () => voi
         <button
           type="button"
           onClick={onClose}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-foreground/60 hover:bg-white/8 hover:text-foreground"
+          className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-foreground/60 hover:bg-ink/8 hover:text-foreground"
         >
           <X size={18} weight="bold" />
         </button>
@@ -32,7 +32,7 @@ export default function Details({ cat, onClose }: { cat: Cat; onClose: () => voi
         ) : (
           <ul className="flex flex-col">
             {items.map((it) => (
-              <li key={it.name + it.path} className="flex items-center gap-4 rounded-lg px-2 py-2 hover:bg-white/[0.04]">
+              <li key={it.name + it.path} className="flex items-center gap-4 rounded-lg px-2 py-2 hover:bg-ink/[0.04]">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-medium">{it.name}</div>
                   <div className="truncate text-xs text-foreground/40" title={it.path}>

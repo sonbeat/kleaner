@@ -7,7 +7,8 @@ import shutil
 from collections import Counter
 
 from core import disk_rules as dr, disk_scan as ds, mft
-from core.common import is_admin, open_path, relaunch_as_admin
+from core.common import is_admin, open_path
+from .elevated import tree_from
 
 MAX_ROWS = 80
 GROUP_ROWS = 30
@@ -30,13 +31,10 @@ class DiskApi:
         return out
 
     def fast_info(self):
-        return {"win": sys.platform == "win32", "admin": is_admin()}
+        return {"win": sys.platform == "win32", "admin": is_admin() or self._elev.ready}
 
-    def elevate(self, arg):
-        if not relaunch_as_admin(arg):
-            return False
-        self._win.destroy()
-        return True
+    def elevate(self):
+        return is_admin() or self._elev.start()
 
     def open_path(self, path, select=False):
         open_path(path, select)
@@ -44,15 +42,24 @@ class DiskApi:
     def disk_scan(self, root, fast):
         self._stop_disk = False
         t0 = time.time()
-        fast = fast and mft.supported(root)
+        helper = fast and not is_admin() and self._elev.ready
+        fast = fast and (helper or mft.supported(root))
         unit = "bản ghi MFT" if fast else "tệp"
 
         def progress(path, n):
             self._emit({"t": "disk", "text": f"Đang quét {n:,} {unit} · {int(time.time() - t0)}s · {_short(path)}"}, 0.15)
 
         stop = lambda: self._stop_disk
+        tree = None
         try:
-            tree = mft.scan_mft(root, progress, stop) if fast else ds.scan_disk(root, progress, stop)
+            if helper:
+                m = self._elev.call({"cmd": "scan", "root": root}, progress)
+                if m["t"] == "stopped":
+                    return None
+                tree = tree_from(m["tree"]) if m["t"] == "done" else None
+            elif fast:
+                tree = mft.scan_mft(root, progress, stop)
+            tree = tree or ds.scan_disk(root, progress, stop)
         except InterruptedError:
             return None
         except OSError:
@@ -63,6 +70,8 @@ class DiskApi:
 
     def disk_cancel(self):
         self._stop_disk = True
+        if self._elev.ready:
+            self._elev.cancel()
 
     def disk_sugg(self):
         groups = {}

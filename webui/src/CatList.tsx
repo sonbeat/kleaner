@@ -68,13 +68,13 @@ function Row({
 }) {
   const empty = c.done && c.size === 0 && c.count === 0;
   return (
-    <div className="flex items-center gap-3 rounded-xl py-2 pr-2 pl-[52px] transition-colors hover:bg-white/[0.04]">
+    <div className="flex items-center gap-3 rounded-xl py-2 pr-2 pl-[52px] transition-colors hover:bg-ink/[0.04]">
       <Checkbox checked={on} onChange={(v) => onToggle([c.id], v)} className="flex-1">
         <span className={`truncate ${empty ? "text-foreground/40" : "text-foreground/85"}`}>{c.name}</span>
       </Checkbox>
       {c.error && (
         <span title={c.error}>
-          <Warning size={18} weight="fill" className="text-amber-400" />
+          <Warning size={18} weight="fill" className="text-warn" />
         </span>
       )}
       <div className="flex w-36 items-baseline justify-end gap-2 tabular-nums">
@@ -92,7 +92,7 @@ function Row({
         disabled={!c.items}
         onClick={() => onDetails(c)}
         title="Chi tiết"
-        className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors enabled:hover:bg-white/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-20"
+        className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors enabled:hover:bg-ink/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-20"
       >
         <CaretRight size={16} weight="bold" />
       </button>

@@ -11,7 +11,7 @@ function DiskRow({ r, max, sel, put, onDir }: { r: Row; max: number; sel: Sel; p
   return (
     <div
       onClick={go}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-white/[0.04] ${go ? "cursor-pointer" : ""}`}
+      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-ink/[0.04] ${go ? "cursor-pointer" : ""}`}
     >
       {r.deletable ? (
         <Checkbox checked={r.path in sel} onChange={(v) => put([r], v)} />
@@ -26,10 +26,10 @@ function DiskRow({ r, max, sel, put, onDir }: { r: Row; max: number; sel: Sel; p
           {go && <CaretRight size={13} weight="bold" className="shrink-0 text-foreground/40" />}
         </div>
         {note && (
-          <div className={`truncate text-xs ${r.deletable ? "text-amber-300/80" : "text-foreground/40"}`}>{note}</div>
+          <div className={`truncate text-xs ${r.deletable ? "text-warn" : "text-foreground/40"}`}>{note}</div>
         )}
       </div>
-      <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-ink/[0.06]">
         <div className="h-full rounded-full bg-accent/80" style={{ width: `${max ? (r.size / max) * 100 : 0}%` }} />
       </div>
       <span className="w-20 shrink-0 text-right font-medium tabular-nums">{fmt(r.size)}</span>
@@ -41,7 +41,7 @@ function DiskRow({ r, max, sel, put, onDir }: { r: Row; max: number; sel: Sel; p
             e.stopPropagation();
             api.open_path(r.path, !r.kids);
           }}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors hover:bg-white/8 hover:text-foreground"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors hover:bg-ink/8 hover:text-foreground"
         >
           <FolderOpen size={18} weight="fill" />
         </button>
@@ -115,7 +115,7 @@ export function TreeView({
       type="button"
       onClick={() => setView(v)}
       className={`h-8 cursor-pointer rounded-lg px-3.5 text-sm font-medium transition-colors ${
-        view === v ? "bg-white/10 text-foreground" : "text-foreground/55 hover:text-foreground"
+        view === v ? "bg-ink/10 text-foreground" : "text-foreground/55 hover:text-foreground"
       }`}
     >
       {text}
@@ -124,7 +124,7 @@ export function TreeView({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <div className="flex rounded-xl border border-white/8 p-1">
+        <div className="flex rounded-xl border border-ink/8 p-1">
           {tab("dir", "Thư mục")}
           {tab("big", "File lớn nhất")}
         </div>
@@ -135,7 +135,7 @@ export function TreeView({
               title="Lên"
               disabled={!dir.parent}
               onClick={() => onDir(dir.parent)}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/60 transition-colors enabled:hover:bg-white/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-25"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/60 transition-colors enabled:hover:bg-ink/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-25"
             >
               <ArrowUp size={18} weight="bold" />
             </button>

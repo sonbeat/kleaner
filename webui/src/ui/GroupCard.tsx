@@ -23,7 +23,7 @@ export default function GroupCard({
     <section className="card rise overflow-hidden rounded-2xl" style={{ animationDelay: `${index * 40}ms` }}>
       <div
         onClick={() => setOpen(!open)}
-        className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03]"
+        className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-ink/[0.03]"
       >
         {check ? <Checkbox {...check} /> : <span className="w-5 shrink-0" />}
         <I size={22} weight="fill" className="shrink-0" style={{ color: COLORS[group] ?? "var(--accent)" }} />
@@ -35,7 +35,7 @@ export default function GroupCard({
           className={`shrink-0 text-foreground/45 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </div>
-      {open && <div className="rise border-t border-white/6 p-1.5">{children}</div>}
+      {open && <div className="rise border-t border-ink/6 p-1.5">{children}</div>}
     </section>
   );
 }

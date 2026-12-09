@@ -10,7 +10,7 @@ const LEVEL = {
   unknown: ["Không rõ", "#6e6e6e"],
 } as const;
 
-function DiskCard({ d, h }: { d: Disk; h: H }) {
+function DiskCard({ d, h, asking, onElevate }: { d: Disk; h: H; asking: boolean; onElevate: () => void }) {
   const [text, color] = LEVEL[d.level];
   const kind = [d.media && d.media !== "Unspecified" ? d.media : "Không rõ loại", d.bus, fmt(d.size)].filter(Boolean).join(" · ");
   const stats: [string, string][] = [];
@@ -40,7 +40,7 @@ function DiskCard({ d, h }: { d: Disk; h: H }) {
       {d.smart ? (
         <div className="mt-5 grid gap-3" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
           {stats.map(([label, value]) => (
-            <div key={label} className="rounded-2xl bg-white/[0.04] px-4 py-3.5">
+            <div key={label} className="rounded-2xl bg-ink/[0.04] px-4 py-3.5">
               <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
               <div className="mt-1 truncate text-xs text-foreground/50">{label}</div>
             </div>
@@ -50,7 +50,7 @@ function DiskCard({ d, h }: { d: Disk; h: H }) {
         <div className="mt-4 flex items-center justify-between gap-4 text-sm text-foreground/50">
           <span>{note}</span>
           {h.os === "win32" && !h.admin && (
-            <Button variant="secondary" icon={<ShieldCheck size={18} weight="fill" />} onClick={() => api.elevate("--health")}>
+            <Button variant="secondary" loading={asking} icon={<ShieldCheck size={18} weight="fill" />} onClick={onElevate}>
               Cấp quyền admin
             </Button>
           )}
@@ -68,6 +68,13 @@ function DiskCard({ d, h }: { d: Disk; h: H }) {
 
 export default function Health() {
   const [h, setH] = useState<H | null>(null);
+  const [asking, setAsking] = useState(false);
+  const elevate = async () => {
+    setAsking(true);
+    const ok = await api.elevate();
+    setAsking(false);
+    if (ok) load();
+  };
   const load = () => {
     setH(null);
     api.health().then(setH);
@@ -87,7 +94,7 @@ export default function Health() {
       ) : (
         <>
           {h.disks.map((d) => (
-            <DiskCard key={d.name} d={d} h={h} />
+            <DiskCard key={d.name} d={d} h={h} asking={asking} onElevate={elevate} />
           ))}
           {!h.disks.length && <div className="card rounded-2xl px-5 py-4 text-foreground/50">Không đọc được thông tin ổ cứng.</div>}
           <h2 className="mt-3 px-1 text-[15px] font-semibold">Dung lượng</h2>
@@ -97,13 +104,13 @@ export default function Health() {
               return (
                 <div key={v.root} className="flex items-center gap-4 rounded-xl px-3 py-3">
                   <span className="w-12 font-semibold">{v.root}</span>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/[0.06]">
                     <div
                       className={`h-full rounded-full ${low ? "bg-red-500" : "bg-accent"}`}
                       style={{ width: `${((v.total - v.free) / v.total) * 100}%` }}
                     />
                   </div>
-                  <span className={`w-64 text-right text-sm tabular-nums ${low ? "font-medium text-red-400" : "text-foreground/55"}`}>
+                  <span className={`w-64 text-right text-sm tabular-nums ${low ? "font-medium text-bad" : "text-foreground/55"}`}>
                     trống {fmt(v.free)} / {fmt(v.total)}
                     {low && ` · còn ${Math.floor((v.free * 100) / v.total)}%`}
                   </span>

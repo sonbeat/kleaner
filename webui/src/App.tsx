@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Broom, ChartPieSlice, HardDrives, SquaresFour, TreeStructure, type Icon } from "@phosphor-icons/react";
+import { Broom, ChartPieSlice, HardDrives, Moon, SquaresFour, Sun, TreeStructure, type Icon } from "@phosphor-icons/react";
 import { api } from "./api";
 import QuickClean from "./QuickClean";
 import Disk from "./Disk";
@@ -20,14 +20,18 @@ const NAV: [Page, string, Icon][] = [
 export default function App() {
   const [page, setPage] = useState<Page>("quick");
   const [seen, setSeen] = useState<Set<Page>>(new Set(["quick"]));
+  const [theme, setTheme] = useState("");
+  const pick = (t: string) => {
+    document.documentElement.dataset.theme = t;
+    setTheme(t);
+  };
+  useEffect(() => {
+    api.theme().then(pick);
+  }, []);
   const go = (p: Page) => {
     setPage(p);
     setSeen((s) => new Set(s).add(p));
   };
-  useEffect(() => {
-    api.start_page().then((p) => go(p as Page));
-  }, []);
-
   const pane = (show: boolean, el: ReactNode) => (
     <div className="h-full overflow-y-auto" hidden={!show}>
       {el}
@@ -37,7 +41,7 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-white/6 bg-[#0f0f0f] p-3">
+      <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-ink/6 bg-sidebar p-3">
         <div className="flex items-center gap-2.5 px-3 pt-3 pb-5">
           <img src="./logo.png" alt="" className="size-7" />
           <span className="text-[17px] font-semibold tracking-tight">Kleaner</span>
@@ -48,13 +52,33 @@ export default function App() {
             type="button"
             onClick={() => go(key)}
             className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors ${
-              page === key ? "bg-white/[0.07] text-foreground" : "text-foreground/55 hover:bg-white/[0.04] hover:text-foreground"
+              page === key ? "bg-ink/[0.07] text-foreground" : "text-foreground/55 hover:bg-ink/[0.04] hover:text-foreground"
             }`}
           >
             <I size={22} weight="fill" className={page === key ? "text-accent" : ""} />
             <span className="whitespace-nowrap">{name}</span>
           </button>
         ))}
+        <div className="mt-auto flex rounded-xl border border-ink/8 p-1">
+          {(
+            [
+              ["light", "Sáng", Sun],
+              ["dark", "Tối", Moon],
+            ] as const
+          ).map(([k, text, I]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => api.theme(k).then(pick)}
+              className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors ${
+                theme === k ? "bg-ink/10 text-foreground" : "text-foreground/55 hover:text-foreground"
+              }`}
+            >
+              <I size={16} weight="fill" />
+              {text}
+            </button>
+          ))}
+        </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-hidden">
         {pane(page === "quick", <QuickClean />)}

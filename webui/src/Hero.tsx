@@ -46,7 +46,7 @@ export default function Hero(p: {
         </div>
       </div>
 
-      <div className="mt-7 flex h-2.5 gap-[3px] overflow-hidden rounded-full bg-white/[0.05]">
+      <div className="mt-7 flex h-2.5 gap-[3px] overflow-hidden rounded-full bg-ink/[0.05]">
         {p.mode === "clean" ? (
           <div className="rounded-full bg-accent transition-all duration-300" style={{ width: `${p.ratio * 100}%` }} />
         ) : (
@@ -78,7 +78,7 @@ export default function Hero(p: {
           </>
         ) : p.result ? (
           <>
-            <CheckCircle size={17} weight="fill" className="shrink-0 text-emerald-400" />
+            <CheckCircle size={17} weight="fill" className="shrink-0 text-ok" />
             <span className="truncate text-foreground/80">
               Đã giải phóng {fmt(p.result.freed_bytes)} · xoá {p.result.deleted_files.toLocaleString("en-US")} mục
               {p.result.skipped_files > 0 && ` · bỏ qua ${p.result.skipped_files.toLocaleString("en-US")} mục đang dùng`}

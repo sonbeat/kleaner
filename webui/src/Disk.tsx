@@ -16,6 +16,7 @@ export default function Disk({ mode }: { mode: Mode }) {
   const [root, setRoot] = useState("");
   const [os, setOs] = useState({ win: false, admin: false });
   const [fast, setFast] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState<"" | "scan" | "delete">("");
   const [status, setStatus] = useState("");
   const [info, setInfo] = useState<ScanDone | null>(null);
@@ -60,7 +61,13 @@ export default function Disk({ mode }: { mode: Mode }) {
 
   const toggleFast = async (v: boolean) => {
     if (!v || os.admin) return setFast(v);
-    if (!(await api.elevate("--fast"))) setStatus("Chưa được cấp quyền admin, vẫn quét cách thường.");
+    setAsking(true);
+    setStatus("Đang chờ cấp quyền admin...");
+    const ok = await api.elevate();
+    setAsking(false);
+    setOs((o) => ({ ...o, admin: ok }));
+    setFast(ok);
+    setStatus(ok ? "Đã bật tăng tốc." : "Chưa được cấp quyền admin, vẫn quét cách thường.");
   };
 
   const cur = sel[mode];
@@ -157,7 +164,7 @@ export default function Disk({ mode }: { mode: Mode }) {
             </Button>
           </div>
         </div>
-        <div className="mt-7 h-2.5 overflow-hidden rounded-full bg-white/[0.05]">
+        <div className="mt-7 h-2.5 overflow-hidden rounded-full bg-ink/[0.05]">
           <div
             className={`h-full rounded-full transition-all duration-500 ${low ? "bg-red-500" : "bg-accent"}`}
             style={{ width: `${drive ? (used / drive.total) * 100 : 0}%` }}
@@ -165,11 +172,11 @@ export default function Disk({ mode }: { mode: Mode }) {
         </div>
         <div className="mt-3 flex min-h-5 items-center gap-4 text-sm text-foreground/55">
           <span className="flex min-w-0 flex-1 items-center gap-2">
-            {busy && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
+            {(busy || asking) && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
             <span className="truncate">{status}</span>
           </span>
           {os.win && (
-            <Checkbox checked={fast} onChange={toggleFast} disabled={!!busy}>
+            <Checkbox checked={fast} onChange={toggleFast} disabled={!!busy || asking}>
               <span className="text-sm whitespace-nowrap text-foreground/75">Tăng tốc (quyền admin)</span>
             </Checkbox>
           )}
@@ -193,7 +200,7 @@ export default function Disk({ mode }: { mode: Mode }) {
 
       {info && (
         <div className="sticky bottom-5 z-10">
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1c1c1c]/85 px-5 py-3 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+          <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-bar/85 px-5 py-3 shadow-[var(--shadow-float)] backdrop-blur-xl">
             <span className="flex-1 text-sm text-foreground/70">
               {eff.length ? (
                 <>
