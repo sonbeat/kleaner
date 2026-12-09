@@ -22,7 +22,7 @@ from .paths import (
     get_crash_dump_bases,
     get_delivery_optimization_bases,
     get_npm_pip_cache_bases,
-    get_huggingface_cache_bases,
+    scan_hf_models,
     get_zalo_cache_bases,
     get_zalo_media_bases,
 )
@@ -171,6 +171,7 @@ RULES: List[CleanRule] = [
         description="",
         group="Lập trình & AI",
         default_selected=False,
-        get_bases=get_huggingface_cache_bases,
+        get_bases=lambda: [],
+        custom_scanner=scan_hf_models,
     ),
 ]

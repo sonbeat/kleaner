@@ -5,7 +5,7 @@ import glob
 import tempfile
 from typing import List
 
-from .common import IS_WIN
+from .common import IS_WIN, CleanItem, dir_size
 
 
 def get_capcut_junk_bases() -> List[str]:
@@ -200,3 +200,47 @@ def get_zalo_media_bases() -> List[str]:
     dl = glob.glob(os.path.join(glob.escape(_zalo()), "media", "*", "ZaloDownloads"))
     t = [os.path.join(d, s) for d in dl for s in ("resource", "picture", "video", "voice", "richThumb", "fileThumb", "Cache")]
     return [x for x in t if os.path.isdir(x)]
+
+
+
+
+def _hf_name(folder: str) -> str:
+    kind, sep, rest = folder.partition("--")
+    return rest.replace("--", "/") + ("" if kind == "models" else f" ({kind})") if sep else folder
+
+
+def _once(path: str, seen: set) -> int:
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return 0
+    key = (st.st_dev, st.st_ino)
+    if os.path.islink(path) or key in seen:
+        return 0
+    seen.add(key)
+    return st.st_size
+
+
+def scan_hf_models():
+    """Mỗi model một tên org/model; blob ở kho dùng chung lấy tên model từ file .refs."""
+    bases = get_huggingface_cache_bases()
+    items, seen = [], set()
+    for base in bases:
+        shared = os.path.join(base, "blobs")
+        for e in os.scandir(base):
+            if e.is_dir(follow_symlinks=False) and not e.name.startswith(".") and e.path != shared:
+                size = sum(_once(os.path.join(r, f), seen) for r, _, fs in os.walk(e.path) for f in fs)
+                items.append(CleanItem(e.path, size, "huggingface_cache", True, _hf_name(e.name)))
+        for r, _, fs in os.walk(shared):
+            for f in fs:
+                p = os.path.join(r, f)
+                try:
+                    with open(p.removesuffix(".refs") + ".refs", encoding="utf-8") as fh:
+                        owner = fh.readline().split("/")[0].strip()
+                except OSError:
+                    owner = ""
+                name = _hf_name(owner) if owner else "Không rõ model"
+                if owner and not os.path.isdir(os.path.join(base, owner)):
+                    name += " · đã gỡ, còn sót"
+                items.append(CleanItem(p, _once(p, seen), "huggingface_cache", False, name))
+    return items, bases
