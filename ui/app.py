@@ -1,5 +1,5 @@
 """
-Cửa sổ chính Kleaner: thanh bên 3 chế độ — Dọn nhanh · Dọn chuyên sâu · Cây thư mục.
+Cửa sổ chính Kleaner: thanh bên: Dọn nhanh · Dọn chuyên sâu · Cây thư mục · Ứng dụng.
 """
 
 import os
@@ -62,7 +62,7 @@ class KleanerApp(ctk.CTk):
         side.grid_propagate(False)
         ctk.CTkFrame(self, fg_color=COLORS["line"], width=1, corner_radius=0).grid(row=0, column=1, sticky="ns")
         self.nav_btns: Dict[str, ctk.CTkButton] = {}
-        for i, name in enumerate(["Dọn nhanh", "Dọn chuyên sâu", "Cây thư mục"]):
+        for i, name in enumerate(["Dọn nhanh", "Dọn chuyên sâu", "Cây thư mục", "Ứng dụng"]):
             b = ctk.CTkButton(side, text=name, anchor="w", height=36, corner_radius=6, width=146,
                               font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
                               hover_color=COLORS["field_hi"], command=lambda n=name: self._show_mode(n))
@@ -78,7 +78,7 @@ class KleanerApp(ctk.CTk):
         if name != "Dọn nhanh":
             if self.analyze_panel is None:
                 self.analyze_panel = AnalyzePanel(self)
-            self.analyze_panel.set_mode("deep" if name == "Dọn chuyên sâu" else "tree")
+            self.analyze_panel.set_mode({"Dọn chuyên sâu": "deep", "Cây thư mục": "tree"}.get(name, "apps"))
             self.clean_page.grid_remove()
             self.analyze_panel.grid(row=0, column=2, sticky="nsew")
         else:

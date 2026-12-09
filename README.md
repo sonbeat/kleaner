@@ -21,22 +21,24 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
 
 Chọn ổ, bấm **Bắt đầu phân tích** (~2 phút cho 900 GB).
 
-- **Gợi ý dọn**: chia nhóm rồi cho tích chọn để xoá:
+Chia nhóm rồi cho tích chọn để xoá:
 
-  | Nhóm | Ví dụ | Chọn sẵn |
-  |---|---|---|
-  | Build code | `target` (Rust/Java), `node_modules`, `build` (Flutter/Gradle), `.next`, `dist` | ✔ |
-  | Cache lập trình | `uv`, `.nuget`, `go/pkg/mod`, `.gradle`, `.cargo/registry`, `.m2`, `pnpm` | ✔ |
-  | AI & model | `.safetensors`, `.gguf`, `.pt`, `.onnx`, venv Python, HuggingFace, Ollama | |
-  | Docker / máy ảo | System image và AVD của Android emulator | |
-  | Tải về & bộ cài | File trong Downloads, `.iso`, `.zip`, `.msi` | |
-  | Video | `.mp4`, `.mov`, `.mkv` lớn | |
-
-- **Ứng dụng**: app hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn trước, có nút Gỡ.
+| Nhóm | Ví dụ | Chọn sẵn |
+|---|---|---|
+| Build code | `target` (Rust/Java), `node_modules`, `build` (Flutter/Gradle), `.next`, `dist` | ✔ |
+| Cache lập trình | `uv`, `.nuget`, `go/pkg/mod`, `.gradle`, `.cargo/registry`, `.m2`, `pnpm` | ✔ |
+| AI & model | `.safetensors`, `.gguf`, `.pt`, `.onnx`, venv Python, HuggingFace, Ollama | |
+| Docker / máy ảo | System image và AVD của Android emulator | |
+| Tải về & bộ cài | File trong Downloads, `.iso`, `.zip`, `.msi` | |
+| Video | `.mp4`, `.mov`, `.mkv` lớn | |
 
 ## Cây thư mục (mục thứ 3 ở thanh bên)
 
 Kiểu TreeSize: dùng chung lần phân tích ở trên, duyệt thư mục từ lớn tới nhỏ, xem file lớn nhất, tự tích thư mục hoặc file muốn xoá.
+
+## Ứng dụng (mục thứ 4 ở thanh bên)
+
+App hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn trước, có nút Gỡ.
 
 ## An toàn
 

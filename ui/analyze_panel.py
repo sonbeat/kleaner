@@ -1,5 +1,5 @@
 """
-Dọn chuyên sâu (gợi ý xoá, gỡ app lâu không dùng) · Cây thư mục (xoá thủ công). Dùng chung một lần quét.
+Dọn chuyên sâu (gợi ý xoá) · Cây thư mục (xoá thủ công), dùng chung một lần quét · Ứng dụng (gỡ app lâu không dùng).
 """
 
 import os
@@ -17,6 +17,7 @@ from core.cleaner import format_size
 from .theme import COLORS
 
 FONT = "Segoe UI"
+APP_NOTE = "App > 60 ngày không mở, lớn trước. \"Chưa thấy mở\" có thể là plugin hoặc công cụ dòng lệnh vẫn dùng gián tiếp."
 MAX_ROWS = 80
 GROUP_ROWS = 30
 
@@ -34,7 +35,11 @@ def _btn(parent, text, command, primary=False, danger=False, width=80):
         colors = dict(fg_color=COLORS["surface"], hover_color=COLORS["field_hi"], text_color=COLORS["fg_muted"],
                       border_width=1, border_color=COLORS["line"])
     return ctk.CTkButton(parent, text=text, command=command, width=width, height=28, corner_radius=5,
-                         font=_font(11, True), **colors)
+                         font=_font(11, True), text_color_disabled=COLORS["fg_dim"], **colors)
+
+
+def _arm(btn, on: bool):
+    btn.configure(state="normal" if on else "disabled", fg_color=COLORS["danger"] if on else COLORS["field_hi"])
 
 
 def _open_path(path: str, select: bool = False):
@@ -84,9 +89,8 @@ class ConfirmDialog(ctk.CTkToplevel):
             entry = ctk.CTkEntry(card, height=32, corner_radius=5, fg_color=COLORS["bg"], border_color=COLORS["line"],
                                  text_color=COLORS["fg"], font=_font(12))
             entry.pack(fill="x", padx=16)
-            ok.configure(state="disabled")
-            entry.bind("<KeyRelease>", lambda _e: ok.configure(
-                state="normal" if entry.get().strip().lower() in (require, "xoá") else "disabled"))
+            _arm(ok, False)
+            entry.bind("<KeyRelease>", lambda _e: _arm(ok, entry.get().strip().lower() in (require, "xoá")))
             entry.focus_set()
         row.pack(side="bottom", fill="x", padx=16, pady=12)
         ok.pack(side="right")
@@ -106,39 +110,42 @@ class AnalyzePanel(ctk.CTkFrame):
         self.sel: Dict[str, Dict[str, int]] = {"deep": {}, "tree": {}}
 
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(1, weight=1)
-
-        self.tabs = ctk.CTkSegmentedButton(
-            self, values=["Gợi ý dọn", "Ứng dụng"], command=self._show_tab,
-            font=_font(12, True), height=30, fg_color=COLORS["surface"],
-            selected_color=COLORS["accent"], selected_hover_color=COLORS["accent_hover"],
-            unselected_color=COLORS["surface"], unselected_hover_color=COLORS["field_hi"],
-            text_color=COLORS["fg"])
-        self.tabs.grid(row=0, column=0, sticky="w", padx=14, pady=(12, 8))
-
-        self.pages = {name: ctk.CTkFrame(self, fg_color="transparent") for name in ("Gợi ý dọn", "Ứng dụng")}
+        self.grid_rowconfigure(0, weight=1)
+        self.pages = {name: ctk.CTkFrame(self, fg_color="transparent") for name in ("disk", "apps")}
         for p in self.pages.values():
             p.grid_columnconfigure(0, weight=1)
             p.grid_rowconfigure(1, weight=1)
 
         self.status = ctk.CTkLabel(self, text="", font=_font(11), text_color=COLORS["fg_muted"], anchor="w")
-        self.status.grid(row=2, column=0, sticky="ew", padx=14, pady=(0, 8))
+        self.status.grid(row=1, column=0, sticky="ew", padx=14, pady=(0, 8))
 
         self._build_disk()
         self._build_apps()
-        self.tabs.set("Gợi ý dọn")
 
     def set_mode(self, mode: str):
+        apps = mode == "apps"
+        for n, p in self.pages.items():
+            if n == ("apps" if apps else "disk"):
+                p.grid(row=0, column=0, sticky="nsew", padx=14, pady=(12, 0))
+            else:
+                p.grid_remove()
+        self.status.grid_remove() if apps else self.status.grid()
+        if apps:
+            if not self.apps_loaded:
+                self.apps_loaded = True
+                self._load_apps()
+            return
         self.mode = mode
-        self.selected = self.sel[mode]
-        deep = mode == "deep"
-        self.tabs.grid() if deep else self.tabs.grid_remove()
-        self.view_btns.pack_forget() if deep else self.view_btns.pack(side="left")
+        tree = mode == "tree"
+        self.view_btns.pack(side="left") if tree else self.view_btns.pack_forget()
         for w in (self.up_btn, self.open_btn):
-            w.grid_remove() if deep else w.grid()
-        self._show_tab(self.tabs.get() if deep else "Gợi ý dọn")
+            w.grid() if tree else w.grid_remove()
+        self._refresh()
+
+    def _refresh(self):
+        self.selected = self.sel[self.mode]
         if self.tree:
-            self._render_suggestions() if deep else self._render_dir(self.cur or self.tree.root)
+            self._render_suggestions() if self.mode == "deep" else self._render_dir(self.cur or self.tree.root)
         self._update_sel()
 
     def _ui(self, fn):
@@ -146,16 +153,6 @@ class AnalyzePanel(ctk.CTkFrame):
             self.after(0, fn)
         except Exception:
             pass
-
-    def _show_tab(self, name: str):
-        for n, p in self.pages.items():
-            if n == name:
-                p.grid(row=1, column=0, sticky="nsew", padx=14, pady=(0 if self.mode == "deep" else 12, 0))
-            else:
-                p.grid_remove()
-        if name == "Ứng dụng" and not self.apps_loaded:
-            self.apps_loaded = True
-            self._load_apps()
 
     def _list(self, parent, row=1):
         sf = ctk.CTkScrollableFrame(parent, fg_color=COLORS["surface"], corner_radius=6, border_width=1,
@@ -172,7 +169,7 @@ class AnalyzePanel(ctk.CTkFrame):
 
     # ================== DUNG LƯỢNG ==================
     def _build_disk(self):
-        page = self.pages["Gợi ý dọn"]
+        page = self.pages["disk"]
         top = ctk.CTkFrame(page, fg_color="transparent")
         top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         self.drive_map = {}
@@ -253,18 +250,17 @@ class AnalyzePanel(ctk.CTkFrame):
         self.drive_pick.configure(state="normal")
         self.tree, self.sugg, self.cur = tree, sugg, tree.root
         self.sel = {"deep": {sg.path: sg.size for sg in sugg if sg.deletable and sg.rule.default}, "tree": {}}
-        self.selected = self.sel[self.mode]
         word = "Đã dừng" if self.cancel_scan else "Xong"
         self.status.configure(text=f"{word} trong {secs:.0f}s · đọc được {format_size(tree.scanned)} / đã dùng {format_size(tree.used)}")
-        self.set_mode(self.mode)
+        self._refresh()
 
     # ---- chọn & xoá ----
     def _update_sel(self):
         eff = az.top_level(list(self.selected))
         size = sum(self.selected[p] for p in eff)
         self.sel_lbl.configure(text=f"Đã chọn {len(eff)} mục · {format_size(size)}" if eff else "Tích vào mục muốn xoá")
-        self.del_btn.configure(state="normal" if eff else "disabled",
-                               text=f"Xoá {format_size(size)}" if eff else "Xoá đã chọn")
+        _arm(self.del_btn, bool(eff))
+        self.del_btn.configure(text=f"Xoá {format_size(size)}" if eff else "Xoá đã chọn")
 
     def _set(self, path: str, size: int, on: bool):
         if on:
@@ -292,7 +288,7 @@ class AnalyzePanel(ctk.CTkFrame):
                       "Xoá vĩnh viễn", lambda: self._delete(eff), require="xoa")
 
     def _delete(self, paths: List[str]):
-        self.del_btn.configure(state="disabled")
+        _arm(self.del_btn, False)
         self.scan_btn.configure(state="disabled")
 
         def progress(i, p):
@@ -454,10 +450,10 @@ class AnalyzePanel(ctk.CTkFrame):
 
     # ================== ỨNG DỤNG ==================
     def _build_apps(self):
-        page = self.pages["Ứng dụng"]
-        ctk.CTkLabel(page, text="App > 60 ngày không mở, lớn trước. \"Chưa thấy mở\" có thể là plugin hoặc công cụ dòng lệnh vẫn dùng gián tiếp.",
-                     font=_font(11), text_color=COLORS["fg_muted"], anchor="w", wraplength=740, justify="left").grid(
-            row=0, column=0, sticky="ew", pady=(0, 6))
+        page = self.pages["apps"]
+        self.app_info = ctk.CTkLabel(page, text=APP_NOTE, font=_font(11), text_color=COLORS["fg_muted"], anchor="w",
+                                     wraplength=740, justify="left")
+        self.app_info.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         self.app_list = self._list(page)
 
     def _load_apps(self):
@@ -477,7 +473,7 @@ class AnalyzePanel(ctk.CTkFrame):
                 row=0, column=0, sticky="w", padx=10, pady=10)
             return
         total = sum(a.size for a in apps)
-        self.status.configure(text=f"{len(apps)} app lâu không dùng · {format_size(total)}")
+        self.app_info.configure(text=f"{len(apps)} app lâu không dùng · {format_size(total)}. {APP_NOTE}")
         for r, a in enumerate(apps[:MAX_ROWS]):
             bg = "#161616" if r % 2 == 0 else "#1b1b1b"
             row = ctk.CTkFrame(self.app_list, fg_color=bg, corner_radius=4)
