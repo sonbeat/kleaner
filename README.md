@@ -59,7 +59,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Cần Python 3.10 trở lên. Tự kiểm tra phần phân tích: `python -m core.analyzer`.
+Cần Python 3.10 trở lên. Tự kiểm tra phần phân tích: `python -m core.disk_rules` (quét AppData + thử xoá trong thư mục tạm), `python -m core.apps`.
 
 ## Build
 
