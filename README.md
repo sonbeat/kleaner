@@ -17,10 +17,11 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
 | Hệ thống | `%TEMP%`, `Windows\Temp`, Thùng rác, crash dump, log Windows Update |
 | Lập trình & AI | Cache npm, pip, NuGet, Yarn; Docker (`docker system prune`); HuggingFace Hub |
 
-## Phân tích máy (mục thứ 2 ở thanh bên)
+## Dọn chuyên sâu (mục thứ 2 ở thanh bên)
 
-- **Tổng quan**: vì sao máy nặng: ổ hệ thống sắp đầy, RAM/CPU, số app tự khởi động, bao lâu chưa restart. Kèm danh sách app ăn RAM/CPU nhất.
-- **Dung lượng**: quét sâu cả ổ (~2 phút cho 900 GB), chia nhóm rồi cho tích chọn để xoá:
+Chọn ổ, bấm **Bắt đầu phân tích** (~2 phút cho 900 GB).
+
+- **Gợi ý dọn**: chia nhóm rồi cho tích chọn để xoá:
 
   | Nhóm | Ví dụ | Chọn sẵn |
   |---|---|---|
@@ -31,18 +32,22 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
   | Tải về & bộ cài | File trong Downloads, `.iso`, `.zip`, `.msi` | |
   | Video | `.mp4`, `.mov`, `.mkv` lớn | |
 
-  Kèm cây thư mục để tự đi sâu và danh sách file lớn nhất.
 - **Ứng dụng**: app hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn trước, có nút Gỡ.
+
+## Cây thư mục (mục thứ 3 ở thanh bên)
+
+Kiểu TreeSize: dùng chung lần phân tích ở trên, duyệt thư mục từ lớn tới nhỏ, xem file lớn nhất, tự tích thư mục hoặc file muốn xoá.
 
 ## An toàn
 
 - Màn hình chính chỉ quét trong danh sách thư mục rác định sẵn, chặn cứng `System32`, `WinSxS`, `AppData\Local\Packages` và thư mục cá nhân.
-- Phân tích máy:
+- Dọn chuyên sâu:
   - Chỉ xoá mục khớp luật "xoá được".
   - `target`, `node_modules`, `build`, `dist` chỉ xoá khi nằm trong repo git có `Cargo.toml`, `package.json`... đi kèm.
   - Không bao giờ xoá trong `Windows`, `Program Files`, `ProgramData`, `AppData\Local\Programs`.
   - Docker, ổ đĩa ảo, game chỉ gợi ý, không cho xoá.
-- Xoá trong Phân tích máy là **xoá vĩnh viễn** (Thùng rác không giải phóng dung lượng) và phải gõ `xoa` để xác nhận.
+- Cây thư mục cho xoá thủ công, nhưng vẫn chặn thư mục hệ thống ở trên, thư mục gốc ổ C, thư mục nhà và chính các thư mục `Desktop`, `Documents`, `Downloads`, `AppData`... Không liệt kê ổ ảo Google Drive.
+- Xoá trong Dọn chuyên sâu và Cây thư mục là **xoá vĩnh viễn** (Thùng rác không giải phóng dung lượng) và phải gõ `xoa` để xác nhận.
 - Bỏ qua file đang mở hoặc bị khoá.
 
 ## Chạy từ mã nguồn
@@ -65,7 +70,7 @@ Cần Python 3.10 trở lên. Tự kiểm tra phần phân tích: `python -m cor
 Thấy rác dev mà Kleaner chưa biết? Mở PR:
 
 - Luật dọn nhanh nằm trong `core/rules.py` (`RULES`).
-- Luật gợi ý và xoá trong Phân tích máy nằm trong `core/analyzer.py` (`_RULES`): regex đường dẫn, nhóm, xoá được hay không, có chọn sẵn không.
+- Luật gợi ý và xoá trong Dọn chuyên sâu nằm trong `core/analyzer.py` (`_RULES`): regex đường dẫn, nhóm, xoá được hay không, có chọn sẵn không.
 
 ## License
 

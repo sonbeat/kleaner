@@ -1,5 +1,5 @@
 """
-Phân tích máy: vì sao nặng, dung lượng đi đâu, app nào lâu không dùng.
+Dọn chuyên sâu: dung lượng đi đâu, cái gì xoá được, app nào lâu không dùng.
 Không cần AI: luật + số liệu hệ thống. Chỉ xoá mục khớp luật xoá được (can_delete).
 """
 
@@ -8,13 +8,10 @@ import re
 import sys
 import time
 import heapq
-import json
 import shutil
-import subprocess
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
-import psutil
 
 IS_WIN = sys.platform == "win32"
 if IS_WIN:
@@ -105,7 +102,16 @@ def system_drive() -> str:
 def drives() -> List[str]:
     if not IS_WIN:
         return [os.path.expanduser("~")]  # ponytail: "/" trên mac đếm trùng firmlink + lan ra /Volumes
-    return [p.mountpoint for p in psutil.disk_partitions(all=False) if "fixed" in p.opts or not p.opts]
+    import ctypes
+    k = ctypes.windll.kernel32
+    mask, out = k.GetLogicalDrives(), []
+    for i in range(26):
+        r = f"{chr(65 + i)}:\\"
+        fs = ctypes.create_unicode_buffer(32)
+        if mask >> i & 1 and k.GetDriveTypeW(r) == 3 and k.GetVolumeInformationW(r, None, 0, None, None, None, fs, 32):
+            if fs.value in ("NTFS", "ReFS", "exFAT"):
+                out.append(r)  # bỏ ổ ảo Google Drive (FAT32)
+    return out
 
 
 BUILD, CACHE, AI, VM, GAME, DL, MEDIA, SYS = (
@@ -188,6 +194,10 @@ _NO_DELETE = [os.path.normcase(os.path.abspath(p)) for p in [
     os.path.join(_ENV("LOCALAPPDATA", ""), "Microsoft"), os.path.join(_ENV("LOCALAPPDATA", ""), "Packages"),
     "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin",
 ] if p]
+_HOME = os.path.expanduser("~")
+_KEEP = [os.path.normcase(os.path.abspath(p)) for p in [_HOME, _ENV("APPDATA", ""), _ENV("LOCALAPPDATA", "")] + [
+    os.path.join(_HOME, d) for d in ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", "Movies",
+                                     "OneDrive", "AppData", "Library")] if p]
 
 
 def rule_for(path: str) -> Optional[Rule]:
@@ -203,12 +213,17 @@ def hint(path: str) -> str:
     return r.text if r else ""
 
 
-def can_delete(path: str) -> bool:
-    r = rule_for(path)
-    if not r or not r.deletable:
-        return False
+def can_delete(path: str, manual: bool = False) -> bool:
+    """manual: user tự chọn trong Cây thư mục, bỏ qua luật nhưng vẫn chặn hệ thống."""
+    if not manual:
+        r = rule_for(path)
+        if not r or not r.deletable:
+            return False
     n = os.path.normcase(os.path.abspath(path))
-    if any(n == f or n.startswith(f + os.sep) for f in _NO_DELETE) or n.strip(os.sep).count(os.sep) < 2:
+    sysd = n.startswith(os.path.normcase(system_drive()))
+    if any(n == f or n.startswith(f + os.sep) for f in _NO_DELETE) or n.strip(os.sep).count(os.sep) < (2 if sysd or not manual else 1):
+        return False
+    if manual and any(k == n or k.startswith(n + os.sep) for k in _KEEP):
         return False
     if os.path.ismount(path) or os.path.islink(path) or getattr(os.path, "isjunction", lambda _: False)(path):
         return False
@@ -303,95 +318,7 @@ def forget(tree: DiskTree, path: str):
     tree.used -= size
 
 
-# ================== VÌ SAO MÁY NẶNG ==================
-
-@dataclass
-class Finding:
-    level: str  # "bad" | "warn" | "ok"
-    title: str
-    detail: str = ""
-
-
-_PS_PROCS = (
-    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $a=@{}; Get-Process | % { $a[$_.Id]=$_.CPU }; "
-    "Start-Sleep -Milliseconds SLEEP_MS; Get-Process | % { [pscustomobject]@{n=$_.ProcessName; m=$_.WorkingSet64; "
-    "c=$(if ($a.ContainsKey($_.Id) -and $_.CPU) { $_.CPU - $a[$_.Id] } else { 0 })} } | ConvertTo-Json -Compress"
-)
-
-
-def _raw_processes(sample: float) -> List[Tuple[str, int, float]]:
-    """(tên, RAM bytes, giây CPU trong lúc lấy mẫu)."""
-    if IS_WIN:
-        # ponytail: psutil trên Windows giữ GIL ~4s (proc_info chụp lại cả hệ thống cho mỗi tiến trình hệ thống)
-        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_PROCS.replace("SLEEP_MS", str(int(sample * 1000)))],
-                             capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW).stdout
-        data = json.loads(out.decode("utf-8", "replace") or "[]")
-        return [(d["n"], int(d["m"] or 0), float(d["c"] or 0)) for d in (data if isinstance(data, list) else [data])]
-    procs = list(psutil.process_iter(["name", "memory_info"]))
-    for p in procs:
-        try:
-            p.cpu_times()
-            p.cpu_percent(None)
-        except psutil.Error:
-            pass
-    time.sleep(sample)
-    rows = []
-    for p in procs:
-        try:
-            mi = p.info["memory_info"]
-            rows.append((p.info["name"] or "?", mi.rss if mi else 0, p.cpu_percent(None) / 100 * sample))
-        except psutil.Error:
-            continue
-    return rows
-
-
-def top_processes(sample: float = 1.0) -> List[Tuple[str, int, int, float]]:
-    """(tên, số tiến trình, RAM bytes, CPU % cả máy) gộp theo tên, RAM giảm dần."""
-    ncpu = psutil.cpu_count() or 1
-    groups: Dict[str, List[float]] = {}
-    for name, mem, cpu_sec in _raw_processes(sample):
-        name = name.removesuffix(".exe")
-        if name in ("System Idle Process", "Idle"):
-            continue
-        g = groups.setdefault(name, [0, 0, 0.0])
-        g[0] += 1
-        g[1] += mem
-        g[2] += cpu_sec / sample / ncpu * 100
-    rows = [(k, int(v[0]), int(v[1]), v[2]) for k, v in groups.items()]
-    return sorted(rows, key=lambda r: -r[2])
-
-
-def startup_items() -> List[Tuple[str, str]]:
-    """(tên, nguồn) các app tự chạy cùng Windows, bỏ qua mục đã tắt trong Task Manager."""
-    if not IS_WIN:
-        return []
-    out: List[Tuple[str, str]] = []
-    approved = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved"
-    run_keys = [
-        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", "Run"),
-        (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Run", "Run"),
-        (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", "Run32"),
-    ]
-    for hive, path, kind in run_keys:
-        disabled = _disabled_startup(hive, approved + "\\" + kind)
-        for name, _ in _reg_values(hive, path):
-            if name not in disabled:
-                out.append((name, "Registry"))
-    folders = [
-        os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup"),
-        os.path.join(os.environ.get("PROGRAMDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup"),
-    ]
-    disabled = _disabled_startup(winreg.HKEY_CURRENT_USER, approved + r"\StartupFolder") | \
-        _disabled_startup(winreg.HKEY_LOCAL_MACHINE, approved + r"\StartupFolder")
-    for f in folders:
-        try:
-            for n in os.listdir(f):
-                if n.lower() != "desktop.ini" and n not in disabled:
-                    out.append((os.path.splitext(n)[0], "Startup"))
-        except OSError:
-            pass
-    return out
-
+# ================== REGISTRY ==================
 
 def _reg_values(hive, path) -> List[Tuple[str, object]]:
     try:
@@ -409,44 +336,6 @@ def _reg_values(hive, path) -> List[Tuple[str, object]]:
         i += 1
     return vals
 
-
-def _disabled_startup(hive, path) -> set:
-    return {n for n, v in _reg_values(hive, path) if isinstance(v, bytes) and v and v[0] & 1}
-
-
-def health(procs: List[Tuple[str, int, int, float]], startups: List[Tuple[str, str]]) -> List[Finding]:
-    f: List[Finding] = []
-    drive = system_drive()
-    du = shutil.disk_usage(drive)
-    pct = du.free / du.total * 100
-    if pct < 10:
-        f.append(Finding("bad", f"Ổ {drive[:2]} gần đầy: còn {du.free / GB:.0f} GB ({pct:.0f}%)",
-                         "Dưới 10% trống Windows chậm rõ (pagefile, cập nhật, cache). Xem tab Dung lượng."))
-    elif pct < 20:
-        f.append(Finding("warn", f"Ổ {drive[:2]} còn {du.free / GB:.0f} GB ({pct:.0f}%)", "Nên giữ ≥ 20% trống."))
-    else:
-        f.append(Finding("ok", f"Ổ {drive[:2]} còn {du.free / GB:.0f} GB ({pct:.0f}%)"))
-
-    vm = psutil.virtual_memory()
-    by_mem = sorted(procs, key=lambda r: -r[2])[:3]
-    hogs = ", ".join(f"{n} {m / GB:.1f} GB" for n, _, m, _ in by_mem)
-    lvl = "bad" if vm.percent >= 85 else "warn" if vm.percent >= 70 else "ok"
-    f.append(Finding(lvl, f"RAM dùng {vm.percent:.0f}% ({vm.used / GB:.1f}/{vm.total / GB:.0f} GB)", f"Ăn nhiều: {hogs}"))
-
-    cpu = sum(p[3] for p in procs)
-    top = max(procs, key=lambda r: r[3], default=None)
-    if top and cpu >= 50:
-        f.append(Finding("bad" if cpu >= 80 else "warn", f"CPU đang bận {cpu:.0f}%", f"Nặng nhất: {top[0]} {top[3]:.0f}%"))
-
-    n = len(startups)
-    if n > 8:
-        f.append(Finding("warn" if n <= 15 else "bad", f"{n} app tự chạy cùng Windows",
-                         "Tắt bớt để khởi động nhanh và đỡ RAM."))
-
-    up_days = (time.time() - psutil.boot_time()) / 86400
-    if up_days >= 7:
-        f.append(Finding("warn", f"Máy chưa khởi động lại {up_days:.0f} ngày", "Restart để giải phóng RAM rò rỉ."))
-    return f
 
 
 # ================== APP LÂU KHÔNG DÙNG ==================
@@ -596,9 +485,7 @@ if __name__ == "__main__":
     for a in unused_apps(apps)[:15]:
         lu = time.strftime("%d/%m/%Y", time.localtime(a.last_used)) if a.last_used else "chưa thấy mở"
         print(f"{a.size / GB:6.2f} GB  {lu:>12}  {a.name}")
-    procs = top_processes()
-    for x in health(procs, startup_items()):
-        print(x.level, x.title, "|", x.detail)
+    print("ổ:", drives())
     t = time.time()
     tree = scan_disk(os.path.join(os.path.expanduser("~"), "AppData"))
     assert tree.sizes and tree.scanned > 0

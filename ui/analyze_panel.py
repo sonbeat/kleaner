@@ -1,10 +1,11 @@
 """
-Chế độ Phân tích máy: Tổng quan (vì sao nặng) · Dung lượng (quét sâu) · Ứng dụng (lâu không dùng).
+Dọn chuyên sâu (gợi ý xoá, gỡ app lâu không dùng) · Cây thư mục (xoá thủ công). Dùng chung một lần quét.
 """
 
 import os
 import sys
 import time
+import shutil
 import threading
 import subprocess
 import customtkinter as ctk
@@ -16,7 +17,6 @@ from core.cleaner import format_size
 from .theme import COLORS
 
 FONT = "Segoe UI"
-LEVEL_COLOR = {"bad": COLORS["danger"], "warn": "#fbbf24", "ok": COLORS["success"]}
 MAX_ROWS = 80
 GROUP_ROWS = 30
 
@@ -102,19 +102,21 @@ class AnalyzePanel(ctk.CTkFrame):
         self.scanning = False
         self.cancel_scan = False
         self.apps_loaded = False
+        self.mode = "deep"
+        self.sel: Dict[str, Dict[str, int]] = {"deep": {}, "tree": {}}
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
         self.tabs = ctk.CTkSegmentedButton(
-            self, values=["Tổng quan", "Dung lượng", "Ứng dụng"], command=self._show_tab,
+            self, values=["Gợi ý dọn", "Ứng dụng"], command=self._show_tab,
             font=_font(12, True), height=30, fg_color=COLORS["surface"],
             selected_color=COLORS["accent"], selected_hover_color=COLORS["accent_hover"],
             unselected_color=COLORS["surface"], unselected_hover_color=COLORS["field_hi"],
             text_color=COLORS["fg"])
         self.tabs.grid(row=0, column=0, sticky="w", padx=14, pady=(12, 8))
 
-        self.pages = {name: ctk.CTkFrame(self, fg_color="transparent") for name in ("Tổng quan", "Dung lượng", "Ứng dụng")}
+        self.pages = {name: ctk.CTkFrame(self, fg_color="transparent") for name in ("Gợi ý dọn", "Ứng dụng")}
         for p in self.pages.values():
             p.grid_columnconfigure(0, weight=1)
             p.grid_rowconfigure(1, weight=1)
@@ -122,11 +124,22 @@ class AnalyzePanel(ctk.CTkFrame):
         self.status = ctk.CTkLabel(self, text="", font=_font(11), text_color=COLORS["fg_muted"], anchor="w")
         self.status.grid(row=2, column=0, sticky="ew", padx=14, pady=(0, 8))
 
-        self._build_overview()
         self._build_disk()
         self._build_apps()
-        self.tabs.set("Tổng quan")
-        self._show_tab("Tổng quan")
+        self.tabs.set("Gợi ý dọn")
+
+    def set_mode(self, mode: str):
+        self.mode = mode
+        self.selected = self.sel[mode]
+        deep = mode == "deep"
+        self.tabs.grid() if deep else self.tabs.grid_remove()
+        self.view_btns.pack_forget() if deep else self.view_btns.pack(side="left")
+        for w in (self.up_btn, self.open_btn):
+            w.grid_remove() if deep else w.grid()
+        self._show_tab(self.tabs.get() if deep else "Gợi ý dọn")
+        if self.tree:
+            self._render_suggestions() if deep else self._render_dir(self.cur or self.tree.root)
+        self._update_sel()
 
     def _ui(self, fn):
         try:
@@ -137,7 +150,7 @@ class AnalyzePanel(ctk.CTkFrame):
     def _show_tab(self, name: str):
         for n, p in self.pages.items():
             if n == name:
-                p.grid(row=1, column=0, sticky="nsew", padx=14)
+                p.grid(row=1, column=0, sticky="nsew", padx=14, pady=(0 if self.mode == "deep" else 12, 0))
             else:
                 p.grid_remove()
         if name == "Ứng dụng" and not self.apps_loaded:
@@ -157,93 +170,45 @@ class AnalyzePanel(ctk.CTkFrame):
         for w in frame.winfo_children():
             w.destroy()
 
-    # ================== TỔNG QUAN ==================
-    def _build_overview(self):
-        page = self.pages["Tổng quan"]
-        top = ctk.CTkFrame(page, fg_color="transparent")
-        top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        _btn(top, "Phân tích lại", self._load_overview, primary=True, width=110).pack(side="left")
-        if sys.platform == "win32":
-            _btn(top, "Tắt app khởi động", lambda: os.startfile("ms-settings:startupapps"), width=130).pack(
-                side="left", padx=6)
-            _btn(top, "Task Manager", lambda: subprocess.Popen(["taskmgr"]), width=110).pack(side="left")
-        self.ov_list = self._list(page)
-        self._load_overview()
-
-    def _load_overview(self):
-        self._clear(self.ov_list)
-        ctk.CTkLabel(self.ov_list, text="Đang phân tích...", font=_font(12), text_color=COLORS["fg_muted"]).grid(
-            row=0, column=0, sticky="w", padx=10, pady=10)
-
-        def work():
-            procs = az.top_processes()
-            starts = az.startup_items()
-            finds = az.health(procs, starts)
-            self._ui(lambda: self._render_overview(finds, procs, starts))
-        threading.Thread(target=work, daemon=True).start()
-
-    def _section(self, parent, r, text):
-        ctk.CTkLabel(parent, text=text, font=_font(12, True), text_color=COLORS["fg_muted"], anchor="w").grid(
-            row=r, column=0, sticky="w", padx=10, pady=(12, 4))
-        return r + 1
-
-    def _render_overview(self, finds: List[az.Finding], procs, starts):
-        lst = self.ov_list
-        self._clear(lst)
-        r = self._section(lst, 0, "Vì sao máy nặng")
-        for f in sorted(finds, key=lambda x: ["bad", "warn", "ok"].index(x.level)):
-            row = ctk.CTkFrame(lst, fg_color="transparent")
-            row.grid(row=r, column=0, sticky="ew", padx=10, pady=2)
-            ctk.CTkLabel(row, text="●", text_color=LEVEL_COLOR[f.level], font=_font(14)).pack(side="left", padx=(0, 8))
-            ctk.CTkLabel(row, text=f.title, font=_font(12, True), text_color=COLORS["fg"]).pack(side="left")
-            if f.detail:
-                ctk.CTkLabel(row, text="  ·  " + f.detail, font=_font(11), text_color=COLORS["fg_muted"]).pack(side="left")
-            r += 1
-
-        r = self._section(lst, r, "Ăn RAM / CPU nhiều nhất")
-        for name, n, mem, cpu in procs[:10]:
-            row = ctk.CTkFrame(lst, fg_color="transparent")
-            row.grid(row=r, column=0, sticky="ew", padx=10, pady=1)
-            row.grid_columnconfigure(0, weight=1)
-            label = f"{name}" + (f"  ×{n}" if n > 1 else "")
-            ctk.CTkLabel(row, text=label, font=_font(12), text_color=COLORS["fg"], anchor="w").grid(row=0, column=0, sticky="w")
-            ctk.CTkLabel(row, text=f"CPU {cpu:.0f}%", font=_font(11), text_color=COLORS["fg_muted"], width=70).grid(row=0, column=1)
-            ctk.CTkLabel(row, text=format_size(mem), font=_font(12, True), text_color=COLORS["accent"], width=80,
-                         anchor="e").grid(row=0, column=2)
-            r += 1
-
-        if starts:
-            r = self._section(lst, r, f"Tự chạy cùng Windows ({len(starts)})")
-            ctk.CTkLabel(lst, text=",  ".join(sorted({n for n, _ in starts}, key=str.lower)), font=_font(11),
-                         text_color=COLORS["fg_muted"], wraplength=680, justify="left", anchor="w").grid(
-                row=r, column=0, sticky="w", padx=10, pady=(0, 10))
-
     # ================== DUNG LƯỢNG ==================
     def _build_disk(self):
-        page = self.pages["Dung lượng"]
+        page = self.pages["Gợi ý dọn"]
         top = ctk.CTkFrame(page, fg_color="transparent")
         top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        drives = az.drives()
-        self.drive_pick = ctk.CTkSegmentedButton(
-            top, values=drives, font=_font(11, True), height=28, fg_color=COLORS["surface"],
-            selected_color=COLORS["field_hi"], selected_hover_color=COLORS["line_hover"],
-            unselected_color=COLORS["surface"], unselected_hover_color=COLORS["field_hi"], text_color=COLORS["fg"])
-        self.drive_pick.set(az.system_drive() if az.system_drive() in drives else drives[0])
+        self.drive_map = {}
+        for d in az.drives():
+            try:
+                u = shutil.disk_usage(d)
+                self.drive_map[f"{d}  ·  trống {format_size(u.free)} / {format_size(u.total)}"] = d
+            except OSError:
+                pass
+        labels = list(self.drive_map)
+        sysd = next((k for k, v in self.drive_map.items() if v == az.system_drive()), labels[0])
+        self.drive_pick = ctk.CTkOptionMenu(
+            top, values=labels, width=240, height=28, corner_radius=5, font=_font(11, True),
+            dropdown_font=_font(11), fg_color=COLORS["surface"], button_color=COLORS["field_hi"],
+            button_hover_color=COLORS["line_hover"], text_color=COLORS["fg"],
+            dropdown_fg_color=COLORS["surface"], dropdown_hover_color=COLORS["field_hi"],
+            dropdown_text_color=COLORS["fg"])
+        self.drive_pick.set(sysd)
         self.drive_pick.pack(side="left")
-        self.scan_btn = _btn(top, "Quét sâu", self._start_disk_scan, primary=True, width=90)
+        self.scan_btn = _btn(top, "Bắt đầu phân tích", self._start_disk_scan, primary=True, width=140)
         self.scan_btn.pack(side="left", padx=6)
-        _btn(top, "Gợi ý dọn", self._render_suggestions, width=90).pack(side="left")
-        _btn(top, "Cây thư mục", lambda: self.tree and self._render_dir(self.tree.root), width=96).pack(side="left", padx=6)
-        _btn(top, "File lớn nhất", self._render_big_files, width=100).pack(side="left")
+        self.view_btns = ctk.CTkFrame(top, fg_color="transparent")
+        _btn(self.view_btns, "Thư mục", lambda: self.tree and self._render_dir(self.cur or self.tree.root),
+             width=80).pack(side="left")
+        _btn(self.view_btns, "File lớn nhất", self._render_big_files, width=100).pack(side="left", padx=6)
 
         nav = ctk.CTkFrame(page, fg_color="transparent")
         nav.grid(row=2, column=0, sticky="ew", pady=(6, 0))
         nav.grid_columnconfigure(1, weight=1)
-        _btn(nav, "← Lên", self._go_up, width=64).grid(row=0, column=0)
-        self.path_lbl = ctk.CTkLabel(nav, text="Chọn ổ rồi bấm Quét sâu (1–5 phút).", font=_font(11),
+        self.up_btn = _btn(nav, "← Lên", self._go_up, width=64)
+        self.up_btn.grid(row=0, column=0)
+        self.path_lbl = ctk.CTkLabel(nav, text="Chọn ổ rồi bấm Bắt đầu phân tích (1–5 phút).", font=_font(11),
                                      text_color=COLORS["fg_muted"], anchor="w")
         self.path_lbl.grid(row=0, column=1, sticky="ew", padx=8)
-        _btn(nav, "Mở thư mục", lambda: self.cur and _open_path(self.cur), width=96).grid(row=0, column=2)
+        self.open_btn = _btn(nav, "Mở thư mục", lambda: self.cur and _open_path(self.cur), width=96)
+        self.open_btn.grid(row=0, column=2)
 
         bar = ctk.CTkFrame(page, fg_color=COLORS["surface"], corner_radius=6, border_width=1, border_color=COLORS["line"])
         bar.grid(row=3, column=0, sticky="ew", pady=(6, 0))
@@ -255,7 +220,7 @@ class AnalyzePanel(ctk.CTkFrame):
         self.del_btn.grid(row=0, column=2, padx=(0, 8))
 
         self.disk_list = self._list(page)
-        self.selected: Dict[str, int] = {}
+        self.selected = self.sel[self.mode]
         self.row_vars: Dict[str, ctk.BooleanVar] = {}
         self.sugg: List[az.Suggestion] = []
         self.view = lambda: None
@@ -265,7 +230,9 @@ class AnalyzePanel(ctk.CTkFrame):
         if self.scanning:
             self.cancel_scan = True
             return
-        root = self.drive_pick.get()
+        root = self.drive_map[self.drive_pick.get()]
+        self.tree, self.cur = None, ""
+        self.drive_pick.configure(state="disabled")
         self.scanning, self.cancel_scan = True, False
         self.scan_btn.configure(text="Dừng")
         self._clear(self.disk_list)
@@ -282,13 +249,14 @@ class AnalyzePanel(ctk.CTkFrame):
 
     def _disk_done(self, tree: az.DiskTree, sugg: List[az.Suggestion], secs: float):
         self.scanning = False
-        self.scan_btn.configure(text="Quét sâu")
-        self.tree, self.sugg = tree, sugg
-        self.selected = {sg.path: sg.size for sg in sugg if sg.deletable and sg.rule.default}
+        self.scan_btn.configure(text="Phân tích lại")
+        self.drive_pick.configure(state="normal")
+        self.tree, self.sugg, self.cur = tree, sugg, tree.root
+        self.sel = {"deep": {sg.path: sg.size for sg in sugg if sg.deletable and sg.rule.default}, "tree": {}}
+        self.selected = self.sel[self.mode]
         word = "Đã dừng" if self.cancel_scan else "Xong"
         self.status.configure(text=f"{word} trong {secs:.0f}s · đọc được {format_size(tree.scanned)} / đã dùng {format_size(tree.used)}")
-        self._render_suggestions()
-        self._update_sel()
+        self.set_mode(self.mode)
 
     # ---- chọn & xoá ----
     def _update_sel(self):
@@ -340,8 +308,9 @@ class AnalyzePanel(ctk.CTkFrame):
         freed = sum(self.selected.get(p, 0) for p in done)
         for p in done:
             az.forget(self.tree, p)
-        self.selected = {p: s for p, s in self.selected.items()
-                         if not any(p == d or p.startswith(d + os.sep) for d in done) and p not in failed}
+        gone = lambda p: p in failed or any(p == d or p.startswith(d + os.sep) for d in done)
+        self.sel = {m: {p: s for p, s in sel.items() if not gone(p)} for m, sel in self.sel.items()}
+        self.selected = self.sel[self.mode]
         self.sugg = az.suggestions(self.tree)
         msg = f"Đã xoá {len(done)} mục, giải phóng {format_size(freed)}."
         if failed:
@@ -418,7 +387,6 @@ class AnalyzePanel(ctk.CTkFrame):
             self.status.configure(text="Quét sâu trước đã.")
             return
         can = sum(sg.size for sg in self.sugg if sg.deletable)
-        self.cur = self.tree.root
         self._begin_view(self._render_suggestions, f"Gợi ý trên {self.tree.root}: xoá được tới {format_size(can)}")
         groups: Dict[str, List[az.Suggestion]] = {}
         for sg in self.sugg:
@@ -435,7 +403,6 @@ class AnalyzePanel(ctk.CTkFrame):
             r += 1
             for sg in items:
                 self._row(r, sg.path, sg.size, items[0].size, sg.rule.text, path=sg.path, deletable=sg.deletable,
-                          on_click=(lambda p=sg.path: self._render_dir(p)) if sg.path in self.tree.kids else None,
                           action=("Mở", lambda p=sg.path, f=sg.is_file: _open_path(p, select=f)))
                 r += 1
 
@@ -460,7 +427,7 @@ class AnalyzePanel(ctk.CTkFrame):
             has_kids = kid in t.kids
             self._row(r, ("▸ " if has_kids else "   ") + name, t.sizes[kid], total, az.hint(kid),
                       on_click=(lambda k=kid: self._render_dir(k)) if has_kids else None,
-                      action=("Mở", lambda k=kid: _open_path(k)), path=kid, deletable=az.can_delete(kid))
+                      action=("Mở", lambda k=kid: _open_path(k)), path=kid, deletable=az.can_delete(kid, manual=True))
             r += 1
         own = t.files_here.get(path, 0)
         if own >= 1024 ** 2:
@@ -483,7 +450,7 @@ class AnalyzePanel(ctk.CTkFrame):
             if sizes[size] > 1:
                 note = "Có thể trùng (cùng dung lượng)  ·  " + note
             self._row(r, path, size, top, note, action=("Mở", lambda p=path: _open_path(p, select=True)),
-                      path=path, deletable=az.can_delete(path))
+                      path=path, deletable=az.can_delete(path, manual=True))
 
     # ================== ỨNG DỤNG ==================
     def _build_apps(self):
