@@ -7,6 +7,8 @@ import shutil
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
+from .common import disk_bytes
+
 IS_WIN = sys.platform == "win32"
 GB = 1024 ** 3
 _SKIP_ATTR = 0x400 | 0x1000 | 0x40000 | 0x400000
@@ -30,6 +32,7 @@ def scan_disk(root: str, progress: Optional[Callable[[str, int], None]] = None,
     tree = DiskTree(root=root)
     heap: List[Tuple[int, str, float]] = []
     counter = [0]
+    links: set = set()  # hardlink (pnpm, Time Machine...) chỉ tính một lần
 
     def walk(path: str) -> int:
         total = own = 0
@@ -54,7 +57,11 @@ def scan_disk(root: str, progress: Optional[Callable[[str, int], None]] = None,
                     else:
                         if attrs & _SKIP_ATTR:
                             continue
-                        sz = st.st_size
+                        if st.st_nlink > 1 and not IS_WIN:
+                            if (st.st_dev, st.st_ino) in links:
+                                continue
+                            links.add((st.st_dev, st.st_ino))
+                        sz = disk_bytes(st)
                         own += sz
                         if len(heap) < top_files:
                             heapq.heappush(heap, (sz, e.path, st.st_mtime))

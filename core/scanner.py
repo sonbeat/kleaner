@@ -3,12 +3,13 @@
 import os
 import re
 import json
+import time
 import ctypes
 import fnmatch
 import subprocess
 from typing import Callable, List, Optional, Tuple
 
-from .common import IS_WIN, NO_WINDOW, CleanItem, CleanRule, format_size
+from .common import IS_MAC, IS_WIN, NO_WINDOW, CleanItem, CleanRule, disk_bytes, format_size, is_open, open_files
 from .safety import is_safe_target
 from .duplicates import find_duplicates
 from .rules import RULES
@@ -23,23 +24,32 @@ def _parse_size_str(s: str) -> int:
     if not m:
         return 0
     val, unit = float(m.group(1)), m.group(2).upper()
-    units = {'B': 1, 'KB': 1024, 'MB': 1024**2, 'GB': 1024**3, 'TB': 1024**4}
+    units = {'B': 1, 'KB': 1000, 'MB': 1000**2, 'GB': 1000**3, 'TB': 1000**4}  # docker dùng đơn vị thập phân
     for k, mult in units.items():
         if unit.startswith(k):
             return int(val * mult)
     return int(val)
 
 
+class DockerDown(Exception):
+    pass
+
+
 def get_docker_scan_info() -> Tuple[int, int, List[Tuple[str, int]]]:
-    """Lấy thông tin rác Docker có thể dọn dẹp được."""
+    """Lấy thông tin rác Docker có thể dọn dẹp được. Không cài docker: rỗng; cài mà chưa chạy: DockerDown."""
     try:
         out = subprocess.check_output(
             ['docker', 'system', 'df', '--format', '{{json .}}'],
             text=True,
-            timeout=3,
+            timeout=20,
             stderr=subprocess.DEVNULL,
             **NO_WINDOW
         )
+    except FileNotFoundError:
+        return 0, 0, []
+    except (subprocess.SubprocessError, OSError):
+        raise DockerDown()
+    try:
         items = []
         total_size = 0
         total_count = 0
@@ -84,6 +94,7 @@ class Scanner:
     def __init__(self, rules: Optional[List[CleanRule]] = None):
         self.rules = rules or RULES
         self.is_cancelled = False
+        self._opened: set = set()
 
     def cancel(self):
         self.is_cancelled = True
@@ -94,6 +105,7 @@ class Scanner:
         category_done_cb: Optional[Callable[[CategoryScanResult], None]] = None
     ) -> List[CategoryScanResult]:
         self.is_cancelled = False
+        self._opened = open_files()
         results: List[CategoryScanResult] = []
 
         for rule in self.rules:
@@ -120,7 +132,11 @@ class Scanner:
             elif rule.is_special and rule.id == "docker_cache":
                 if progress_cb:
                     progress_cb(rule.name, "Đang kiểm tra Docker daemon...")
-                total_sz, count, docker_items = get_docker_scan_info()
+                try:
+                    total_sz, count, docker_items = get_docker_scan_info()
+                except DockerDown:
+                    total_sz, count, docker_items = 0, 0, []
+                    cat_result.error_message = "Docker chưa chạy: mở Docker Desktop rồi quét lại"
                 cat_result.total_size = total_sz
                 cat_result.file_count = count
                 for name, sz in docker_items:
@@ -163,6 +179,14 @@ class Scanner:
                     if self.is_cancelled:
                         break
                     if not os.path.exists(base):
+                        continue
+                    try:
+                        os.listdir(base)
+                    except PermissionError:
+                        cat_result.error_message = ("Cần cấp Full Disk Access cho Kleaner (Cài đặt hệ thống → Quyền riêng tư)"
+                                                    if IS_MAC else f"Không có quyền đọc {base}")
+                        continue
+                    except OSError:
                         continue
 
                     self._scan_directory(
@@ -210,9 +234,14 @@ class Scanner:
                                     continue
 
                             try:
-                                size = entry.stat(follow_symlinks=False).st_size
-                            except (OSError, PermissionError):
-                                size = 0
+                                st = entry.stat(follow_symlinks=False)
+                            except OSError:
+                                continue
+                            if rule.min_age_hours and time.time() - st.st_mtime < rule.min_age_hours * 3600:
+                                continue
+                            if is_open(entry_path, self._opened):
+                                continue
+                            size = disk_bytes(st)
 
                             cat_result.total_size += size
                             cat_result.file_count += 1

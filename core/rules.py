@@ -111,6 +111,7 @@ RULES: List[CleanRule] = [
         group=SYS_GROUP_NAME,
         default_selected=True,
         get_bases=get_user_temp_bases,
+        min_age_hours=24 if IS_MAC else 0,
     ),
     CleanRule(
         id="recycle_bin",
@@ -128,6 +129,7 @@ RULES: List[CleanRule] = [
         group=SYS_GROUP_NAME,
         default_selected=True,
         get_bases=get_windows_temp_bases,
+        min_age_hours=24 if IS_MAC else 0,
     ),
     CleanRule(
         id="crash_dumps",
@@ -158,7 +160,7 @@ RULES: List[CleanRule] = [
     ),
     CleanRule(
         id="docker_cache",
-        name="Dữ liệu rác Docker (Containers tắt & Volumes)",
+        name="Dữ liệu rác Docker (build cache, container đã tắt, volume không tên)",
         description="",
         group="Lập trình & AI",
         default_selected=False,

@@ -14,9 +14,9 @@ import ctypes
 import subprocess
 from typing import Callable, Dict, List, Optional
 
-from .common import IS_WIN, NO_WINDOW, on_rmtree_error
+from .common import IS_WIN, NO_WINDOW, is_open, on_rmtree_error, open_files
 from .safety import is_safe_target, assert_safe_to_delete, SecurityViolationError
-from .scanner import CategoryScanResult
+from .scanner import CategoryScanResult, DockerDown, get_docker_scan_info
 from .duplicates import in_bases
 
 if IS_WIN:
@@ -66,6 +66,7 @@ class Cleaner:
                 total_items += len(res.items)
 
         current_step = 0
+        opened = open_files()  # macOS: file mở sau lúc quét cũng phải bỏ qua
 
         # 1. Xóa các tệp / thư mục phiên bản cũ trong từng danh mục
         for cat in categories_to_clean:
@@ -84,6 +85,8 @@ class Cleaner:
 
                 try:
                     assert_safe_to_delete(item.path, bases)
+                    if not item.is_dir and is_open(item.path, opened):
+                        raise PermissionError("file đang mở")
 
                     if os.path.exists(item.path):
                         if item.is_dir and os.path.isdir(item.path):
@@ -162,20 +165,14 @@ class Cleaner:
             if progress_cb:
                 progress_cb(current_step, total_items, "Đang dọn dẹp Docker (Containers tắt & Volume mồ côi)...")
             try:
-                subprocess.run(
-                    ['docker', 'system', 'prune', '--volumes', '-f'],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=30,
-                    **NO_WINDOW
-                )
+                before = get_docker_scan_info()[0]
+                # volume có tên (thường là dữ liệu DB) không xoá; build cache không dùng thì xoá hết
+                for cmd in (['docker', 'system', 'prune', '--volumes', '-f'], ['docker', 'builder', 'prune', '-af']):
+                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900, **NO_WINDOW)
                 summary["docker_cleaned"] = True
-                for r in results:
-                    if r.rule.id == "docker_cache":
-                        summary["freed_bytes"] += r.total_size
-                        summary["deleted_files"] += r.file_count
-                        break
-            except Exception:
+                summary["freed_bytes"] += max(0, before - get_docker_scan_info()[0])
+                summary["deleted_files"] += 1
+            except (DockerDown, OSError, subprocess.SubprocessError):
                 pass
 
         return summary

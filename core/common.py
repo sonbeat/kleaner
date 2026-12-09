@@ -12,6 +12,34 @@ IS_MAC = sys.platform == "darwin"
 IS_WIN = sys.platform == "win32"
 NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if IS_WIN else {}
 
+if IS_MAC:
+    # Mở từ Finder thì PATH chỉ có /usr/bin:/bin..., không thấy docker/brew
+    _extra = ["/usr/local/bin", "/opt/homebrew/bin", os.path.expanduser("~/.docker/bin"),
+              "/Applications/Docker.app/Contents/Resources/bin"]
+    _path = os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").split(os.pathsep)
+    os.environ["PATH"] = os.pathsep.join(_path + [p for p in _extra if p not in _path])
+
+
+def disk_bytes(st: os.stat_result) -> int:
+    """Dung lượng thật trên ổ: file thưa (Docker.raw) và file chỉ có trên mây (iCloud/Dropbox) không bị tính khống."""
+    blocks = getattr(st, "st_blocks", None)
+    return st.st_size if blocks is None else blocks * 512
+
+
+def open_files() -> set:
+    """macOS xoá được file đang mở (Windows thì khoá), nên phải tự bỏ qua. Trả đường dẫn thật đang mở."""
+    if not IS_MAC:
+        return set()
+    try:
+        out = subprocess.run(["lsof", "-nP", "-Fn", "-u", str(os.getuid())], capture_output=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {ln[1:] for ln in out.decode("utf-8", "replace").splitlines() if ln.startswith("n/")}
+
+
+def is_open(path: str, opened: set) -> bool:
+    return bool(opened) and os.path.realpath(path) in opened
+
 if IS_WIN:
     from ctypes import wintypes
 
@@ -52,6 +80,7 @@ class CleanRule:
     is_special: bool = False
     file_patterns: Optional[List[str]] = None
     custom_scanner: Optional[Callable[[], Tuple[List[CleanItem], List[str]]]] = None
+    min_age_hours: float = 0  # bỏ qua file mới sửa (tệp tạm / log app đang chạy dùng)
 
 
 def format_size(bytes_size: int) -> str:
@@ -72,7 +101,7 @@ def dir_size(path: str) -> int:
         for root, _, files in os.walk(path):
             for f in files:
                 try:
-                    total += os.stat(os.path.join(root, f), follow_symlinks=False).st_size
+                    total += disk_bytes(os.stat(os.path.join(root, f), follow_symlinks=False))
                 except OSError:
                     pass
     except OSError:

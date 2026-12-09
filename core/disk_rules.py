@@ -24,6 +24,25 @@ class Rule:
     deletable: bool = False
     default: bool = False
     check: Optional[Callable[[str], bool]] = None
+    pick: Optional[Callable[[str], bool]] = None  # tick sẵn theo từng đường dẫn, thay cho default
+
+
+_DS_VER = re.compile(r"^(?:([A-Za-z]+\d+,\d+)\s+)?(\d+(?:\.\d+)*)")
+
+
+def _ds_key(name: str):
+    m = _DS_VER.match(name)
+    return (m.group(1) or "", tuple(int(x) for x in m.group(2).split("."))) if m else ("", ())
+
+
+def _old_device_support(path: str) -> bool:
+    """Đã có bản iOS mới hơn cho cùng đời máy thì bản này không dùng nữa."""
+    model, ver = _ds_key(os.path.basename(path))
+    try:
+        sibs = [_ds_key(e.name) for e in os.scandir(os.path.dirname(path)) if e.is_dir(follow_symlinks=False)]
+    except OSError:
+        return False
+    return bool(ver) and any((m == model or not model) and v > ver for m, v in sibs)
 
 
 def _near(*rel: str) -> Callable[[str], bool]:
@@ -57,10 +76,13 @@ _RULES = [Rule(re.compile(p, re.I), *rest) for p, *rest in [
     (r"\\dist\d*$", "Bản đóng gói, build lại được", BUILD, True, False, _repo_and("../package.json")),
     (r"\\library\\developer\\xcode\\deriveddata$", "Build Xcode, tạo lại khi build", BUILD, True, True),
     (r"\\library\\developer\\xcode\\archives$", "Bản archive Xcode cũ", BUILD, True, False),
-    (r"\\library\\developer\\xcode\\ios devicesupport$", "Symbol iOS cũ, tự tải lại khi cắm máy", CACHE, True, True),
+    (r"\\library\\developer\\xcode\\(ios|watchos|tvos|visionos) devicesupport\\[^\\]+$",
+     "Symbol debug máy thật, Xcode chép lại khi cắm máy", CACHE, True, False, None, _old_device_support),
     (r"\\library\\developer\\coresimulator\\devices$", "Simulator iOS: dọn bằng xcrun simctl delete unavailable", VM),
     (r"\\library\\caches\\(homebrew|cocoapods|pip|yarn|go-build|jetbrains)$", "Cache, tự tải lại khi cần", CACHE, True, True),
-    (r"docker\.raw$|\\library\\containers\\com\.docker\.docker$", "Docker Desktop: dọn bằng docker system prune", VM),
+    (r"docker\.raw$|\\library\\containers\\com\.docker\.docker$",
+     "Ổ ảo Docker Desktop: dọn ở Dọn nhanh, mục Docker, ổ tự co lại", VM),
+    (r"\\application support\\com\.docker\.install\\in_progress$", "Bản cập nhật Docker tải dở", DL, True, False),
     (r"\\(\.gradle|\.nuget\\packages|\.cargo\\registry|go\\pkg\\mod|\.m2\\repository|\.pub-cache|"
      r"uv\\cache|pip\\cache|yarn\\cache|pnpm\\store|npm-cache)$", "Cache thư viện, tự tải lại khi build", CACHE, True, True),
     (r"\\workspacestorage$", "Dữ liệu workspace cũ của VS Code/Cursor", CACHE, True, False),
@@ -97,7 +119,19 @@ _KEEP = [os.path.normcase(os.path.abspath(p)) for p in [_HOME, _ENV("APPDATA", "
                                      "OneDrive", "AppData", "Library")] if p]
 
 
+_CLOUD = [os.path.normcase(os.path.join(_HOME, "Library", d)) for d in ("CloudStorage", "Mobile Documents")] \
+    if sys.platform == "darwin" else []
+CLOUD_NOTE = "Đồng bộ iCloud/Dropbox: xoá là mất trên mây. Trống ổ: chuột phải → Remove Download trong Finder"
+
+
+def in_cloud(path: str) -> bool:
+    n = os.path.normcase(os.path.abspath(path))
+    return any(n == c or n.startswith(c + os.sep) for c in _CLOUD)
+
+
 def rule_for(path: str) -> Optional[Rule]:
+    if in_cloud(path):
+        return None
     p = path.replace("/", "\\")
     for r in _RULES:
         if r.pattern.search(p):
@@ -106,12 +140,16 @@ def rule_for(path: str) -> Optional[Rule]:
 
 
 def hint(path: str) -> str:
+    if in_cloud(path):
+        return CLOUD_NOTE
     r = rule_for(path)
     return r.text if r else ""
 
 
 def can_delete(path: str, manual: bool = False) -> bool:
     """manual: user tự chọn trong Cây thư mục, bỏ qua luật nhưng vẫn chặn hệ thống."""
+    if in_cloud(path):
+        return False
     if not manual:
         r = rule_for(path)
         if not r or not r.deletable:
@@ -134,6 +172,8 @@ class Suggestion:
     rule: Rule
     is_file: bool
     deletable: bool
+    default: bool = False
+    note: str = ""
 
 
 def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
@@ -149,7 +189,9 @@ def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
         if not r:
             continue
         picked.append(path)
-        out.append(Suggestion(path, size, r, is_file, can_delete(path)))
+        pick = r.pick(path) if r.pick else r.default
+        note = r.text + ((" · đã có bản mới hơn" if pick else " · bản mới nhất, nên giữ") if r.pick else "")
+        out.append(Suggestion(path, size, r, is_file, can_delete(path), pick, note))
         if len(out) >= limit:
             break
     return out
@@ -207,14 +249,14 @@ def _selfcheck_delete():
     assert not can_delete(os.path.join(loose, "node_modules")), "ngoài repo git không được xoá"
     assert not can_delete(os.path.join(repo, "src")) and not can_delete(repo)
     tree = scan_disk(tmp, keep_min=0)
-    before = tree.sizes[tmp]
+    before, gone = tree.sizes[tmp], tree.sizes[nm] + tree.sizes[tg]
     sugg = {sg.path for sg in suggestions(tree) if sg.deletable}
     assert sugg == {nm, tg}, sugg
     done, failed = delete_paths([nm, tg, os.path.join(tg, "big.bin")])
     assert set(done) == {nm, tg} and not failed and os.path.exists(os.path.join(repo, "src", "main.rs"))
     for p in done:
         forget(tree, p)
-    assert tree.sizes[tmp] == before - 3000 - 5010 and nm not in tree.sizes
+    assert tree.sizes[tmp] == before - gone and gone >= 8010 and nm not in tree.sizes
     lnm = os.path.join(loose, "node_modules")
     big = os.path.join(tmp, "big")
     for d in ("a", "b"):

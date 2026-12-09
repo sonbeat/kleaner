@@ -66,7 +66,7 @@ class DiskApi:
             tree = ds.scan_disk(root, progress, stop)
         self._tree, self._sugg = tree, dr.suggestions(tree)
         return {"root": tree.root, "scanned": tree.scanned, "used": tree.used, "secs": time.time() - t0,
-                "stopped": self._stop_disk, "sel": {s.path: s.size for s in self._sugg if s.deletable and s.rule.default}}
+                "stopped": self._stop_disk, "sel": {s.path: s.size for s in self._sugg if s.deletable and s.default}}
 
     def disk_cancel(self):
         self._stop_disk = True
@@ -78,7 +78,7 @@ class DiskApi:
         for s in self._sugg:
             groups.setdefault(s.rule.group, []).append(s)
         return [{"group": g, "total": sum(s.size for s in groups[g]), "can": sum(s.size for s in groups[g] if s.deletable),
-                 "rows": [{"path": s.path, "name": _short(s.path), "size": s.size, "note": s.rule.text,
+                 "rows": [{"path": s.path, "name": _short(s.path), "size": s.size, "note": s.note,
                            "deletable": s.deletable, "file": s.is_file} for s in groups[g][:GROUP_ROWS]]}
                 for g in dr.GROUP_ORDER if g in groups]
 
