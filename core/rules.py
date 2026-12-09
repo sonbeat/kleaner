@@ -37,7 +37,7 @@ RULES: List[CleanRule] = [
         name="File trùng trong Downloads, Desktop (giữ bản trong thư mục khác)",
         description="",
         group="File trùng",
-        default_selected=False,
+        default_selected=True,
         get_bases=lambda: [],
         is_special=True,
     ),
