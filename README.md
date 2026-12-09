@@ -101,6 +101,8 @@ Cấu trúc:
 | `core/apps.py`, `core/apps_mac.py` | Danh sách app, lần mở cuối (Windows, macOS) |
 | `core/safety.py`, `core/common.py` | Chặn đường dẫn nguy hiểm, kiểu dữ liệu dùng chung |
 
-## License
+## Giấy phép
 
-[MIT](LICENSE)
+Kleaner tặng miễn phí cho mọi người, kể cả doanh nghiệp, không giới hạn số máy. **Không được bán, bán lại, đổi tên/logo rồi phát hành**, hay đưa vào sản phẩm có thu phí. Được chia sẻ lại bản gốc miễn phí và sửa mã để tự dùng. Toàn văn: [LICENSE](LICENSE).
+
+Các bản đến 2.1.1 phát hành theo MIT. Thư viện và font bên thứ ba theo giấy phép riêng, liệt kê trong `THIRD_PARTY_NOTICES.txt` đi kèm bản cài (sinh bằng `python tools/third-party-notices.py`).
