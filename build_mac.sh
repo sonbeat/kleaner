@@ -33,12 +33,34 @@ python3 -m PyInstaller \
   --noconfirm \
   main.py
 
+# Ký Developer ID khi có SIGN_ID (CI đặt từ keychain)
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --deep --options runtime --timestamp --entitlements entitlements.plist -s "$SIGN_ID" dist/Kleaner.app
+  codesign --verify --deep --strict --verbose=2 dist/Kleaner.app
+fi
+
 # Package into Kleaner-macOS.dmg
 mkdir -p dmg_staging
 cp -R "dist/Kleaner.app" dmg_staging/
 ln -sf /Applications dmg_staging/Applications
 hdiutil create -volname "Kleaner" -srcfolder dmg_staging -ov -format UDZO "Kleaner-macOS.dmg"
 rm -rf dmg_staging
+
+# Notarize + staple DMG khi có khoá API App Store Connect
+if [ -n "$SIGN_ID" ] && [ -n "$APPLE_API_KEY_P8" ]; then
+  codesign --force --timestamp -s "$SIGN_ID" Kleaner-macOS.dmg
+  KEY="$(mktemp -d)/AuthKey.p8"
+  printf '%s' "$APPLE_API_KEY_P8" > "$KEY"
+  AUTH=(--key "$KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER")
+  OUT=$(xcrun notarytool submit Kleaner-macOS.dmg "${AUTH[@]}" --wait --output-format json)
+  echo "$OUT"
+  if ! echo "$OUT" | python3 -c "import json,sys; sys.exit(json.load(sys.stdin)['status'] != 'Accepted')"; then
+    xcrun notarytool log "$(echo "$OUT" | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")" "${AUTH[@]}"
+    exit 1
+  fi
+  xcrun stapler staple Kleaner-macOS.dmg
+  rm -f "$KEY"
+fi
 
 echo "Done! Output: Kleaner-macOS.dmg"
 

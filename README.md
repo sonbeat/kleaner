@@ -72,7 +72,7 @@ Cần Python 3.11 và Node 22 trở lên. Sửa giao diện: `cd webui && npm ru
 ## Build
 
 - Windows: build `webui` như trên, `pyinstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "webui/dist;webui/dist" --add-data "compact_docker.bat;." --collect-all webview main.py`, rồi `iscc installer.iss` để ra bộ cài.
-- macOS: `./build_mac.sh`.
+- macOS: `./build_mac.sh`. CI ký Developer ID + notarize khi repo có secret `CSC_LINK` (p12 dạng base64), `CSC_KEY_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`; thiếu thì DMG không ký.
 - Ra bản mới: tăng `VERSION` trong `core/update.py`, đẩy tag `v<VERSION>`. GitHub Actions build cả hai, đăng lên Releases, app đang chạy sẽ báo có bản mới.
 
 ## Góp luật dọn
