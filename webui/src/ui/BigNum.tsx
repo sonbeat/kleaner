@@ -9,7 +9,7 @@ function useTween(v: number) {
     const t0 = performance.now();
     let raf = 0;
     const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 500);
+      const k = Math.max(0, Math.min(1, (t - t0) / 500)); // khung đầu có thể sớm hơn t0 → âm
       cur.current = a + (v - a) * (1 - (1 - k) ** 3);
       setX(cur.current);
       if (k < 1) raf = requestAnimationFrame(step);
