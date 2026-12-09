@@ -22,7 +22,7 @@ export default function Hero(p: {
   const busy = p.mode !== "idle";
 
   return (
-    <section className="card rounded-3xl p-7">
+    <section className="card rise rounded-3xl p-7">
       <div className="flex items-end justify-between gap-6">
         <div className="min-w-0">
           <BigNum label={label} bytes={p.mode === "scan" ? found : p.selSize} />

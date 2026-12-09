@@ -52,18 +52,19 @@ export default function App() {
   return (
     <div className="flex h-full">
       <aside className="flex w-60 shrink-0 flex-col gap-1 p-3">
-        <div className="flex items-center gap-2.5 px-3 pt-3 pb-5">
+        <div className="pop flex items-center gap-2.5 px-3 pt-3 pb-5">
           <img src="./logo.png" alt="" className="size-7" />
           <span className="text-[17px] font-semibold tracking-tight">Kleaner</span>
         </div>
-        {NAV.map(([key, name, I]) => (
+        {NAV.map(([key, name, I], i) => (
           <button
             key={key}
             type="button"
             onClick={() => go(key)}
-            className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors ${
+            style={{ animationDelay: `${60 + i * 40}ms` }}
+            className={`rise flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors ${
               page === key
-                ? "bg-ink/[0.07] text-foreground"
+                ? "bg-[var(--nav)] text-foreground shadow-[var(--nav-shadow)]"
                 : "text-foreground/55 hover:bg-ink/[0.04] hover:text-foreground"
             }`}
           >
@@ -85,7 +86,7 @@ export default function App() {
                 type="button"
                 onClick={() => api.theme(k).then(pick)}
                 className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  theme === k ? "bg-ink/10 text-foreground" : "text-foreground/55 hover:text-foreground"
+                  theme === k ? "bg-[var(--nav)] text-foreground shadow-[var(--nav-shadow)]" : "text-foreground/55 hover:text-foreground"
                 }`}
               >
                 <I size={16} weight="fill" />

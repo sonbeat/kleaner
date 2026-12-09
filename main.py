@@ -21,7 +21,7 @@ from web.elevated import Elevated, serve
 
 SETTINGS = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/Library/Application Support"),
                         "Kleaner", "settings.json")
-BG = {"dark": "#131313", "light": "#f5f5f5"}
+BG = {"dark": "#131313", "light": "#eceef3"}
 FG = {"dark": "#fefefe", "light": "#18181b"}
 
 
@@ -96,9 +96,9 @@ def main():
         return serve(int(sys.argv[i + 1]), sys.argv[i + 2])
     dev = "--dev" in sys.argv
     api = Api()
-    api._win = webview.create_window("Kleaner", "http://localhost:5173" if dev else _page(), js_api=api,
-                                     width=1180, height=780, min_size=(900, 600),
-                                     background_color=BG[api.theme()])
+    t = api.theme()
+    api._win = webview.create_window("Kleaner", ("http://localhost:5173" if dev else _page()) + "#" + t, js_api=api,
+                                     width=1180, height=780, min_size=(900, 600), background_color=BG[t])
     api._win.events.shown += lambda: api._caption(api.theme())
     webview.start(debug=dev, http_server=not dev)
 

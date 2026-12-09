@@ -50,7 +50,7 @@ class SystemApi:
 
     def update_install(self):
         try:
-            update.install(update.download(self._upd, lambda r: self._emit({"t": "update", "ratio": r}, 0.2)))
+            update.install_on_exit(update.download(self._upd, lambda r: self._emit({"t": "update", "ratio": r}, 0.2)))
         except OSError as e:
             return str(e)
         self._win.destroy()

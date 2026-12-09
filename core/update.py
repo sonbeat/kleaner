@@ -2,6 +2,7 @@
 
 import os
 import sys
+import atexit
 import json
 import time
 import hashlib
@@ -48,11 +49,11 @@ def download(u: dict, progress=lambda r: None) -> str:
     return dest
 
 
-def install(path: str):
+def install_on_exit(path: str):
     if sys.platform == "win32":
-        os.startfile(path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-")
+        atexit.register(os.startfile, path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-")
     else:
-        subprocess.Popen(["open", path])
+        atexit.register(subprocess.Popen, ["open", path])
 
 
 if __name__ == "__main__":
