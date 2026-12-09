@@ -199,18 +199,17 @@ export function TreeView({
   return (
     <div className="card rise flex flex-col rounded-2xl" key={view}>
       <div className="flex items-center gap-3 border-b border-ink/8 px-3 py-2.5">
+        <span className="min-w-0 flex-1 truncate text-sm text-foreground/60" title={dir?.path}>
+          {view === "dir" && dir && (
+            <>
+              {dir.name} · <b className="font-semibold text-foreground tabular-nums">{fmt(dir.total)}</b>
+            </>
+          )}
+        </span>
         <div className="flex rounded-xl border border-ink/8 p-1">
           {tab("dir", "Thư mục")}
           {tab("big", "File lớn nhất")}
         </div>
-        {view === "dir" && dir && (
-          <>
-            <span className="min-w-0 flex-1 truncate text-right text-sm text-foreground/60" title={dir.path}>
-              {dir.name}
-            </span>
-            <span className="font-semibold tabular-nums">{fmt(dir.total)}</span>
-          </>
-        )}
       </div>
       <div className="flex flex-col p-1.5">
         {view === "dir" && rows.length > 0 && (

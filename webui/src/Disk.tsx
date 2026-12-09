@@ -205,16 +205,18 @@ export default function Disk({ mode }: { mode: Mode }) {
       ) : (
         <section className="card flex flex-col gap-3 rounded-2xl p-4">
           <div className="flex items-center gap-2">
-            {pickDrive}
-            {scanBtn}
             {drive && (
-              <div className="ml-auto flex w-60 flex-col gap-1.5 text-right text-sm tabular-nums text-foreground/55">
+              <div className="flex w-60 flex-col gap-1.5 text-sm tabular-nums text-foreground/55">
                 <span>
                   Đã dùng <b className="font-semibold text-foreground">{fmt(used)}</b> / {fmt(drive.total)}
                 </span>
                 {bar("h-1.5")}
               </div>
             )}
+            <div className="ml-auto flex items-center gap-2">
+              {pickDrive}
+              {scanBtn}
+            </div>
           </div>
           {foot}
         </section>
