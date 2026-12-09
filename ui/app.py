@@ -1,6 +1,7 @@
 """Cửa sổ chính Kleaner: thanh bên Dọn nhanh · Dọn chuyên sâu · Cây thư mục · Ứng dụng."""
 
 import os
+import sys
 import customtkinter as ctk
 from typing import Dict
 
@@ -27,7 +28,7 @@ class KleanerApp(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
         self.pages: Dict[str, ctk.CTkFrame] = {}
         self._build_sidebar()
-        self.show_mode("Dọn nhanh")
+        self.show_mode("Dọn chuyên sâu" if "--fast" in sys.argv else "Dọn nhanh")
 
     def _load_branding(self):
         try:

@@ -21,6 +21,8 @@ Vào [Releases](../../releases) tải `Kleaner-Setup.exe` (Windows) hoặc `Klea
 
 Chọn ổ, bấm **Bắt đầu phân tích** (~2 phút cho 900 GB).
 
+Tích **Tăng tốc (quyền admin)** thì Windows hỏi quyền admin một lần (popup UAC), Kleaner mở lại và đọc thẳng bảng MFT của ổ NTFS như WizTree: ổ C 900 GB còn ~20 giây, quyền giữ tới khi tắt app. File hard link chỉ tính một lần.
+
 Chia nhóm rồi cho tích chọn để xoá:
 
 | Nhóm | Ví dụ | Chọn sẵn |
@@ -87,6 +89,7 @@ Cấu trúc:
 | `core/scanner.py`, `core/cleaner.py` | Quét và xoá của Dọn nhanh |
 | `core/old_versions.py`, `core/updaters.py` | Dò phiên bản app cũ, bộ cài cập nhật thừa |
 | `core/disk_scan.py`, `core/disk_rules.py` | Quét sâu ổ đĩa, luật gợi ý và kiểm tra trước khi xoá |
+| `core/mft.py` | Quét nhanh bằng bảng MFT (Tăng tốc, cần admin) |
 | `core/apps.py` | Danh sách app, lần mở cuối |
 | `core/safety.py`, `core/common.py` | Chặn đường dẫn nguy hiểm, kiểu dữ liệu dùng chung |
 

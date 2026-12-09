@@ -1,13 +1,14 @@
 """Dọn chuyên sâu (gợi ý xoá) và Cây thư mục (xoá thủ công), dùng chung một lần quét."""
 
 import os
+import sys
 import time
 import shutil
 import threading
 import customtkinter as ctk
 from typing import Dict, List, Optional
 
-from core import disk_rules as dr, disk_scan as ds
+from core import disk_rules as dr, disk_scan as ds, mft
 from core.common import format_size
 from .disk_views import DiskViews
 from .theme import COLORS
@@ -74,6 +75,12 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
         self.drive_pick.pack(side="left")
         self.scan_btn = btn(top, "Bắt đầu phân tích", self._start_disk_scan, primary=True, width=140)
         self.scan_btn.pack(side="left", padx=6)
+        if sys.platform == "win32":
+            self.fast_var = ctk.BooleanVar(value=mft.is_admin())
+            ctk.CTkCheckBox(top, text="Tăng tốc (quyền admin)", variable=self.fast_var, command=self._toggle_fast,
+                            font=font(11, True), text_color=COLORS["fg_muted"], checkbox_width=16, checkbox_height=16,
+                            corner_radius=8, border_width=2, border_color="#525252", fg_color=COLORS["accent"],
+                            hover_color=COLORS["accent_hover"], checkmark_color=COLORS["on_accent"]).pack(side="left", padx=(4, 10))
         self.view_btns = ctk.CTkFrame(top, fg_color="transparent")
         btn(self.view_btns, "Thư mục", lambda: self.tree and self._render_dir(self.cur or self.tree.root),
              width=80).pack(side="left")
@@ -84,7 +91,7 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
         nav.grid_columnconfigure(1, weight=1)
         self.up_btn = btn(nav, "← Lên", self._go_up, width=64)
         self.up_btn.grid(row=0, column=0)
-        self.path_lbl = ctk.CTkLabel(nav, text="Chọn ổ rồi bấm Bắt đầu phân tích (1–5 phút).", font=font(11),
+        self.path_lbl = ctk.CTkLabel(nav, text="Chọn ổ rồi bấm Bắt đầu phân tích (1–5 phút, bật Tăng tốc còn khoảng 20 giây).", font=font(11),
                                      text_color=COLORS["fg_muted"], anchor="w")
         self.path_lbl.grid(row=0, column=1, sticky="ew", padx=8)
         self.open_btn = btn(nav, "Mở thư mục", lambda: self.cur and open_path(self.cur), width=96)
@@ -118,14 +125,38 @@ class DiskPanel(DiskViews, ctk.CTkFrame):
         clear(self.disk_list)
         t0 = time.time()
 
+        fast = getattr(self, "fast_var", None) is not None and self.fast_var.get() and mft.supported(root)
+        unit = "bản ghi MFT" if fast else "tệp"
+
         def progress(path, n):
-            self._ui(lambda: self.status.configure(text=f"Đang quét {n:,} tệp · {int(time.time() - t0)}s · {path[:90]}"))
+            self._ui(lambda: self.status.configure(text=f"Đang quét {n:,} {unit} · {int(time.time() - t0)}s · {path[:90]}"))
 
         def work():
-            tree = ds.scan_disk(root, progress, lambda: self.cancel_scan)
+            stop = lambda: self.cancel_scan
+            try:
+                tree = mft.scan_mft(root, progress, stop) if fast else ds.scan_disk(root, progress, stop)
+            except InterruptedError:
+                return self._ui(self._scan_stopped)
+            except OSError:
+                tree = ds.scan_disk(root, progress, stop)
             sugg = dr.suggestions(tree)
             self._ui(lambda: self._disk_done(tree, sugg, time.time() - t0))
         threading.Thread(target=work, daemon=True).start()
+
+    def _toggle_fast(self):
+        if not self.fast_var.get() or mft.is_admin():
+            return
+        if mft.relaunch_as_admin():
+            self.winfo_toplevel().destroy()
+        else:
+            self.fast_var.set(False)
+            self.status.configure(text="Chưa được cấp quyền admin, vẫn quét cách thường.")
+
+    def _scan_stopped(self):
+        self.scanning = False
+        self.scan_btn.configure(text="Bắt đầu phân tích")
+        self.drive_pick.configure(state="normal")
+        self.status.configure(text="Đã dừng.")
 
     def _disk_done(self, tree: ds.DiskTree, sugg: List[dr.Suggestion], secs: float):
         self.scanning = False
