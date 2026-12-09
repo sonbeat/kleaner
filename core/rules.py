@@ -152,7 +152,7 @@ RULES: List[CleanRule] = [
     # 3. Công cụ Lập trình & AI
     CleanRule(
         id="npm_pip_cache",
-        name="Kho thư viện dùng chung (NPM / PIP / NuGet / Yarn), xoá là phải tải lại",
+        name="Bộ đệm tải về NPM / PIP / NuGet (cài mới sẽ tải lại)",
         description="",
         group="Lập trình & AI",
         default_selected=False,
