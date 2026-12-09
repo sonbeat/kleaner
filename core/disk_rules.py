@@ -155,19 +155,33 @@ def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
     return out
 
 
+def _rmtree(p: str, stop: Callable[[], bool]):
+    with os.scandir(p) as it:
+        kids = [e.path for e in it if e.is_dir(follow_symlinks=False) and not e.is_symlink()
+                and not (hasattr(e, "is_junction") and e.is_junction())]
+    for k in kids:
+        if stop():
+            return
+        shutil.rmtree(k, onerror=on_rmtree_error)
+    if not stop():
+        shutil.rmtree(p, onerror=on_rmtree_error)
+
+
 def delete_paths(paths: List[str], progress: Optional[Callable[[int, str], None]] = None,
-                 manual: bool = False) -> Tuple[List[str], List[str]]:
+                 manual: bool = False, stop: Callable[[], bool] = lambda: False) -> Tuple[List[str], List[str]]:
     """Xoá vĩnh viễn. Kiểm tra lại can_delete từng mục. Trả (đã xoá, còn sót)."""
     done, failed = [], []
     for i, p in enumerate(top_level(paths)):
+        if stop():
+            break
         if progress:
             progress(i, p)
         if not can_delete(p, manual):
             failed.append(p)
             continue
         try:
-            if os.path.isdir(p):
-                shutil.rmtree(p, onerror=on_rmtree_error)
+            if os.path.isdir(p) and not os.path.islink(p):
+                _rmtree(p, stop)
             else:
                 os.chmod(p, 0o666)
                 os.remove(p)
@@ -202,6 +216,11 @@ def _selfcheck_delete():
         forget(tree, p)
     assert tree.sizes[tmp] == before - 3000 - 5010 and nm not in tree.sizes
     lnm = os.path.join(loose, "node_modules")
+    big = os.path.join(tmp, "big")
+    for d in ("a", "b"):
+        os.makedirs(os.path.join(big, d))
+    assert delete_paths([big], manual=True, stop=lambda: True) == ([], []) and os.path.isdir(big), "huỷ phải dừng"
+    assert delete_paths([big], manual=True)[0] == [big] and not os.path.exists(big)
     assert delete_paths([lnm])[0] == [] and delete_paths([lnm], manual=True)[0] == [lnm], "xoá tay phải được"
     shutil.rmtree(tmp)
     print("selfcheck xoá: ok")

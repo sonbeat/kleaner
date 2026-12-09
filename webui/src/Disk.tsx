@@ -47,7 +47,7 @@ export default function Disk({ mode }: { mode: Mode }) {
   };
 
   const scan = async () => {
-    if (busy === "scan") return api.disk_cancel();
+    if (busy) return api.disk_cancel();
     setBusy("scan");
     const m = mode;
     markBusy(m, true);
@@ -112,14 +112,15 @@ export default function Disk({ mode }: { mode: Mode }) {
     setBusy("delete");
     const m = mode;
     markBusy(m, true);
-    const { done, failed } = await api.disk_delete(eff, mode === "tree");
+    const { done, failed, stopped } = await api.disk_delete(eff, mode === "tree");
     const freed = done.reduce((s, p) => s + (cur[p] ?? 0), 0);
     const gone = (p: string) => failed.includes(p) || done.some((d) => under(p, d));
     const keep = (m: Sel) => Object.fromEntries(Object.entries(m).filter(([p]) => !gone(p)));
     setSel((s) => ({ deep: keep(s.deep), tree: keep(s.tree) }));
     setStatus(
-      `Đã xoá ${done.length} mục, giải phóng ${fmt(freed)}.` +
-        (failed.length ? ` Còn sót ${failed.length} mục đang mở hoặc bị khoá.` : ""),
+      (stopped ? "Đã dừng. " : "") +
+        `Đã xoá ${done.length} mục, giải phóng ${fmt(freed)}.` +
+        (failed.length && !stopped ? ` Còn sót ${failed.length} mục đang mở hoặc bị khoá.` : ""),
     );
     await reload(dir?.path ?? info!.root);
     api.drives().then(setDrives);
@@ -154,10 +155,10 @@ export default function Disk({ mode }: { mode: Mode }) {
               options={drives.map((d) => ({ value: d.root, label: d.root, meta: `trống ${fmt(d.free)}` }))}
             />
             <Button
-              variant={busy === "scan" ? "secondary" : "primary"}
-              disabled={busy === "delete" || !root}
+              variant={busy ? "secondary" : "primary"}
+              disabled={!root}
               icon={
-                busy === "scan" ? (
+                busy ? (
                   <Stop size={18} weight="fill" />
                 ) : info ? (
                   <ArrowsClockwise size={18} weight="bold" />
@@ -167,7 +168,7 @@ export default function Disk({ mode }: { mode: Mode }) {
               }
               onClick={scan}
             >
-              {busy === "scan" ? "Dừng" : info ? "Phân tích lại" : "Bắt đầu phân tích"}
+              {busy ? "Dừng" : info ? "Phân tích lại" : "Bắt đầu phân tích"}
             </Button>
           </div>
         </div>
@@ -220,15 +221,20 @@ export default function Disk({ mode }: { mode: Mode }) {
             <Button variant="ghost" disabled={!eff.length} onClick={() => setSel((s) => ({ ...s, [mode]: {} }))}>
               Bỏ chọn
             </Button>
-            <Button
-              variant="danger"
-              disabled={!eff.length || !!busy}
-              loading={busy === "delete"}
-              icon={<Trash size={18} weight="fill" />}
-              onClick={del}
-            >
-              Xoá {eff.length ? fmt(effSize) : ""}
-            </Button>
+            {busy === "delete" ? (
+              <Button variant="secondary" icon={<Stop size={18} weight="fill" />} onClick={() => api.disk_cancel()}>
+                Dừng
+              </Button>
+            ) : (
+              <Button
+                variant="danger"
+                disabled={!eff.length || !!busy}
+                icon={<Trash size={18} weight="fill" />}
+                onClick={del}
+              >
+                Xoá {eff.length ? fmt(effSize) : ""}
+              </Button>
+            )}
           </div>
         </div>
       )}

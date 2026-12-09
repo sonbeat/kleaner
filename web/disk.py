@@ -106,10 +106,12 @@ class DiskApi:
                  + (dr.hint(p) or "sửa " + time.strftime("%d/%m/%Y", time.localtime(m)))} for s, p, m in files]
 
     def disk_delete(self, paths, manual):
+        self._stop_disk = False
         top = ds.top_level(paths)
         done, failed = dr.delete_paths(
-            top, lambda i, p: self._emit({"t": "disk", "text": f"Đang xoá {i + 1}/{len(top)}: {_short(p)}"}, 0.1), manual)
+            top, lambda i, p: self._emit({"t": "disk", "text": f"Đang xoá {i + 1}/{len(top)}: {_short(p)}"}, 0.1), manual,
+            lambda: self._stop_disk)
         for p in done:
             ds.forget(self._tree, p)
         self._sugg = dr.suggestions(self._tree)
-        return {"done": done, "failed": failed}
+        return {"done": done, "failed": failed, "stopped": self._stop_disk}
