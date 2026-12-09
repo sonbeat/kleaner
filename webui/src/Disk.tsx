@@ -90,7 +90,7 @@ export default function Disk({ mode }: { mode: Mode }) {
       title: `Xoá vĩnh viễn ${fmt(effSize)}?`,
       danger: true,
       ok: "Xoá vĩnh viễn",
-      require: "xoá",
+      require: "ok",
       body: (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-foreground/60">{eff.length} mục, không vào Thùng rác, không khôi phục được.</p>
