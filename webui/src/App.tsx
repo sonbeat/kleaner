@@ -105,7 +105,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => api.open_license()}
-            className="cursor-pointer text-center text-xs text-foreground/45 transition-colors hover:text-foreground/80"
+            className="cursor-pointer px-3 text-left text-xs text-foreground/45 transition-colors hover:text-foreground/80"
           >
             Giấy phép sử dụng
           </button>
