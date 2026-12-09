@@ -5,8 +5,8 @@
 <h1 align="center">Kleaner</h1>
 
 <p align="center">
-  <b>Ổ cứng đầy vì code? Dọn trong vài cú bấm.</b><br>
-  Tặng miễn phí cho Windows và macOS.
+  <b>Dọn dẹp giải phóng cho cái ổ cứng yếu đuối của bạn.</b><br>
+  Tải về mới nhất cho Windows và macOS.
 </p>
 
 <p align="center">
@@ -19,25 +19,25 @@
 <p align="center">
   <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe"><b>⬇ Tải cho Windows</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg"><b>⬇ Tải cho macOS</b></a>
+  <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg"><b>⬇ Tải cho macOS (Apple S</b></a>
 </p>
 
 <p align="center">
   <img src="docs/images/quick.png" width="880" alt="Kleaner">
 </p>
 
-## Code vài tháng, ổ cứng bay mất cả trăm GB?
+## Ở cứng đỏ lòm không thể build thêm dự án nào.
 
-Mỗi project mới là thêm một `node_modules` vài trăm MB. Rồi cache npm, pip, model AI tải về, Docker, giả lập điện thoại... cứ âm thầm đầy dần mà chẳng ai nhắc.
+Mỗi project là một `node_modules` vài trăm MB được cộng vào. Rồi cache npm, pip, model AI tải về, Docker, giả lập điện thoại... cứ âm thầm đầy dần mà chẳng ai nhắc.
 
-Kleaner tìm hết mấy thứ đó, chia nhóm rõ ràng, bạn tích chọn rồi bấm xoá. Xong.
+Kleaner tìm và liệt kê chúng ra cho bạn, cái nào slop thì dọn đi, sống thì giữ lại.
 
 ## Dọn được gì
 
 - **Project cũ:** `node_modules`, thư mục build của những project bạn không còn đụng tới
 - **Cache lập trình:** npm, pip, uv, Gradle, Cargo... xoá đi, lần sau cần thì tự tải lại
-- **Model AI:** HuggingFace, Ollama, file model nặng hàng chục GB
-- **Docker, Xcode, giả lập Android**
+- **Model AI:** HuggingFace, Ollama, file model nặng hàng chục GB test nhưng không dùng tới.
+- **Docker, Xcode, Simulator
 - **Rác của máy:** file tạm, Thùng rác, bộ cài cập nhật cũ, cache trình duyệt (vẫn giữ lịch sử và mật khẩu)
 - **App lâu không mở** và **file tải trùng** trong Downloads
 
