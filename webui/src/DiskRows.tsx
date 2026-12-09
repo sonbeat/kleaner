@@ -1,29 +1,50 @@
-import { ArrowUp, CaretRight, FolderOpen } from "@phosphor-icons/react";
+import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { CaretRight, FolderOpen } from "@phosphor-icons/react";
 import { api, fmt, type Dir, type Group, type Row, type Sel } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
 
 type Put = (rows: Row[], on: boolean) => void;
 
-function DiskRow({ r, max, sel, put, onDir }: { r: Row; max: number; sel: Sel; put: Put; onDir?: (p: string) => void }) {
-  const go = r.kids && onDir ? () => onDir(r.path) : undefined;
+function DiskRow({
+  r,
+  max,
+  sel,
+  put,
+  depth,
+  open,
+  onToggle,
+}: {
+  r: Row;
+  max: number;
+  sel: Sel;
+  put: Put;
+  depth?: number;
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   const note = r.note && (r.deletable || !r.path ? r.note : `Chỉ gợi ý: ${r.note}`);
   return (
     <div
-      onClick={go}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-ink/[0.04] ${go ? "cursor-pointer" : ""}`}
+      onClick={onToggle}
+      style={depth ? { paddingLeft: 12 + depth * 20 } : undefined}
+      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-ink/[0.04] ${onToggle ? "cursor-pointer" : ""}`}
     >
+      {depth !== undefined && (
+        <span className="-mr-1.5 flex w-4 shrink-0 justify-center text-foreground/45">
+          {onToggle && (
+            <CaretRight size={13} weight="bold" className={`transition-transform ${open ? "rotate-90" : ""}`} />
+          )}
+        </span>
+      )}
       {r.deletable ? (
         <Checkbox checked={r.path in sel} onChange={(v) => put([r], v)} />
       ) : (
         <span className="w-5 shrink-0" />
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className={`truncate ${r.path ? "text-foreground/90" : "text-foreground/45"}`} title={r.path}>
-            {r.name}
-          </span>
-          {go && <CaretRight size={13} weight="bold" className="shrink-0 text-foreground/40" />}
+        <div className={`truncate ${r.path ? "text-foreground/90" : "text-foreground/45"}`} title={r.path}>
+          {r.name}
         </div>
         {note && (
           <div className={`truncate text-xs ${r.deletable ? "text-warn" : "text-foreground/40"}`}>{note}</div>
@@ -98,7 +119,8 @@ export function TreeView({
   big,
   sel,
   put,
-  onDir,
+  open,
+  setOpen,
 }: {
   view: "dir" | "big";
   setView: (v: "dir" | "big") => void;
@@ -106,10 +128,50 @@ export function TreeView({
   big: Row[];
   sel: Sel;
   put: Put;
-  onDir: (p: string) => void;
+  open: Record<string, Row[]>;
+  setOpen: Dispatch<SetStateAction<Record<string, Row[]>>>;
 }) {
-  const rows = view === "dir" ? (dir?.rows ?? []) : big;
-  const max = view === "dir" ? (dir?.total ?? 0) : (big[0]?.size ?? 0);
+  const load = (p: string) =>
+    api.disk_dir(p).then((d) =>
+      setOpen((o) => {
+        if (!(p in o)) return o;
+        const n = { ...o };
+        if (d.path === p) n[p] = d.rows;
+        else delete n[p];
+        return n;
+      }),
+    );
+  useEffect(() => {
+    Object.keys(open).forEach(load);
+  }, [dir]);
+  const toggle = (p: string) => {
+    if (p in open)
+      return setOpen((o) => {
+        const n = { ...o };
+        delete n[p];
+        return n;
+      });
+    setOpen((o) => ({ ...o, [p]: [] }));
+    load(p);
+  };
+  const branch = (rows: Row[], max: number, depth: number, parent: string): ReactNode[] =>
+    rows.flatMap((r, i) => [
+      <DiskRow
+        key={r.path || `${parent}|${i}`}
+        r={r}
+        max={max}
+        sel={sel}
+        put={put}
+        depth={depth}
+        open={r.path in open}
+        onToggle={r.kids ? () => toggle(r.path) : undefined}
+      />,
+      ...(r.kids && open[r.path] ? branch(open[r.path], r.size, depth + 1, r.path) : []),
+    ]);
+  const rows =
+    view === "dir"
+      ? branch(dir?.rows ?? [], dir?.total ?? 0, 0, "")
+      : big.map((r, i) => <DiskRow key={r.path || i} r={r} max={big[0].size} sel={sel} put={put} />);
   const tab = (v: "dir" | "big", text: string) => (
     <button
       type="button"
@@ -130,15 +192,6 @@ export function TreeView({
         </div>
         {view === "dir" && dir && (
           <>
-            <button
-              type="button"
-              title="Lên"
-              disabled={!dir.parent}
-              onClick={() => onDir(dir.parent)}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/60 transition-colors enabled:hover:bg-ink/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-25"
-            >
-              <ArrowUp size={18} weight="bold" />
-            </button>
             <span className="min-w-0 flex-1 truncate text-sm text-foreground/70" title={dir.path}>
               {dir.name}
             </span>
@@ -147,9 +200,7 @@ export function TreeView({
         )}
       </div>
       <div className="card rise flex flex-col rounded-2xl p-1.5" key={view + (dir?.path ?? "")}>
-        {rows.map((r, i) => (
-          <DiskRow key={r.path || i} r={r} max={max} sel={sel} put={put} onDir={onDir} />
-        ))}
+        {rows}
         {!rows.length && <div className="px-4 py-3 text-foreground/45">Trống.</div>}
       </div>
     </div>

@@ -25,6 +25,7 @@ export default function Disk({ mode }: { mode: Mode }) {
   const [dir, setDir] = useState<Dir | null>(null);
   const [big, setBig] = useState<Row[]>([]);
   const [view, setView] = useState<"dir" | "big">("dir");
+  const [open, setOpen] = useState<Record<string, Row[]>>({});
   const [sel, setSel] = useState<Record<Mode, Sel>>({ deep: {}, tree: {} });
 
   useEffect(() => {
@@ -202,7 +203,8 @@ export default function Disk({ mode }: { mode: Mode }) {
             big={big}
             sel={cur}
             put={put}
-            onDir={(p) => api.disk_dir(p).then(setDir)}
+            open={open}
+            setOpen={setOpen}
           />
         ))}
 
