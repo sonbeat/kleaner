@@ -8,8 +8,7 @@ import sys
 import threading
 import subprocess
 import customtkinter as ctk
-from PIL import Image
-from typing import List, Dict, Optional
+from typing import List, Dict
 from core.rules import RULES
 from core.cleaner import Scanner, Cleaner, CategoryScanResult, format_size
 from .category_item import CategoryItemWidget
@@ -36,7 +35,6 @@ class KleanerApp(ctk.CTk):
         ctk.set_appearance_mode("Dark")
         self.configure(fg_color=COLORS["bg"])
 
-        self.logo_image: Optional[ctk.CTkImage] = None
         self._load_branding()
 
         self.scanner = Scanner()
@@ -54,17 +52,10 @@ class KleanerApp(ctk.CTk):
         try:
             icon_file = _get_resource_path("icon.ico")
             if os.path.exists(icon_file):
-                self.iconbitmap(icon_file)
+                self.iconbitmap(icon_file, default=icon_file)
+                ctk.CTkToplevel._windows_set_titlebar_icon = lambda _self: None  # cửa sổ con dùng icon mặc định ở trên
         except Exception:
             pass
-
-        try:
-            logo_file = _get_resource_path("logo.png")
-            if os.path.exists(logo_file):
-                pil_img = Image.open(logo_file)
-                self.logo_image = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(24, 24))
-        except Exception:
-            self.logo_image = None
 
     def _build_ui(self):
         self.grid_columnconfigure(0, weight=1)
@@ -77,21 +68,6 @@ class KleanerApp(ctk.CTk):
 
         header_bar = ctk.CTkFrame(header_wrap, fg_color="transparent")
         header_bar.grid(row=0, column=0, sticky="ew", padx=14, pady=9)
-
-        brand_frame = ctk.CTkFrame(header_bar, fg_color="transparent")
-        brand_frame.pack(side="left")
-
-        if self.logo_image:
-            logo_lbl = ctk.CTkLabel(brand_frame, text="", image=self.logo_image)
-            logo_lbl.pack(side="left", padx=(0, 8))
-
-        title_lbl = ctk.CTkLabel(
-            brand_frame,
-            text="Kleaner",
-            font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
-            text_color=COLORS["fg"]
-        )
-        title_lbl.pack(side="left")
 
         # Right: quick filter buttons + Docker VHDX button
         right_header = ctk.CTkFrame(header_bar, fg_color="transparent")
@@ -203,19 +179,19 @@ class KleanerApp(ctk.CTk):
         self.cancel_btn.pack(side="left")
 
         ctk.CTkButton(
-            btn_group,
+            header_bar,
             text="Phân tích máy",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             fg_color=COLORS["surface"],
             hover_color=COLORS["field_hi"],
             border_width=1,
             border_color=COLORS["accent"],
             text_color=COLORS["accent"],
-            height=32,
+            height=26,
             width=110,
             corner_radius=5,
             command=lambda: AnalyzeWindow(self)
-        ).pack(side="left", padx=(6, 0))
+        ).pack(side="left")
 
         # Right Metrics
         metrics_box = ctk.CTkFrame(top_bar_inner, fg_color="transparent")
