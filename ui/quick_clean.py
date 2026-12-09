@@ -46,11 +46,14 @@ class QuickCleanPage(ctk.CTkFrame):
         wrap.grid_columnconfigure(0, weight=1)
         bar = ctk.CTkFrame(wrap, fg_color="transparent")
         bar.grid(row=0, column=0, sticky="ew", padx=14, pady=9)
+        self.all_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(bar, text="Chọn tất cả", variable=self.all_var, command=lambda: self._bulk_toggle(self.all_var.get()),
+                        font=font(12, True), text_color=COLORS["fg"], checkbox_width=18, checkbox_height=18,
+                        corner_radius=9, border_width=2, border_color="#525252", fg_color=COLORS["accent"],
+                        hover_color=COLORS["accent_hover"], checkmark_color=COLORS["on_accent"]).pack(side="left")
         right = ctk.CTkFrame(bar, fg_color="transparent")
         right.pack(side="right")
         for text, cmd, w in [("Mặc định", self._reset_to_default_selection, 68),
-                             ("Tất cả", lambda: self._bulk_toggle(True), 68),
-                             ("Bỏ chọn", lambda: self._bulk_toggle(False), 68),
                              ("Docker VHDX", self._launch_compact_docker, 92)]:
             btn(right, text, cmd, width=w, height=26).pack(side="left", padx=(5, 0))
         ctk.CTkFrame(wrap, fg_color=COLORS["line"], height=1).grid(row=1, column=0, sticky="ew")
@@ -126,6 +129,7 @@ class QuickCleanPage(ctk.CTkFrame):
         total = sum(r.total_size for r in self.category_results)
         size = sum(r.total_size for r in self.category_results if r.selected)
         files = sum(r.file_count for r in self.category_results if r.selected)
+        self.all_var.set(all(r.selected for r in self.category_results))
         self.selected_size_lbl.configure(text=format_size(size))
         self.metrics_lbl.configure(text=f"Tổng: {format_size(total)}  ·  Đã chọn ({files:,}):")
         if size or files:

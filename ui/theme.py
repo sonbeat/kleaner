@@ -38,6 +38,11 @@ GROUP_BADGES = {
         "fg": "#000000",
         "tag": "UPDATES & VERSIONS",
     },
+    "Zalo": {
+        "bg": "#0068ff",
+        "fg": "#ffffff",
+        "tag": "ZALO",
+    },
     "Trình duyệt": {
         "bg": "#38bdf8",
         "fg": "#000000",

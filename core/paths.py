@@ -1,6 +1,7 @@
 """Thư mục gốc cho từng luật Dọn nhanh (Windows & macOS)."""
 
 import os
+import glob
 import tempfile
 from typing import List
 
@@ -177,3 +178,25 @@ def get_huggingface_cache_bases() -> List[str]:
     user = os.path.expanduser("~")
     hf = os.path.join(user, ".cache", "huggingface", "hub")
     return [hf] if os.path.exists(hf) else []
+
+
+def _zalo() -> str:
+    if IS_WIN:
+        return os.path.join(os.environ.get("APPDATA", ""), "ZaloData")
+    return os.path.expanduser("~/Library/Application Support/ZaloData")  # ponytail: chưa thử trên Mac thật
+
+
+def get_zalo_cache_bases() -> List[str]:
+    r = _zalo()
+    t = [os.path.join(r, d) for d in ("Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache",
+                                       "DawnWebGPUCache", os.path.join("media", "update"))]
+    t += glob.glob(os.path.join(glob.escape(r), "Partitions", "*", "*Cache"))
+    if IS_WIN:
+        t.append(os.path.join(os.environ.get("LOCALAPPDATA", ""), "ZaloCallCrashDumps"))
+    return [x for x in t if os.path.isdir(x)]
+
+
+def get_zalo_media_bases() -> List[str]:
+    dl = glob.glob(os.path.join(glob.escape(_zalo()), "media", "*", "ZaloDownloads"))
+    t = [os.path.join(d, s) for d in dl for s in ("resource", "picture", "video", "voice", "richThumb", "fileThumb", "Cache")]
+    return [x for x in t if os.path.isdir(x)]

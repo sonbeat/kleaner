@@ -23,6 +23,8 @@ from .paths import (
     get_delivery_optimization_bases,
     get_npm_pip_cache_bases,
     get_huggingface_cache_bases,
+    get_zalo_cache_bases,
+    get_zalo_media_bases,
 )
 
 
@@ -82,6 +84,23 @@ RULES: List[CleanRule] = [
         group="Trình duyệt",
         default_selected=True,
         get_bases=get_browser_cache_bases,
+    ),
+
+    CleanRule(
+        id="zalo_cache",
+        name="Cache Zalo & gói cập nhật đã cài",
+        description="",
+        group="Zalo",
+        default_selected=False,
+        get_bases=get_zalo_cache_bases,
+    ),
+    CleanRule(
+        id="zalo_media",
+        name="Ảnh, video đã xem trong chat Zalo (mở lại sẽ tải lại, tin quá cũ có thể mất)",
+        description="",
+        group="Zalo",
+        default_selected=False,
+        get_bases=get_zalo_media_bases,
     ),
 
     # 2. Hệ thống
