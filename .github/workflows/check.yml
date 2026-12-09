@@ -18,11 +18,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: pip install -r requirements.txt
+      - name: Build giao diện
+        working-directory: webui
+        run: npm ci && npm run build
       - name: Mỗi file .py tối đa 300 dòng
         shell: bash
         run: |
-          big=$(wc -l main.py webapp.py web/*.py core/*.py ui/*.py | awk '$2 != "total" && $1 > 300')
+          big=$(wc -l main.py web/*.py core/*.py | awk '$2 != "total" && $1 > 300')
           [ -z "$big" ] || { echo "Quá 300 dòng, tách file:"; echo "$big"; exit 1; }
       - name: Tự kiểm tra
         shell: bash
@@ -34,5 +40,5 @@ jobs:
           python -m core.icons
           python -c "from core.apps import installed_apps, unused_apps; a = installed_apps(); print(len(a), 'app'); unused_apps(a)"
           python -c "from core.disk_scan import drives, scan_disk; import os; print(drives()); scan_disk(os.path.expanduser('~'))"
-          python -c "import ui.app"
-          python -c "import webapp"
+          python -m core.update
+          python -c "import main"

@@ -63,16 +63,17 @@ Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/H
 
 ```bash
 pip install -r requirements.txt
+cd webui && npm ci && npm run build && cd ..
 python main.py
 ```
 
-Cần Python 3.10 trở lên. Tự kiểm tra phần phân tích: `python -m core.disk_rules` (quét AppData + thử xoá trong thư mục tạm), `python -m core.apps`.
+Cần Python 3.11 và Node 22 trở lên. Sửa giao diện: `cd webui && npm run dev`, rồi `python main.py --dev`. Tự kiểm tra phần phân tích: `python -m core.disk_rules` (quét AppData + thử xoá trong thư mục tạm), `python -m core.apps`.
 
 ## Build
 
-- Windows: `pyinstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "icon.ico;." --add-data "logo.png;." --add-data "compact_docker.bat;." --collect-all customtkinter main.py`, rồi `iscc installer.iss` để ra bộ cài.
+- Windows: build `webui` như trên, `pyinstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "webui/dist;webui/dist" --add-data "compact_docker.bat;." --collect-all webview main.py`, rồi `iscc installer.iss` để ra bộ cài.
 - macOS: `./build_mac.sh`.
-- Đẩy tag `v*` thì GitHub Actions build cả hai và đăng lên Releases.
+- Ra bản mới: tăng `VERSION` trong `core/update.py`, đẩy tag `v<VERSION>`. GitHub Actions build cả hai, đăng lên Releases, app đang chạy sẽ báo có bản mới.
 
 ## Góp luật dọn
 

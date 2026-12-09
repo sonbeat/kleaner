@@ -4,7 +4,8 @@ set -e
 echo "=== Building Kleaner.app & Kleaner-macOS.dmg for macOS ==="
 
 python3 -m pip install --upgrade pip
-python3 -m pip install -r requirements.txt pyinstaller pillow
+python3 -m pip install -r requirements.txt pyinstaller
+(cd webui && npm ci && npm run build)
 
 # Generate icon.icns from logo.png
 mkdir -p Kleaner.iconset
@@ -27,9 +28,8 @@ python3 -m PyInstaller \
   --onedir \
   --name "Kleaner" \
   --icon "icon.icns" \
-  --add-data "logo.png:." \
-  --add-data "icon.ico:." \
-  --collect-all customtkinter \
+  --add-data "webui/dist:webui/dist" \
+  --collect-all webview \
   --noconfirm \
   main.py
 

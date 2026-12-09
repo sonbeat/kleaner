@@ -42,7 +42,8 @@ export type Evt =
   | { t: "cat"; cat: Cat }
   | { t: "status"; text: string }
   | { t: "progress"; ratio: number; text: string }
-  | { t: "disk"; text: string };
+  | { t: "disk"; text: string }
+  | { t: "update"; ratio: number };
 
 type Api = {
   rules(): Promise<Cat[]>;
@@ -65,6 +66,10 @@ type Api = {
   apps_uninstall(i: number): Promise<{ ok: boolean; msg: string; reload?: boolean }>;
   health(): Promise<Health>;
   theme(value?: string): Promise<string>;
+  docker(): Promise<boolean>;
+  docker_compact(): Promise<void>;
+  update_check(): Promise<string | null>;
+  update_install(): Promise<string | undefined>;
 };
 
 declare global {

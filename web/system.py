@@ -1,11 +1,14 @@
-"""Ứng dụng lâu không dùng và Tình trạng ổ cứng."""
+"""Ứng dụng, Tình trạng ổ cứng, Docker, cập nhật."""
 
+import os
 import sys
 from dataclasses import asdict
 
-from core import apps, health
+from core import apps, health, update
 from core.icons import icon_url
-from core.common import is_admin
+from core.common import is_admin, IS_WIN
+
+DOCKER_VHDX = os.path.expandvars(r"%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx")
 
 
 class SystemApi:
@@ -33,3 +36,21 @@ class SystemApi:
             out.append({**asdict(d), "pct": d.health_pct, "smart": d.has_smart, "level": level, "issues": issues})
         return {"disks": out, "vols": [{"root": r, "total": t, "free": f} for r, t, f in health.volumes()],
                 "os": sys.platform, "admin": admin or m.get("t") == "done"}
+
+    def docker(self):
+        return IS_WIN and os.path.exists(DOCKER_VHDX)
+
+    def docker_compact(self):
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        os.startfile(os.path.join(base, "compact_docker.bat"))
+
+    def update_check(self):
+        self._upd = update.latest()
+        return self._upd and self._upd["version"]
+
+    def update_install(self):
+        try:
+            update.install(update.download(self._upd, lambda r: self._emit({"t": "update", "ratio": r}, 0.2)))
+        except OSError as e:
+            return str(e)
+        self._win.destroy()

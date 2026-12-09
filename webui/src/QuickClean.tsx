@@ -17,6 +17,7 @@ export default function QuickClean() {
   const [ratio, setRatio] = useState(0);
   const [result, setResult] = useState<Summary | null>(null);
   const [details, setDetails] = useState<Cat | null>(null);
+  const [docker, setDocker] = useState(false);
 
   const defaults = (cs: Cat[]) => new Set(cs.filter((c) => c.def).map((c) => c.id));
 
@@ -39,6 +40,7 @@ export default function QuickClean() {
         setStatus(e.text);
       }
     });
+    api.docker().then(setDocker);
     api.rules().then((cs) => {
       setCats(cs);
       setSel(defaults(cs));
@@ -54,8 +56,9 @@ export default function QuickClean() {
   const toggle = (ids: string[], on: boolean) =>
     setSel((s) => {
       const n = new Set(s);
-      for (const id of ids) if (on) n.add(id);
-      else n.delete(id);
+      for (const id of ids)
+        if (on) n.add(id);
+        else n.delete(id);
       return n;
     });
 
@@ -84,6 +87,15 @@ export default function QuickClean() {
     scan(true);
   };
 
+  const compactDocker = async () => {
+    const ok = await confirmAction({
+      title: "Thu nhỏ ổ ảo Docker?",
+      body: "Docker Desktop và WSL sẽ bị tắt trong lúc thu nhỏ.",
+      ok: "Thu nhỏ",
+    });
+    if (ok) api.docker_compact();
+  };
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
       <Hero
@@ -102,9 +114,16 @@ export default function QuickClean() {
         <Checkbox checked={allOn} onChange={(v) => setSel(v ? new Set(cats.map((c) => c.id)) : new Set())}>
           <span className="font-medium">Chọn tất cả</span>
         </Checkbox>
-        <Button variant="ghost" onClick={() => setSel(defaults(cats))}>
-          Mặc định
-        </Button>
+        <div className="flex gap-1">
+          {docker && (
+            <Button variant="ghost" onClick={compactDocker}>
+              Thu nhỏ Docker
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => setSel(defaults(cats))}>
+            Mặc định
+          </Button>
+        </div>
       </div>
       <CatList cats={cats} sel={sel} scanning={mode === "scan"} onToggle={toggle} onDetails={setDetails} />
       {details && <Details cat={details} onClose={() => setDetails(null)} />}

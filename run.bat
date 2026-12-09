@@ -3,6 +3,7 @@ title Kleaner - Trinh Don Rac Windows An Toan
 cd /d "%~dp0"
 
 echo Dang khoi dong Kleaner...
+if not exist webui\dist\index.html (pushd webui & call npm ci & call npm run build & popd)
 python main.py
 
 if %ERRORLEVEL% NEQ 0 (

@@ -14,16 +14,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller pillow
+          pip install -r requirements.txt pyinstaller
+          cd webui; npm ci; npm run build
       - name: Build Kleaner.exe & Kleaner-Setup.exe
         run: |
-          python -m PyInstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "icon.ico;." --add-data "logo.png;." --add-data "compact_docker.bat;." --collect-all customtkinter --noconfirm main.py
+          $v = python -c "from core.update import VERSION; print(VERSION)"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") { throw "Tag ${{ github.ref_name }} khác VERSION $v trong core/update.py" }
+          python -m PyInstaller --onefile --noconsole --name Kleaner --icon icon.ico --add-data "webui/dist;webui/dist" --add-data "compact_docker.bat;." --collect-all webview --noconfirm main.py
           Copy-Item "dist\Kleaner.exe" "Kleaner.exe" -Force
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" installer.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=$v installer.iss
       - uses: actions/upload-artifact@v4
         with:
           name: Kleaner-Windows-Setup
@@ -36,6 +42,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Build Kleaner-macOS.dmg
         run: |
           chmod +x build_mac.sh
