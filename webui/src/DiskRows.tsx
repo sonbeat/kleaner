@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { CaretRight, FolderOpen } from "@phosphor-icons/react";
+import { CaretRight, File, Folder, FolderOpen } from "@phosphor-icons/react";
 import { api, fmt, type Dir, type Group, type Row, type Sel } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
@@ -24,13 +24,15 @@ function DiskRow({
   onToggle?: () => void;
 }) {
   const note = r.note && (r.deletable || !r.path ? r.note : `Chỉ gợi ý: ${r.note}`);
+  const tree = depth !== undefined;
+  const pct = max ? (r.size / max) * 100 : 0;
   return (
     <div
       onClick={onToggle}
       style={depth ? { paddingLeft: 12 + depth * 20 } : undefined}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-ink/[0.04] ${onToggle ? "cursor-pointer" : ""}`}
+      className={`flex items-center gap-3 px-3 transition-colors ${tree ? "rounded-lg py-1" : "rounded-xl py-2"} hover:bg-ink/[0.04] ${onToggle ? "cursor-pointer" : ""}`}
     >
-      {depth !== undefined && (
+      {tree && (
         <span className="-mr-1.5 flex w-4 shrink-0 justify-center text-foreground/45">
           {onToggle && (
             <CaretRight size={13} weight="bold" className={`transition-transform ${open ? "rotate-90" : ""}`} />
@@ -42,6 +44,12 @@ function DiskRow({
       ) : (
         <span className="w-5 shrink-0" />
       )}
+      {tree &&
+        (r.kids || !r.path ? (
+          <Folder size={18} weight="fill" className={`shrink-0 ${r.path ? "text-accent/80" : "text-foreground/30"}`} />
+        ) : (
+          <File size={18} weight="fill" className="shrink-0 text-foreground/40" />
+        ))}
       <div className="min-w-0 flex-1">
         <div className={`truncate ${r.path ? "text-foreground/90" : "text-foreground/45"}`} title={r.path}>
           {r.name}
@@ -51,9 +59,14 @@ function DiskRow({
         )}
       </div>
       <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-ink/[0.06]">
-        <div className="h-full rounded-full bg-accent/80" style={{ width: `${max ? (r.size / max) * 100 : 0}%` }} />
+        <div className="h-full rounded-full bg-accent/80" style={{ width: `${pct}%` }} />
       </div>
       <span className="w-20 shrink-0 text-right font-medium tabular-nums">{fmt(r.size)}</span>
+      {tree && (
+        <span className="w-12 shrink-0 text-right text-sm text-foreground/50 tabular-nums">
+          {pct < 10 ? pct.toFixed(1) : Math.round(pct)}%
+        </span>
+      )}
       {r.path ? (
         <button
           type="button"
@@ -184,22 +197,31 @@ export function TreeView({
     </button>
   );
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
+    <div className="card rise flex flex-col rounded-2xl" key={view}>
+      <div className="flex items-center gap-3 border-b border-ink/8 px-3 py-2.5">
         <div className="flex rounded-xl border border-ink/8 p-1">
           {tab("dir", "Thư mục")}
           {tab("big", "File lớn nhất")}
         </div>
         {view === "dir" && dir && (
           <>
-            <span className="min-w-0 flex-1 truncate text-sm text-foreground/70" title={dir.path}>
+            <span className="min-w-0 flex-1 truncate text-right text-sm text-foreground/60" title={dir.path}>
               {dir.name}
             </span>
-            <span className="text-sm font-medium tabular-nums">{fmt(dir.total)}</span>
+            <span className="font-semibold tabular-nums">{fmt(dir.total)}</span>
           </>
         )}
       </div>
-      <div className="card rise flex flex-col rounded-2xl p-1.5" key={view + (dir?.path ?? "")}>
+      <div className="flex flex-col p-1.5">
+        {view === "dir" && rows.length > 0 && (
+          <div className="flex items-center gap-3 px-3 pt-1 pb-1.5 text-xs text-foreground/40">
+            <span className="flex-1 pl-[84px]">Tên</span>
+            <span className="w-20 shrink-0" />
+            <span className="w-20 shrink-0 text-right">Dung lượng</span>
+            <span className="w-12 shrink-0 text-right">% cha</span>
+            <span className="w-8 shrink-0" />
+          </div>
+        )}
         {rows}
         {!rows.length && <div className="px-4 py-3 text-foreground/45">Trống.</div>}
       </div>

@@ -134,63 +134,97 @@ export default function Disk({ mode }: { mode: Mode }) {
   const used = drive ? drive.total - drive.free : 0;
   const low = drive ? drive.free < drive.total * 0.1 : false;
 
+  const pickDrive = (
+    <Select
+      className="w-44"
+      value={root}
+      onChange={setRoot}
+      disabled={!!busy}
+      options={drives.map((d) => ({ value: d.root, label: d.root, meta: `trống ${fmt(d.free)}` }))}
+    />
+  );
+  const scanBtn = (
+    <Button
+      variant={busy ? "secondary" : "primary"}
+      disabled={!root}
+      icon={
+        busy ? (
+          <Stop size={18} weight="fill" />
+        ) : info ? (
+          <ArrowsClockwise size={18} weight="bold" />
+        ) : (
+          <MagnifyingGlass size={18} weight="bold" />
+        )
+      }
+      onClick={scan}
+    >
+      {busy ? "Dừng" : mode === "tree" ? (info ? "Quét lại" : "Quét") : info ? "Phân tích lại" : "Bắt đầu phân tích"}
+    </Button>
+  );
+  const foot = (
+    <div className="flex min-h-5 items-center gap-4 text-sm text-foreground/55">
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        {(busy || asking) && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
+        <span className="truncate">{status}</span>
+      </span>
+      {os.win && (
+        <Checkbox checked={fast} onChange={toggleFast} disabled={!!busy || asking}>
+          <span className="text-sm whitespace-nowrap text-foreground/75">Tăng tốc (quyền admin)</span>
+        </Checkbox>
+      )}
+    </div>
+  );
+  const bar = (h: string) => (
+    <div className={`${h} overflow-hidden rounded-full bg-ink/[0.05]`}>
+      <div
+        className={`h-full rounded-full transition-all duration-500 ${low ? "bg-red-500" : "bg-accent"}`}
+        style={{ width: `${drive ? (used / drive.total) * 100 : 0}%` }}
+      />
+    </div>
+  );
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
-      <section className="card rounded-3xl p-7">
-        <div className="flex items-end justify-between gap-6">
-          <div className="min-w-0">
-            <BigNum
-              label={info ? (mode === "deep" ? "Gợi ý xoá được" : "Đã quét") : `Ổ ${root} đã dùng`}
-              bytes={info ? (mode === "deep" ? can : info.scanned) : used}
-            />
-            <div className="mt-3 text-sm text-foreground/55 tabular-nums">
-              {drive && `Trống ${fmt(drive.free)} / ${fmt(drive.total)}`}
+    <div className={`mx-auto flex flex-col gap-5 px-8 py-8 ${mode === "tree" ? "max-w-5xl" : "max-w-4xl"}`}>
+      {mode === "deep" ? (
+        <section className="card rounded-3xl p-7">
+          <div className="flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <BigNum label={info ? "Gợi ý xoá được" : `Ổ ${root} đã dùng`} bytes={info ? can : used} />
+              <div className="mt-3 text-sm text-foreground/55 tabular-nums">
+                {drive && `Trống ${fmt(drive.free)} / ${fmt(drive.total)}`}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {pickDrive}
+              {scanBtn}
             </div>
           </div>
+          <div className="mt-7">{bar("h-2.5")}</div>
+          <div className="mt-3">{foot}</div>
+        </section>
+      ) : (
+        <section className="card flex flex-col gap-3 rounded-2xl p-4">
           <div className="flex items-center gap-2">
-            <Select
-              className="w-44"
-              value={root}
-              onChange={setRoot}
-              disabled={!!busy}
-              options={drives.map((d) => ({ value: d.root, label: d.root, meta: `trống ${fmt(d.free)}` }))}
-            />
-            <Button
-              variant={busy ? "secondary" : "primary"}
-              disabled={!root}
-              icon={
-                busy ? (
-                  <Stop size={18} weight="fill" />
-                ) : info ? (
-                  <ArrowsClockwise size={18} weight="bold" />
-                ) : (
-                  <MagnifyingGlass size={18} weight="bold" />
-                )
-              }
-              onClick={scan}
-            >
-              {busy ? "Dừng" : info ? "Phân tích lại" : "Bắt đầu phân tích"}
-            </Button>
+            {pickDrive}
+            {scanBtn}
+            {drive && (
+              <div className="ml-auto flex w-60 flex-col gap-1.5 text-right text-sm tabular-nums text-foreground/55">
+                <span>
+                  Đã dùng <b className="font-semibold text-foreground">{fmt(used)}</b> / {fmt(drive.total)}
+                </span>
+                {bar("h-1.5")}
+              </div>
+            )}
           </div>
+          {foot}
+        </section>
+      )}
+
+      {!info && mode === "tree" && (
+        <div className="card rounded-2xl px-5 py-12 text-center text-foreground/45">
+          Chọn ổ rồi bấm Quét để xem dung lượng từng thư mục.
         </div>
-        <div className="mt-7 h-2.5 overflow-hidden rounded-full bg-ink/[0.05]">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${low ? "bg-red-500" : "bg-accent"}`}
-            style={{ width: `${drive ? (used / drive.total) * 100 : 0}%` }}
-          />
-        </div>
-        <div className="mt-3 flex min-h-5 items-center gap-4 text-sm text-foreground/55">
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            {(busy || asking) && <CircleNotch size={15} className="shrink-0 animate-spin text-accent" />}
-            <span className="truncate">{status}</span>
-          </span>
-          {os.win && (
-            <Checkbox checked={fast} onChange={toggleFast} disabled={!!busy || asking}>
-              <span className="text-sm whitespace-nowrap text-foreground/75">Tăng tốc (quyền admin)</span>
-            </Checkbox>
-          )}
-        </div>
-      </section>
+      )}
 
       {info &&
         (mode === "deep" ? (
