@@ -41,11 +41,11 @@ Kiểu TreeSize: dùng chung lần phân tích ở trên, duyệt thư mục t�
 
 ## Ứng dụng (mục thứ 4 ở thanh bên)
 
-App hơn 60 ngày chưa mở (theo lịch sử mở app của Windows), lớn trước, có nút Gỡ.
+App hơn 60 ngày chưa mở, lớn trước, có nút Gỡ. Windows: theo lịch sử mở app, Gỡ mở trình gỡ của chính app. macOS: các `.app` trong `/Applications`, ngày mở cuối lấy từ Spotlight, Gỡ chuyển `.app` vào Thùng rác.
 
 ## Tình trạng (mục thứ 5 ở thanh bên)
 
-Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/Hỏng) và dung lượng trống từng ổ, tô đỏ ổ còn dưới 10%. Có quyền admin thì xem thêm % sức khoẻ SSD (cách tính như CrystalDiskInfo), nhiệt độ, giờ chạy, số lỗi đọc/ghi.
+Sức khoẻ từng ổ cứng (SSD/HDD, Windows đánh giá Tốt/Cảnh báo/Hỏng) và dung lượng trống từng ổ, tô đỏ ổ còn dưới 10%. macOS chỉ cho biết ổ Verified/Failing. Windows có quyền admin thì xem thêm % sức khoẻ SSD (cách tính như CrystalDiskInfo), nhiệt độ, giờ chạy, số lỗi đọc/ghi.
 
 ## An toàn
 
@@ -97,7 +97,7 @@ Cấu trúc:
 | `core/mft.py` | Quét nhanh bằng bảng MFT (Tăng tốc, cần admin) |
 | `core/duplicates.py` | Tìm file trùng cho Dọn nhanh |
 | `core/health.py`, `ui/health_panel.py` | Tình trạng ổ cứng |
-| `core/apps.py` | Danh sách app, lần mở cuối |
+| `core/apps.py`, `core/apps_mac.py` | Danh sách app, lần mở cuối (Windows, macOS) |
 | `core/safety.py`, `core/common.py` | Chặn đường dẫn nguy hiểm, kiểu dữ liệu dùng chung |
 
 ## License

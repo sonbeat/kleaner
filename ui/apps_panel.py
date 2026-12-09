@@ -13,6 +13,7 @@ from .widgets import ConfirmDialog, btn, clear, days_ago, font, list_frame
 
 APP_NOTE = "App > 60 ngày không mở, lớn trước. \"Chưa thấy mở\" có thể là plugin hoặc công cụ dòng lệnh vẫn dùng gián tiếp."
 MAX_ROWS = 80
+MAC = sys.platform == "darwin"
 
 
 class AppsPanel(ctk.CTkFrame):
@@ -37,6 +38,7 @@ class AppsPanel(ctk.CTkFrame):
             pass
 
     def _load(self):
+        clear(self.app_list)
         ctk.CTkLabel(self.app_list, text="Đang đọc danh sách app...", font=font(12),
                      text_color=COLORS["fg_muted"]).grid(row=0, column=0, sticky="w", padx=10, pady=10)
 
@@ -48,7 +50,7 @@ class AppsPanel(ctk.CTkFrame):
     def _render_apps(self, found: List[apps.InstalledApp]):
         clear(self.app_list)
         if not found:
-            msg = "Không thấy app nào lâu không dùng." if sys.platform == "win32" else "Mục này chỉ hỗ trợ Windows."
+            msg = "Không thấy app nào lâu không dùng." if sys.platform in ("win32", "darwin") else "Mục này chưa hỗ trợ hệ điều hành này."
             ctk.CTkLabel(self.app_list, text=msg, font=font(12), text_color=COLORS["fg_muted"]).grid(
                 row=0, column=0, sticky="w", padx=10, pady=10)
             return
@@ -68,11 +70,24 @@ class AppsPanel(ctk.CTkFrame):
             btn(row, "Gỡ", lambda app=a: self._confirm_uninstall(app), width=56).grid(row=0, column=2, rowspan=2, padx=(0, 8))
 
     def _confirm_uninstall(self, app: apps.InstalledApp):
+        if MAC:
+            msg = f"Chuyển {os.path.basename(app.location)} vào Thùng rác. Dữ liệu của app trong ~/Library vẫn giữ."
+            ConfirmDialog(self, f"Gỡ {app.name}?", msg, "Chuyển vào Thùng rác", lambda: self._uninstall(app))
+            return
         ConfirmDialog(self, f"Gỡ {app.name}?",
                       "Kleaner sẽ mở trình gỡ cài đặt của chính app này. Làm theo hướng dẫn trong đó.",
                       "Gỡ cài đặt", lambda: self._uninstall(app))
 
     def _uninstall(self, app: apps.InstalledApp):
+        if MAC:
+            try:
+                from send2trash import send2trash
+                send2trash(app.location)
+                self.info.configure(text=f"Đã chuyển {app.name} vào Thùng rác.")
+                self._load()
+            except Exception as e:
+                self.info.configure(text=f"Không gỡ được {app.name}, thử kéo vào Thùng rác trong Finder: {e}")
+            return
         cmd = app.uninstall.strip()
         if cmd.startswith('"'):
             exe, _, args = cmd[1:].partition('"')

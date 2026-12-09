@@ -1,4 +1,4 @@
-"""App đã cài và app lâu không dùng (Windows: registry Uninstall + UserAssist)."""
+"""App đã cài và app lâu không dùng (Windows: registry Uninstall + UserAssist; macOS: apps_mac)."""
 
 import os
 import re
@@ -81,6 +81,9 @@ def _user_assist() -> List[Tuple[str, float]]:
 
 
 def installed_apps() -> List[InstalledApp]:
+    if sys.platform == "darwin":
+        from .apps_mac import mac_apps
+        return mac_apps()
     if not IS_WIN:
         return []
     keys = [

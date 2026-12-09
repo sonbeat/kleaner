@@ -1,5 +1,6 @@
 """Tình trạng: sức khoẻ từng ổ cứng (SMART) và dung lượng trống từng ổ."""
 
+import sys
 import threading
 import customtkinter as ctk
 from typing import List, Tuple
@@ -9,7 +10,8 @@ from core.common import format_size, is_admin, relaunch_as_admin
 from .theme import COLORS
 from .widgets import btn, clear, font
 
-LEVEL = {"ok": ("Tốt", COLORS["success"]), "warn": ("Cảnh báo", "#fbbf24"), "bad": ("Nên thay ổ", COLORS["danger"])}
+LEVEL = {"ok": ("Tốt", COLORS["success"]), "warn": ("Cảnh báo", "#fbbf24"), "bad": ("Nên thay ổ", COLORS["danger"]),
+         "unknown": ("Không rõ", COLORS["fg_dim"])}
 LOW_FREE = 0.10
 
 
@@ -49,7 +51,7 @@ class HealthPanel(ctk.CTkFrame):
         self._section(0, "Ổ cứng", ("Làm mới", self.load))
         r = 1
         if not disks:
-            ctk.CTkLabel(self.body, text="Không đọc được thông tin ổ cứng (chỉ hỗ trợ Windows).", font=font(12),
+            ctk.CTkLabel(self.body, text="Không đọc được thông tin ổ cứng.", font=font(12),
                          text_color=COLORS["fg_muted"]).grid(row=r, column=0, sticky="w", padx=6)
             r += 1
         for d in disks:
@@ -89,6 +91,9 @@ class HealthPanel(ctk.CTkFrame):
             parts.append(f"{(d.read_err or 0) + (d.write_err or 0)} lỗi đọc/ghi")
             ctk.CTkLabel(card, text="  ·  ".join(parts), font=font(12), text_color=COLORS["fg"], anchor="w").grid(
                 row=2, column=0, columnspan=2, sticky="w", padx=12, pady=(4, 0))
+        elif sys.platform != "win32":
+            ctk.CTkLabel(card, text="macOS chỉ cho biết ổ còn tốt hay đang hỏng (SMART Verified/Failing).", font=font(11),
+                         text_color=COLORS["fg_dim"], anchor="w").grid(row=2, column=0, sticky="w", padx=12, pady=(4, 0))
         elif is_admin():
             ctk.CTkLabel(card, text="Ổ này không cung cấp % sức khoẻ, nhiệt độ.", font=font(11),
                          text_color=COLORS["fg_dim"], anchor="w").grid(row=2, column=0, sticky="w", padx=12, pady=(4, 0))

@@ -1,13 +1,14 @@
 """Tình trạng ổ cứng (SMART qua Windows Storage) và dung lượng trống từng ổ.
-Nhiệt độ, độ mòn, giờ chạy, lỗi đọc/ghi chỉ đọc được khi có quyền admin."""
+Nhiệt độ, độ mòn, giờ chạy, lỗi đọc/ghi chỉ đọc được khi có quyền admin. macOS chỉ cho biết Verified/Failing."""
 
 import json
 import shutil
+import plistlib
 import subprocess
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-from .common import IS_WIN, NO_WINDOW
+from .common import IS_MAC, IS_WIN, NO_WINDOW
 from .disk_scan import drives
 
 _PS = r"""
@@ -48,7 +49,7 @@ class Disk:
         return self.temp is not None or self.wear is not None or self.hours is not None
 
     def verdict(self) -> Tuple[str, List[str]]:
-        """("ok" | "warn" | "bad", các vấn đề)."""
+        """("ok" | "warn" | "bad" | "unknown", các vấn đề)."""
         issues = []
         if self.health and self.health != "Healthy":
             issues.append(f"Windows báo: {HEALTH_VI.get(self.health, self.health)}")
@@ -59,10 +60,24 @@ class Disk:
         if (self.read_err or 0) + (self.write_err or 0) > 0:
             issues.append(f"{(self.read_err or 0) + (self.write_err or 0)} lỗi đọc/ghi")
         bad = self.health == "Unhealthy" or (self.wear or 0) >= 90
+        if not self.health and not issues:
+            return "unknown", issues
         return ("bad" if bad else "warn" if issues else "ok"), issues
 
 
+def _mac_disks() -> List[Disk]:
+    try:
+        info = plistlib.loads(subprocess.run(["diskutil", "info", "-plist", "/"], capture_output=True, timeout=15).stdout)
+    except Exception:
+        return []
+    return [Disk(name=str(info.get("MediaName") or "Ổ hệ thống"), media="SSD" if info.get("SolidState") else "HDD",
+                 bus=str(info.get("BusProtocol", "")), size=int(info.get("TotalSize") or info.get("Size") or 0),
+                 health={"Verified": "Healthy", "Failing": "Unhealthy"}.get(info.get("SMARTStatus", ""), ""))]
+
+
 def disks() -> List[Disk]:
+    if IS_MAC:
+        return _mac_disks()
     if not IS_WIN:
         return []
     try:
@@ -95,4 +110,5 @@ if __name__ == "__main__":
     assert Disk("x", "SSD", "NVMe", 1, "Healthy", temp=40, wear=2).verdict() == ("ok", [])
     assert Disk("x", "SSD", "NVMe", 1, "Healthy", wear=3).health_pct == 97
     assert Disk("x", "HDD", "SATA", 1, "Healthy", read_err=3).verdict()[0] == "warn"
+    assert Disk("x", "SSD", "PCI", 1, "").verdict()[0] == "unknown"
     print("selfcheck tình trạng: ok")
