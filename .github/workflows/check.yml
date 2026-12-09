@@ -37,6 +37,7 @@ jobs:
           python -c "from core.disk_rules import _selfcheck_delete; _selfcheck_delete()"
           python -c "from core.duplicates import _selfcheck; _selfcheck()"
           python -c "from core.apps_mac import _selfcheck; _selfcheck()"
+          python -m core.disk_risk
           python -m core.health
           python -m core.icons
           python -c "from core.apps import installed_apps, unused_apps; a = installed_apps(); print(len(a), 'app'); unused_apps(a)"

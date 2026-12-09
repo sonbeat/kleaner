@@ -7,7 +7,8 @@ import shutil
 from collections import Counter
 
 from core import disk_rules as dr, disk_scan as ds, mft
-from core.common import is_admin, open_path
+from core.common import format_size, is_admin, open_path
+from core.disk_risk import bin_max, risk
 from .elevated import tree_from
 
 MAX_ROWS = 80
@@ -105,12 +106,23 @@ class DiskApi:
                  "note": ("Có thể trùng (cùng dung lượng) · " if dup[s] > 1 else "")
                  + (dr.hint(p) or "sửa " + time.strftime("%d/%m/%Y", time.localtime(m)))} for s, p, m in files]
 
-    def disk_delete(self, paths, manual):
+    def disk_risk(self, sizes, trash):
+        out = {}
+        for p, s in sizes.items():
+            t, cap = risk(p), bin_max(p) if trash else -1
+            if 0 <= cap < s:
+                t = (t + " · " if t else "") + (f"Lớn hơn Thùng rác ({format_size(cap)}), Windows sẽ xoá vĩnh viễn"
+                                                if cap else "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn")
+            if t:
+                out[p] = t
+        return out
+
+    def disk_delete(self, paths, manual, trash=False):
         self._stop_disk = False
         top = ds.top_level(paths)
         done, failed = dr.delete_paths(
             top, lambda i, p: self._emit({"t": "disk", "text": f"Đang xoá {i + 1}/{len(top)}: {_short(p)}"}, 0.1), manual,
-            lambda: self._stop_disk)
+            lambda: self._stop_disk, trash)
         for p in done:
             ds.forget(self._tree, p)
         self._sugg = dr.suggestions(self._tree)

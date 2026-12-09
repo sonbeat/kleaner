@@ -112,8 +112,11 @@ _NO_DELETE = [os.path.normcase(os.path.abspath(p)) for p in [
     _ENV("ProgramData", ""), os.path.join(_ENV("LOCALAPPDATA", ""), "Programs"),
     os.path.join(_ENV("LOCALAPPDATA", ""), "Microsoft"), os.path.join(_ENV("LOCALAPPDATA", ""), "Packages"),
     "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin",
-] if p]
+] if p] + [os.path.normcase(os.path.join(b, d)) for b, d in [
+    (_ENV("APPDATA"), "Microsoft"), ("~", ".ssh"), ("~", ".gnupg"), ("~", "Library/Keychains"),
+] if b for b in [os.path.expanduser(b)]]
 _HOME = os.path.expanduser("~")
+_USERS = os.path.normcase(os.path.dirname(_HOME))
 _KEEP = [os.path.normcase(os.path.abspath(p)) for p in [_HOME, _ENV("APPDATA", ""), _ENV("LOCALAPPDATA", "")] + [
     os.path.join(_HOME, d) for d in ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", "Movies",
                                      "OneDrive", "AppData", "Library")] if p]
@@ -158,7 +161,7 @@ def can_delete(path: str, manual: bool = False) -> bool:
     sysd = n.startswith(os.path.normcase(system_drive()))
     if any(n == f or n.startswith(f + os.sep) for f in _NO_DELETE) or n.strip(os.sep).count(os.sep) < (2 if sysd or not manual else 1):
         return False
-    if manual and any(k == n or k.startswith(n + os.sep) for k in _KEEP):
+    if os.path.dirname(n) == _USERS or manual and any(k == n or k.startswith(n + os.sep) for k in _KEEP):
         return False
     if os.path.ismount(path) or os.path.islink(path) or getattr(os.path, "isjunction", lambda _: False)(path):
         return False
@@ -210,8 +213,9 @@ def _rmtree(p: str, stop: Callable[[], bool]):
 
 
 def delete_paths(paths: List[str], progress: Optional[Callable[[int, str], None]] = None,
-                 manual: bool = False, stop: Callable[[], bool] = lambda: False) -> Tuple[List[str], List[str]]:
-    """Xoá vĩnh viễn. Kiểm tra lại can_delete từng mục. Trả (đã xoá, còn sót)."""
+                 manual: bool = False, stop: Callable[[], bool] = lambda: False,
+                 trash: bool = False) -> Tuple[List[str], List[str]]:
+    """Xoá vĩnh viễn hoặc vào Thùng rác. Kiểm tra lại can_delete từng mục. Trả (đã xoá, còn sót)."""
     done, failed = [], []
     for i, p in enumerate(top_level(paths)):
         if stop():
@@ -222,7 +226,10 @@ def delete_paths(paths: List[str], progress: Optional[Callable[[int, str], None]
             failed.append(p)
             continue
         try:
-            if os.path.isdir(p) and not os.path.islink(p):
+            if trash:
+                from send2trash import send2trash
+                send2trash(p)
+            elif os.path.isdir(p) and not os.path.islink(p):
                 _rmtree(p, stop)
             else:
                 os.chmod(p, 0o666)

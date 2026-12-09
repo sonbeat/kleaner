@@ -61,7 +61,8 @@ type Api = {
   disk_sugg(): Promise<Group[]>;
   disk_dir(path: string): Promise<Dir>;
   disk_big(): Promise<Row[]>;
-  disk_delete(paths: string[], manual: boolean): Promise<{ done: string[]; failed: string[]; stopped: boolean }>;
+  disk_risk(sizes: Sel, trash: boolean): Promise<Record<string, string>>;
+  disk_delete(paths: string[], manual: boolean, trash: boolean): Promise<{ done: string[]; failed: string[]; stopped: boolean }>;
   apps_list(): Promise<App[]>;
   app_icons(): Promise<string[]>;
   apps_uninstall(i: number): Promise<{ ok: boolean; msg: string; reload?: boolean }>;

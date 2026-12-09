@@ -1,8 +1,9 @@
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { CaretRight, File, Folder, FolderOpen, Trash } from "@phosphor-icons/react";
+import { CaretRight, File, Folder, FolderOpen, LockSimple, Trash } from "@phosphor-icons/react";
 import { api, fmt, type Dir, type Group, type Row, type Sel } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
+import Tip from "./ui/Tip";
 
 type Put = (rows: Row[], on: boolean) => void;
 type Del = (r: Row) => void;
@@ -16,6 +17,7 @@ function DiskRow({
   depth,
   open,
   onToggle,
+  locks,
 }: {
   r: Row;
   max: number;
@@ -25,6 +27,7 @@ function DiskRow({
   depth?: number;
   open?: boolean;
   onToggle?: () => void;
+  locks?: boolean;
 }) {
   const note = r.note && (r.deletable || !r.path ? r.note : `Chỉ gợi ý: ${r.note}`);
   const tree = depth !== undefined;
@@ -44,6 +47,12 @@ function DiskRow({
       )}
       {r.deletable ? (
         <Checkbox checked={r.path in sel} onChange={(v) => put([r], v)} />
+      ) : locks && r.path ? (
+        <span className="flex w-5 shrink-0 justify-center text-foreground/35">
+          <Tip text="Thư mục quan trọng, Kleaner không cho xoá">
+            <LockSimple size={16} weight="fill" />
+          </Tip>
+        </span>
       ) : (
         <span className="w-5 shrink-0" />
       )}
@@ -196,6 +205,7 @@ export function TreeView({
         sel={sel}
         put={put}
         onDel={onDel}
+        locks
         depth={depth}
         open={r.path in open}
         onToggle={r.kids ? () => toggle(r.path) : undefined}
@@ -205,7 +215,7 @@ export function TreeView({
   const rows =
     view === "dir"
       ? branch(dir?.rows ?? [], dir?.total ?? 0, 0, "")
-      : big.map((r, i) => <DiskRow key={r.path || i} r={r} max={big[0].size} sel={sel} put={put} onDel={onDel} />);
+      : big.map((r, i) => <DiskRow key={r.path || i} r={r} max={big[0].size} sel={sel} put={put} onDel={onDel} locks />);
   const tab = (v: "dir" | "big", text: string) => (
     <button
       type="button"

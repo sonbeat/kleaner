@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { markBusy } from "./busy";
-import { ArrowsClockwise, CircleNotch, MagnifyingGlass, ShieldCheck, Stop, Trash } from "@phosphor-icons/react";
+import { ArrowsClockwise, CircleNotch, MagnifyingGlass, ShieldCheck, Stop, Trash, Warning, WarningCircle } from "@phosphor-icons/react";
 import { api, fmt, listen, topLevel, type Dir, type Drive, type Group, type Row, type ScanDone, type Sel } from "./api";
 import { confirmAction } from "./ui/confirm";
 import BigNum from "./ui/BigNum";
 import Button from "./ui/Button";
 import Checkbox from "./ui/Checkbox";
 import Select from "./ui/Select";
+import Tip from "./ui/Tip";
 import { DeepView, TreeView } from "./DiskRows";
 
 type Mode = "deep" | "tree";
@@ -26,6 +27,7 @@ export default function Disk({ mode }: { mode: Mode }) {
   const [view, setView] = useState<"dir" | "big">("dir");
   const [open, setOpen] = useState<Record<string, Row[]>>({});
   const [sel, setSel] = useState<Record<Mode, Sel>>({ deep: {}, tree: {} });
+  const [perm, setPerm] = useState(false);
 
   useEffect(() => {
     api.drives().then((d) => {
@@ -89,21 +91,38 @@ export default function Disk({ mode }: { mode: Mode }) {
   const del = async (eff: string[], cur: Sel, one = false) => {
     if (busy) return;
     const effSize = eff.reduce((s, p) => s + cur[p], 0);
+    const risks = await api.disk_risk(Object.fromEntries(eff.map((p) => [p, cur[p]])), !perm);
+    const bad = eff.filter((p) => p in risks);
+    const list = [...bad, ...eff.filter((p) => !(p in risks))];
     const ok = await confirmAction({
-      title: `Xoá vĩnh viễn ${fmt(effSize)}?`,
-      danger: true,
-      ok: "Xoá vĩnh viễn",
-      require: one ? undefined : "ok",
+      title: perm ? `Xoá vĩnh viễn ${fmt(effSize)}?` : `Chuyển ${fmt(effSize)} vào Thùng rác?`,
+      danger: perm || bad.length > 0,
+      ok: perm ? "Xoá vĩnh viễn" : "Chuyển vào Thùng rác",
+      require: (perm && !one) || bad.length ? "ok" : undefined,
       body: (
         <div className="flex flex-col gap-2 text-sm">
-          <p className="text-foreground/60">{eff.length} mục, không vào Thùng rác, không khôi phục được.</p>
+          {bad.length > 0 && (
+            <div className="flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 font-medium text-red-500">
+              <Warning size={18} weight="fill" className="shrink-0" />
+              {eff.length === 1 ? "Mục này" : `${bad.length} mục`} quan trọng, đọc kỹ trước khi xoá.
+            </div>
+          )}
+          <p className="text-foreground/60">
+            {eff.length} mục,{" "}
+            {perm
+              ? "không vào Thùng rác, không khôi phục được."
+              : "khôi phục được từ Thùng rác. Ổ chỉ trống ra khi dọn Thùng rác."}
+          </p>
           <ul className="flex flex-col gap-1.5">
-            {eff.slice(0, 8).map((p) => (
-              <li key={p} className="flex gap-3">
-                <span className="flex-1 truncate text-foreground/80" title={p}>
-                  {p}
-                </span>
-                <span className="tabular-nums text-foreground/60">{fmt(cur[p])}</span>
+            {list.slice(0, 8).map((p) => (
+              <li key={p} className="flex flex-col">
+                <div className="flex gap-3">
+                  <span className="flex-1 truncate text-foreground/80" title={p}>
+                    {p}
+                  </span>
+                  <span className="tabular-nums text-foreground/60">{fmt(cur[p])}</span>
+                </div>
+                {risks[p] && <span className="text-[13px] text-red-500">{risks[p]}</span>}
               </li>
             ))}
           </ul>
@@ -115,14 +134,16 @@ export default function Disk({ mode }: { mode: Mode }) {
     setBusy("delete");
     const m = mode;
     markBusy(m, true);
-    const { done, failed, stopped } = await api.disk_delete(eff, mode === "tree");
+    const { done, failed, stopped } = await api.disk_delete(eff, mode === "tree", !perm);
     const freed = done.reduce((s, p) => s + (cur[p] ?? 0), 0);
     const gone = (p: string) => failed.includes(p) || done.some((d) => under(p, d));
     const keep = (m: Sel) => Object.fromEntries(Object.entries(m).filter(([p]) => !gone(p)));
     setSel((s) => ({ deep: keep(s.deep), tree: keep(s.tree) }));
     setStatus(
       (stopped ? "Đã dừng. " : "") +
-        `Đã xoá ${done.length} mục, giải phóng ${fmt(freed)}.` +
+        (perm
+          ? `Đã xoá ${done.length} mục, giải phóng ${fmt(freed)}.`
+          : `Đã chuyển ${done.length} mục (${fmt(freed)}) vào Thùng rác, dọn Thùng rác để trống ổ.`) +
         (failed.length && !stopped ? ` Còn sót ${failed.length} mục đang mở hoặc bị khoá.` : ""),
     );
     await reload(dir?.path ?? info!.root);
@@ -170,12 +191,9 @@ export default function Disk({ mode }: { mode: Mode }) {
     <Checkbox checked={fast} onChange={pickFast} disabled={!!busy}>
       <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-foreground/75">
         Tăng tốc
-        <span className="group relative flex">
+        <Tip text="Yêu cầu quyền Admin">
           <ShieldCheck size={17} weight="fill" className={fast ? "text-accent" : "text-foreground/45"} />
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 rounded-lg border border-ink/10 bg-bar px-2.5 py-1.5 text-xs text-foreground opacity-0 shadow-[var(--shadow-float)] transition-opacity group-hover:opacity-100">
-            Yêu cầu quyền Admin
-          </span>
-        </span>
+        </Tip>
       </span>
     </Checkbox>
   );
@@ -255,6 +273,14 @@ export default function Disk({ mode }: { mode: Mode }) {
             <Button variant="ghost" disabled={!eff.length} onClick={() => setSel((s) => ({ ...s, [mode]: {} }))}>
               Bỏ chọn
             </Button>
+            <Checkbox checked={perm} onChange={setPerm} disabled={!!busy}>
+              <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-foreground/75">
+                Xoá vĩnh viễn
+                <Tip text="Không vào Thùng rác, không thể khôi phục">
+                  <WarningCircle size={17} weight="fill" className={perm ? "text-red-500" : "text-foreground/45"} />
+                </Tip>
+              </span>
+            </Checkbox>
             {busy === "delete" ? (
               <Button variant="secondary" icon={<Stop size={18} weight="fill" />} onClick={() => api.disk_cancel()}>
                 Dừng
