@@ -20,6 +20,7 @@ from .safety import is_safe_target, assert_safe_to_delete, SecurityViolationErro
 from .rules import CleanRule, CleanItem, RULES
 
 IS_WIN = sys.platform == "win32"
+_NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if IS_WIN else {}
 
 if IS_WIN:
     from ctypes import wintypes
@@ -75,7 +76,8 @@ def get_docker_scan_info() -> Tuple[int, int, List[Tuple[str, int]]]:
             ['docker', 'system', 'df', '--format', '{{json .}}'],
             text=True,
             timeout=3,
-            stderr=subprocess.DEVNULL
+            stderr=subprocess.DEVNULL,
+            **_NO_WINDOW
         )
         items = []
         total_size = 0
@@ -382,7 +384,8 @@ class Cleaner:
                     ['docker', 'system', 'prune', '--volumes', '-f'],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    timeout=30
+                    timeout=30,
+                    **_NO_WINDOW
                 )
                 summary["docker_cleaned"] = True
                 for r in results:
