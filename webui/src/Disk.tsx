@@ -86,7 +86,9 @@ export default function Disk({ mode }: { mode: Mode }) {
       return { ...s, [mode]: n };
     });
 
-  const del = async () => {
+  const del = async (eff: string[], cur: Sel) => {
+    if (busy) return;
+    const effSize = eff.reduce((s, p) => s + cur[p], 0);
     const ok = await confirmAction({
       title: `Xoá vĩnh viễn ${fmt(effSize)}?`,
       danger: true,
@@ -128,6 +130,8 @@ export default function Disk({ mode }: { mode: Mode }) {
     setBusy("");
     markBusy(m, false);
   };
+
+  const delOne = (r: Row) => del([r.path], { [r.path]: r.size });
 
   const drive = drives.find((d) => d.root === root);
   const can = groups.reduce((s, g) => s + g.can, 0);
@@ -230,7 +234,7 @@ export default function Disk({ mode }: { mode: Mode }) {
 
       {info &&
         (mode === "deep" ? (
-          <DeepView groups={groups} sel={cur} put={put} />
+          <DeepView groups={groups} sel={cur} put={put} onDel={delOne} />
         ) : (
           <TreeView
             view={view}
@@ -239,6 +243,7 @@ export default function Disk({ mode }: { mode: Mode }) {
             big={big}
             sel={cur}
             put={put}
+            onDel={delOne}
             open={open}
             setOpen={setOpen}
           />
@@ -268,7 +273,7 @@ export default function Disk({ mode }: { mode: Mode }) {
                 variant="danger"
                 disabled={!eff.length || !!busy}
                 icon={<Trash size={18} weight="fill" />}
-                onClick={del}
+                onClick={() => del(eff, cur)}
               >
                 Xoá {eff.length ? fmt(effSize) : ""}
               </Button>

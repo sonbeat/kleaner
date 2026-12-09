@@ -1,16 +1,18 @@
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { CaretRight, File, Folder, FolderOpen } from "@phosphor-icons/react";
+import { CaretRight, File, Folder, FolderOpen, Trash } from "@phosphor-icons/react";
 import { api, fmt, type Dir, type Group, type Row, type Sel } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
 
 type Put = (rows: Row[], on: boolean) => void;
+type Del = (r: Row) => void;
 
 function DiskRow({
   r,
   max,
   sel,
   put,
+  onDel,
   depth,
   open,
   onToggle,
@@ -19,6 +21,7 @@ function DiskRow({
   max: number;
   sel: Sel;
   put: Put;
+  onDel: Del;
   depth?: number;
   open?: boolean;
   onToggle?: () => void;
@@ -82,11 +85,26 @@ function DiskRow({
       ) : (
         <span className="w-8 shrink-0" />
       )}
+      {r.path && r.deletable ? (
+        <button
+          type="button"
+          title="Xoá"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDel(r);
+          }}
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors hover:bg-red-500/10 hover:text-red-500"
+        >
+          <Trash size={18} weight="fill" />
+        </button>
+      ) : (
+        <span className="w-8 shrink-0" />
+      )}
     </div>
   );
 }
 
-export function DeepView({ groups, sel, put }: { groups: Group[]; sel: Sel; put: Put }) {
+export function DeepView({ groups, sel, put, onDel }: { groups: Group[]; sel: Sel; put: Put; onDel: Del }) {
   if (!groups.length) return <div className="card rounded-2xl px-5 py-4 text-foreground/50">Không còn gì để gợi ý.</div>;
   return (
     <div className="flex flex-col gap-3">
@@ -116,7 +134,7 @@ export function DeepView({ groups, sel, put }: { groups: Group[]; sel: Sel; put:
             }
           >
             {g.rows.map((r) => (
-              <DiskRow key={r.path} r={r} max={g.rows[0].size} sel={sel} put={put} />
+              <DiskRow key={r.path} r={r} max={g.rows[0].size} sel={sel} put={put} onDel={onDel} />
             ))}
           </GroupCard>
         );
@@ -132,6 +150,7 @@ export function TreeView({
   big,
   sel,
   put,
+  onDel,
   open,
   setOpen,
 }: {
@@ -141,6 +160,7 @@ export function TreeView({
   big: Row[];
   sel: Sel;
   put: Put;
+  onDel: Del;
   open: Record<string, Row[]>;
   setOpen: Dispatch<SetStateAction<Record<string, Row[]>>>;
 }) {
@@ -175,6 +195,7 @@ export function TreeView({
         max={max}
         sel={sel}
         put={put}
+        onDel={onDel}
         depth={depth}
         open={r.path in open}
         onToggle={r.kids ? () => toggle(r.path) : undefined}
@@ -184,7 +205,7 @@ export function TreeView({
   const rows =
     view === "dir"
       ? branch(dir?.rows ?? [], dir?.total ?? 0, 0, "")
-      : big.map((r, i) => <DiskRow key={r.path || i} r={r} max={big[0].size} sel={sel} put={put} />);
+      : big.map((r, i) => <DiskRow key={r.path || i} r={r} max={big[0].size} sel={sel} put={put} onDel={onDel} />);
   const tab = (v: "dir" | "big", text: string) => (
     <button
       type="button"
@@ -218,7 +239,7 @@ export function TreeView({
             <span className="w-20 shrink-0" />
             <span className="w-20 shrink-0 text-right">Dung lượng</span>
             <span className="w-12 shrink-0 text-right">% cha</span>
-            <span className="w-8 shrink-0" />
+            <span className="w-[76px] shrink-0" />
           </div>
         )}
         {rows}
