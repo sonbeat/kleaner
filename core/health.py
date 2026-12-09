@@ -39,6 +39,11 @@ class Disk:
     write_err: Optional[int] = None
 
     @property
+    def health_pct(self) -> Optional[int]:
+        """Như CrystalDiskInfo: 100 - Percentage Used (SSD/NVMe)."""
+        return None if self.wear is None else max(0, 100 - self.wear)
+
+    @property
     def has_smart(self) -> bool:
         return self.temp is not None or self.wear is not None or self.hours is not None
 
@@ -48,7 +53,7 @@ class Disk:
         if self.health and self.health != "Healthy":
             issues.append(f"Windows báo: {HEALTH_VI.get(self.health, self.health)}")
         if self.wear is not None and self.wear >= 80:
-            issues.append(f"đã mòn {self.wear}%, nên sao lưu và tính thay ổ")
+            issues.append(f"sức khoẻ còn {self.health_pct}%, nên sao lưu và tính thay ổ")
         if self.temp is not None and self.temp >= 70:
             issues.append(f"nóng {self.temp}°C")
         if (self.read_err or 0) + (self.write_err or 0) > 0:
@@ -88,5 +93,6 @@ if __name__ == "__main__":
     print(volumes())
     assert Disk("x", "SSD", "NVMe", 1, "Healthy", wear=95).verdict()[0] == "bad"
     assert Disk("x", "SSD", "NVMe", 1, "Healthy", temp=40, wear=2).verdict() == ("ok", [])
+    assert Disk("x", "SSD", "NVMe", 1, "Healthy", wear=3).health_pct == 97
     assert Disk("x", "HDD", "SATA", 1, "Healthy", read_err=3).verdict()[0] == "warn"
     print("selfcheck tình trạng: ok")

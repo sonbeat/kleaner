@@ -72,8 +72,9 @@ class HealthPanel(ctk.CTkFrame):
         card = self._card(r)
         ctk.CTkLabel(card, text=d.name, font=font(13, True), text_color=COLORS["fg"], anchor="w").grid(
             row=0, column=0, sticky="w", padx=12, pady=(10, 0))
-        ctk.CTkLabel(card, text=text, font=font(11, True), fg_color=color, text_color="#000000", corner_radius=4,
-                     padx=8).grid(row=0, column=1, padx=12, pady=(10, 0))
+        badge = f"{text} {d.health_pct}%" if d.health_pct is not None else text
+        ctk.CTkLabel(card, text=badge, font=font(12, True), fg_color=color, text_color="#000000", corner_radius=4,
+                     padx=10).grid(row=0, column=1, padx=12, pady=(10, 0))
         kind = f"{d.media if d.media not in ('', 'Unspecified') else 'Không rõ loại'} · {d.bus} · {format_size(d.size)}"
         ctk.CTkLabel(card, text=kind, font=font(11), text_color=COLORS["fg_muted"], anchor="w").grid(
             row=1, column=0, sticky="w", padx=12)
@@ -81,18 +82,18 @@ class HealthPanel(ctk.CTkFrame):
             parts = []
             if d.temp is not None:
                 parts.append(f"Nhiệt độ {d.temp}°C" + (f" (cao nhất {d.temp_max}°C)" if d.temp_max else ""))
-            if d.wear is not None:
-                parts.append(f"Độ mòn {d.wear}%")
+            if d.health_pct is not None:
+                parts.append(f"Sức khoẻ {d.health_pct}% (đã dùng {d.wear}% tuổi thọ)")
             if d.hours is not None:
                 parts.append(f"{d.hours:,} giờ chạy".replace(",", "."))
             parts.append(f"{(d.read_err or 0) + (d.write_err or 0)} lỗi đọc/ghi")
             ctk.CTkLabel(card, text="  ·  ".join(parts), font=font(12), text_color=COLORS["fg"], anchor="w").grid(
                 row=2, column=0, columnspan=2, sticky="w", padx=12, pady=(4, 0))
         elif is_admin():
-            ctk.CTkLabel(card, text="Ổ này không cung cấp nhiệt độ, độ mòn.", font=font(11),
+            ctk.CTkLabel(card, text="Ổ này không cung cấp % sức khoẻ, nhiệt độ.", font=font(11),
                          text_color=COLORS["fg_dim"], anchor="w").grid(row=2, column=0, sticky="w", padx=12, pady=(4, 0))
         else:
-            ctk.CTkLabel(card, text="Nhiệt độ, độ mòn, lỗi đọc/ghi cần quyền admin.", font=font(11),
+            ctk.CTkLabel(card, text="% sức khoẻ, nhiệt độ, lỗi đọc/ghi cần quyền admin.", font=font(11),
                          text_color=COLORS["fg_dim"], anchor="w").grid(row=2, column=0, sticky="w", padx=12, pady=(4, 0))
             btn(card, "Cấp quyền admin", self._elevate, width=120).grid(row=2, column=1, padx=12, pady=(4, 0))
         if issues:
