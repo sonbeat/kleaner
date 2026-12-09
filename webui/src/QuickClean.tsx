@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { markBusy } from "./busy";
 import { api, COLORS, fmt, listen, type Cat, type Summary } from "./api";
 import { confirmAction } from "./ui/confirm";
 import Button from "./ui/Button";
@@ -48,6 +49,8 @@ export default function QuickClean() {
     });
     return off;
   }, []);
+
+  useEffect(() => markBusy("quick", mode !== "idle"), [mode]);
 
   const chosen = useMemo(() => cats.filter((c) => sel.has(c.id) && (c.size > 0 || c.count > 0)), [cats, sel]);
   const selSize = chosen.reduce((s, c) => s + c.size, 0);

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Broom,
   ChartPieSlice,
+  CircleNotch,
   HardDrives,
   Moon,
   SquaresFour,
@@ -16,6 +17,7 @@ import Apps from "./Apps";
 import Health from "./Health";
 import Update from "./Update";
 import Donate from "./Donate";
+import { useBusy } from "./busy";
 import { ConfirmHost } from "./ui/confirm";
 
 type Page = "quick" | "deep" | "tree" | "apps" | "health";
@@ -32,6 +34,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("quick");
   const [seen, setSeen] = useState<Set<Page>>(new Set(["quick"]));
   const [theme, setTheme] = useState("");
+  const busy = useBusy().split(",");
   const pick = (t: string) => {
     document.documentElement.dataset.theme = t;
     setTheme(t);
@@ -71,6 +74,9 @@ export default function App() {
           >
             <I size={22} weight="fill" className={page === key ? "text-accent" : ""} />
             <span className="whitespace-nowrap">{name}</span>
+            {busy.includes(key) && page !== key && (
+              <CircleNotch size={14} weight="bold" className="ml-auto animate-spin text-accent" />
+            )}
           </button>
         ))}
         <div className="mt-auto flex flex-col gap-3">

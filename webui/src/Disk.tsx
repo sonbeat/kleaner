@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { markBusy } from "./busy";
 import { ArrowsClockwise, CircleNotch, MagnifyingGlass, Stop, Trash } from "@phosphor-icons/react";
 import { api, fmt, listen, topLevel, type Dir, type Drive, type Group, type Row, type ScanDone, type Sel } from "./api";
 import { confirmAction } from "./ui/confirm";
@@ -48,10 +49,13 @@ export default function Disk({ mode }: { mode: Mode }) {
   const scan = async () => {
     if (busy === "scan") return api.disk_cancel();
     setBusy("scan");
+    const m = mode;
+    markBusy(m, true);
     setInfo(null);
     setStatus("Đang quét...");
     const r = await api.disk_scan(root, fast && os.win);
     setBusy("");
+    markBusy(m, false);
     if (!r) return setStatus("Đã dừng.");
     setSel({ deep: r.sel, tree: {} });
     setStatus(`${r.stopped ? "Đã dừng" : "Xong"} trong ${Math.round(r.secs)}s · đọc được ${fmt(r.scanned)} / đã dùng ${fmt(r.used)}`);
@@ -106,6 +110,8 @@ export default function Disk({ mode }: { mode: Mode }) {
     });
     if (!ok) return;
     setBusy("delete");
+    const m = mode;
+    markBusy(m, true);
     const { done, failed } = await api.disk_delete(eff, mode === "tree");
     const freed = done.reduce((s, p) => s + (cur[p] ?? 0), 0);
     const gone = (p: string) => failed.includes(p) || done.some((d) => under(p, d));
@@ -118,6 +124,7 @@ export default function Disk({ mode }: { mode: Mode }) {
     await reload(dir?.path ?? info!.root);
     api.drives().then(setDrives);
     setBusy("");
+    markBusy(m, false);
   };
 
   const drive = drives.find((d) => d.root === root);
