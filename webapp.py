@@ -74,6 +74,13 @@ class Api(QuickApi, DiskApi, SystemApi):
             dwm = ctypes.WinDLL("dwmapi")
             for attr, v in ((20, int(theme == "dark")), (35, _ref(BG[theme])), (36, _ref(FG[theme]))):
                 dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(ctypes.c_int(v)), 4)
+            opt = (ctypes.c_uint * 2)(3, 3)
+            ctypes.WinDLL("uxtheme").SetWindowThemeAttribute(hwnd, 1, ctypes.byref(opt), 8)
+            u = ctypes.WinDLL("user32")
+            u.CreateIcon.restype = ctypes.c_void_p
+            blank = u.CreateIcon(None, 16, 16, 1, 1, b"\xff" * 32, b"\0" * 32)
+            u.SendMessageW(hwnd, 0x80, 0, ctypes.c_void_p(blank))
+            u.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x27)
         except Exception:
             pass
 
