@@ -42,7 +42,7 @@ component NavItem inherits Rectangle {
     in property <Nav> nav;
     in property <bool> busy;
     property <bool> active: App.page == nav.key;
-    height: 42px;
+    height: 40px;
     border-radius: 12px;
     background: active ? Theme.nav : ta.has-hover ? Theme.ink-a(0.05) : transparent;
     drop-shadow-color: active ? Theme.nav-shadow : transparent;
