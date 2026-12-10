@@ -68,7 +68,7 @@ component NavItem inherits Rectangle {
             text: root.nav.name;
             color: root.active || ta.has-hover ? Theme.fg : Theme.fg-a(0.8);
             font-size: 16px;
-            font-weight: 600;
+            font-weight: 500;
             vertical-alignment: center;
         }
         if root.busy && !root.active: Spinner { y: (parent.height - 14px) / 2; size: 14px; }
