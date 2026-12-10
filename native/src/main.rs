@@ -14,6 +14,7 @@ fn main() -> Result<(), slint::PlatformError> {
     if let Some(code) = disk::helper_mode() {
         std::process::exit(code);
     }
+    slint::BackendSelector::new().backend_name("winit-skia-software".into()).select()?;
     let ui = AppWindow::new()?;
     util::init(&ui);
     system::init(&ui);

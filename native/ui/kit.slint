@@ -339,9 +339,9 @@ export component BigNum inherits VerticalLayout {
     Text { text: root.label; color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; vertical-alignment: center; }
     HorizontalLayout {
         spacing: 8px;
-        alignment: start;
         height: 56px;
         Text {
+            horizontal-stretch: 0;
             text: Util.size-num(root.shown);
             color: Theme.fg;
             font-size: 56px;
@@ -349,11 +349,10 @@ export component BigNum inherits VerticalLayout {
             letter-spacing: -1.4px;
             vertical-alignment: center;
         }
-        Rectangle {
-            width: u.preferred-width;
-            u := Text {
-                y: 11px;
-                height: 56px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding-top: 22px;
+            Text {
                 text: Util.size-unit(root.shown);
                 color: Theme.fg-a(0.45);
                 font-size: 24px;
