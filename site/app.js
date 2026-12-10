@@ -127,7 +127,7 @@ apply(pick());
   if (!btns.length) return;
   fetch("https://api.github.com/repos/sonbeat/kleaner/releases/latest").then(r => r.json()).then(j => {
     btns.forEach(b => {
-      const a = (j.assets || []).find(x => x.name.endsWith(b.dataset.ext));
+      const a = (j.assets || []).find(x => x.name.includes(b.dataset.asset) && x.name.endsWith(b.dataset.ext));
       if (!a) return;
       b.href = a.browser_download_url;
       if (b.classList.contains("cta")) b.parentNode.querySelector("[data-ver]").textContent = j.tag_name + " · " + Math.round(a.size / 1048576) + " MB";

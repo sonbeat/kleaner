@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="native/ui/logo.png" width="112" alt="Kleaner">
+  <img src="rust/ui/logo.png" width="112" alt="Kleaner">
 </p>
 
 <h1 align="center">Kleaner</h1>
@@ -69,7 +69,7 @@ Bản mới nhất: **v3.0.0**
 | Tải về | Hệ điều hành | Dung lượng |
 |---|---|---|
 | [Kleaner-Setup-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
-| [Kleaner-Portable-3.0.0.zip](https://github.com/sonbeat/kleaner/releases/latest) | Windows, giải nén là chạy | 13 MB |
+| [Kleaner-Portable-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, không cài, chạy thẳng | 34 MB |
 | [Kleaner-3.0.0-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel và Apple Silicon | 26 MB |
 
 **Yêu cầu hệ thống**
@@ -112,4 +112,4 @@ Muốn đổi tên, phát triển thêm rồi phát hành hay bán: liên hệ *
 
 ---
 
-<sub>Muốn tự build hoặc góp luật dọn: xem [native/README.md](native/README.md).</sub>
+<sub>Muốn tự build hoặc góp luật dọn: xem [rust/README.md](rust/README.md).</sub>

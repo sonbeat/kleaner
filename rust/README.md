@@ -1,4 +1,4 @@
-# Kleaner native (Rust + Slint)
+# Kleaner (Rust + Slint)
 
 Bản viết lại của Kleaner bằng Rust + [Slint](https://slint.dev). Bản Python/React cũ ở thư mục gốc vẫn giữ nguyên.
 
