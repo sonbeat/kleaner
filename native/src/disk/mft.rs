@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 //! Quét kiểu WizTree: đọc thẳng bảng MFT của ổ NTFS. Cần quyền admin.
-use super::scan::{DiskTree, KEEP_MIN, Progress};
+use super::scan::{DiskTree, Progress};
 use std::io;
 use std::sync::atomic::AtomicBool;
 
@@ -24,7 +24,7 @@ pub fn scan_mft(_: &str, _: Progress, _: &AtomicBool) -> io::Result<DiskTree> {
 
 #[cfg(windows)]
 pub fn scan_mft(root: &str, progress: Progress, stop: &AtomicBool) -> io::Result<DiskTree> {
-    win::scan(&format!("{}\\", &root[..2]), progress, stop, KEEP_MIN, 400)
+    win::scan(&format!("{}\\", &root[..2]), progress, stop, super::scan::KEEP_MIN, 400)
 }
 
 #[cfg(windows)]
