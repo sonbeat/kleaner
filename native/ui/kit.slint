@@ -336,26 +336,29 @@ export component BigNum inherits VerticalLayout {
     property <float> shown: bytes;
     animate shown { duration: 500ms; easing: ease-out; }
     spacing: 4px;
-    Text { text: root.label; color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; }
+    Text { text: root.label; color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; vertical-alignment: center; }
     HorizontalLayout {
         spacing: 8px;
         alignment: start;
+        height: 56px;
         Text {
             text: Util.size-num(root.shown);
             color: Theme.fg;
             font-size: 56px;
             font-weight: 600;
-            letter-spacing: -1px;
-            vertical-alignment: bottom;
+            letter-spacing: -1.4px;
+            vertical-alignment: center;
         }
-        VerticalLayout {
-            padding-bottom: 6px;
-            Text {
+        Rectangle {
+            width: u.preferred-width;
+            u := Text {
+                y: 11px;
+                height: 56px;
                 text: Util.size-unit(root.shown);
                 color: Theme.fg-a(0.45);
                 font-size: 24px;
                 font-weight: 600;
-                vertical-alignment: bottom;
+                vertical-alignment: center;
             }
         }
     }
