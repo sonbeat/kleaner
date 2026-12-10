@@ -62,8 +62,8 @@ Kèm theo: xem thư mục nào đang ngốn ổ nhất, và kiểm tra sức kho
 
 **Yêu cầu hệ thống**
 
-- Windows 10 hoặc 11, bản 64-bit
-- macOS 11 Big Sur trở lên, máy chip Intel lẫn chip Apple (M1, M2, M3, M4)
+- Windows 10, 11
+- macOS 11 trở lên, Intel và Apple Silicon
 
 Windows hiện **"Windows protected your PC"**? Bấm **More info → Run anyway**. Lý do là bộ cài chưa có chữ ký số trả phí, không phải virus.
 
