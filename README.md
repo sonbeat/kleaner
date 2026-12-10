@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" width="112" alt="Kleaner">
+  <img src="native/ui/logo.png" width="112" alt="Kleaner">
 </p>
 
 <h1 align="center">Kleaner</h1>
@@ -26,26 +26,35 @@
   <img src="docs/images/quick.png" width="880" alt="Kleaner">
 </p>
 
-## Ở cứng đỏ lòm không thể build thêm dự án nào.
+## Ổ cứng đầy, không cài thêm được dự án nào?
 
-Mỗi project là một `node_modules` vài trăm MB được cộng vào. Rồi cache npm, pip, model AI tải về, Docker, giả lập điện thoại... cứ âm thầm đầy dần mà chẳng ai nhắc.
+Mỗi dự án thêm một thư mục `node_modules` vài trăm MB. Cộng thêm cache npm, pip, model AI đã tải, Docker, giả lập điện thoại... ổ cứng cứ đầy dần mà chẳng ai nhắc.
 
-Kleaner tìm và liệt kê chúng ra cho bạn, cái nào slop thì dọn đi, sống thì giữ lại.
+Kleaner tìm và liệt kê tất cả. Thứ rác thì dọn đi, thứ còn dùng thì giữ lại.
 
 ## Dọn được gì
 
-- **Project cũ:** `node_modules`, thư mục build của những project bạn không còn đụng tới
-- **Cache lập trình:** npm, pip, uv, Gradle, Cargo... xoá đi, lần sau cần thì tự tải lại
-- **Model AI:** HuggingFace, Ollama, file model nặng hàng chục GB test nhưng không dùng tới.
-- **Docker, Xcode, Simulator
-- **Rác của máy:** file tạm, Thùng rác, bộ cài cập nhật cũ, cache trình duyệt (vẫn giữ lịch sử và mật khẩu)
-- **App lâu không mở** và **file tải trùng** trong Downloads
+- **Dự án cũ:** `node_modules` và thư mục build của những dự án bạn không còn đụng tới
+- **Cache lập trình:** npm, pip, uv, Gradle, Cargo... xoá đi, cần thì tự tải lại
+- **Model AI:** HuggingFace, Ollama, các file model nặng hàng chục GB mà không dùng tới
+- **Docker, Xcode, Simulator**
+- **Rác của máy:** file tạm, Thùng rác, bộ cài cũ, cache trình duyệt (vẫn giữ lịch sử và mật khẩu)
+- **App lâu không mở** và **file trùng** trong Downloads
 
-Kèm theo: xem thư mục nào đang ngốn ổ nhất, và kiểm tra sức khoẻ ổ cứng.
+Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, và kiểm tra sức khoẻ ổ cứng.
 
 | Tìm rác trên cả ổ | Sức khoẻ ổ cứng |
 |---|---|
-| <img src="docs/images/deep.png" alt="Dọn chuyên sâu"> | <img src="docs/images/health.png" alt="Tình trạng ổ cứng"> |
+| <img src="docs/images/deep.png" alt="Dọn sâu"> | <img src="docs/images/health.png" alt="Tình trạng ổ cứng"> |
+
+## Các trang
+
+- **Dọn nhanh:** quét sẵn các nhóm rác phổ biến. Dọn mặc định chuyển vào Thùng rác, có thể bật **Xoá vĩnh viễn**.
+- **Dọn sâu:** phân tích cả ổ, gợi ý những gì xoá được, chia theo nhóm (build, cache, model AI, Docker, video...).
+- **Cây thư mục:** duyệt từ thư mục lớn đến nhỏ, xem file lớn nhất, tự chọn cái muốn xoá.
+- **Ứng dụng:** toàn bộ app, sắp theo dung lượng. App lâu không dùng nằm trên đầu, các app còn lại hiện bên dưới. Không liệt kê app giải nén (Keka, The Unarchiver, WinRAR...).
+- **Tình trạng:** sức khoẻ từng ổ cứng và dung lượng trống.
+- **Cài đặt:** giao diện sáng, tối hoặc tự động theo máy; cỡ giao diện 80–110%; ngôn ngữ Tiếng Việt / English; kiểm tra cập nhật.
 
 ## Xoá có sợ mất gì không?
 
@@ -66,7 +75,7 @@ Kèm theo: xem thư mục nào đang ngốn ổ nhất, và kiểm tra sức kho
 - Windows 10, 11
 - macOS 11 trở lên, Intel và Apple Silicon
 
-Windows hiện **"Windows protected your PC"**? Bấm **More info → Run anyway**. Lý do là bộ cài chưa có chữ ký số trả phí, không phải virus.
+Windows hiện **"Windows protected your PC"**? Bấm **More info → Run anyway**. Bộ cài chưa có chữ ký số trả phí nên Windows cảnh báo, không phải virus.
 
 App tự báo khi có bản mới.
 
@@ -76,6 +85,12 @@ Tặng miễn phí cho mọi người, kể cả công ty. Thấy hữu ích th�
 
 Muốn đổi tên, phát triển thêm rồi phát hành hay bán: liên hệ **sonbeat@kick.vn**. Chi tiết ở [giấy phép](LICENSE).
 
+## Viết bằng gì
+
+Kleaner 3.0.0 viết bằng Rust, giao diện dùng [Slint](https://slint.dev).
+
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)
+
 ---
 
-<sub>Dev muốn góp luật dọn hoặc tự build: xem [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).</sub>
+<sub>Muốn tự build hoặc góp luật dọn: xem [native/README.md](native/README.md).</sub>

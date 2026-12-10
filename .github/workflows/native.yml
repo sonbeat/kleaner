@@ -1,0 +1,75 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+name: Kleaner 3.0.0 (Rust) — Windows & macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v3.*'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build kleaner.exe
+        working-directory: native
+        run: cargo build --release
+      - name: Bộ cài Windows
+        shell: pwsh
+        run: |
+          python -m pip install -q --upgrade pip
+          Copy-Item "native\target\release\kleaner.exe" "Kleaner.exe" -Force
+          python native\packaging\notices.py
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=3.0.0 installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kleaner-Windows-Setup
+          path: Kleaner-Setup.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keychain ký Developer ID
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          [ -n "$CSC_LINK" ] || { echo "::warning::Chưa có secret CSC_LINK, bản Mac không được ký"; exit 0; }
+          KC="$RUNNER_TEMP/sign.keychain-db"
+          KP=$(openssl rand -hex 16)
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          printf '%s' "$CSC_LINK" | base64 --decode > "$RUNNER_TEMP/c.p12"
+          security import "$RUNNER_TEMP/c.p12" -k "$KC" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm "$RUNNER_TEMP/c.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "SIGN_ID=$(security find-identity -v -p codesigning "$KC" | grep -m1 'Developer ID Application' | awk '{print $2}')" >> "$GITHUB_ENV"
+      - name: Build Kleaner-macOS.dmg (Intel + Apple Silicon)
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: bash native/packaging/mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kleaner-macOS-DMG
+          path: Kleaner-macOS.dmg
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v3.')
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Kleaner-Windows-Setup/Kleaner-Setup.exe
+            Kleaner-macOS-DMG/Kleaner-macOS.dmg

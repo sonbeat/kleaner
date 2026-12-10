@@ -1,0 +1,71 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Opt } from "../kit.slint";
+
+// Một dòng: gợi ý (deep), thư mục (tree) hoặc file lớn
+export struct DRow {
+    path: string,
+    compact: bool,
+    name: string,
+    note: string,
+    warn: bool,
+    size: string,
+    pct: float,
+    pct-text: string,
+    deletable: bool,
+    checked: bool,
+    locks: bool,
+    kids: bool,
+    open: bool,
+    depth: int,
+    tree: bool,
+}
+
+export struct DGroup {
+    group: string,
+    title: string,
+    total: string,
+    on-size: string,
+    has-check: bool,
+    checked: bool,
+    mixed: bool,
+    rows: [DRow],
+}
+
+// Rust: src/disk/page.rs
+export global DiskState {
+    in-out property <[Opt]> drives;
+    in-out property <string> root;
+    in-out property <float> used;
+    in-out property <float> free;
+    in-out property <float> total;
+    in-out property <bool> win;
+    in-out property <bool> hdd;
+    in-out property <bool> fast;
+    in-out property <string> busy;
+    in-out property <string> status;
+    in-out property <bool> scanned;
+    in-out property <float> ratio;
+    in-out property <float> can;
+    in-out property <[DGroup]> groups;
+    in-out property <[DRow]> rows;
+    in-out property <length> rows-h;
+    in-out property <string> view: "dir";
+    in-out property <string> dir-name;
+    in-out property <string> dir-total;
+    in-out property <int> deep-n;
+    in-out property <string> deep-size;
+    in-out property <int> tree-n;
+    in-out property <string> tree-size;
+    in-out property <bool> perm;
+    callback pick-drive(string);
+    callback set-fast(bool);
+    callback scan(string);
+    callback cancel();
+    callback toggle(string, string, bool);
+    callback toggle-group(int, bool);
+    callback clear(string);
+    callback del-one(string, string);
+    callback del-sel(string);
+    callback expand(string);
+    callback set-view(string);
+}

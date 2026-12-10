@@ -1,0 +1,308 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Icons, Util, Ico, Spinner, Button, Card, BigNum, Select, Rise } from "../kit.slint";
+import { ScrollView } from "std-widgets.slint";
+import { DiskState, DRow, DGroup } from "disk-state.slint";
+import { DiskRow, DiskGroup, TreeCard, TickLabel } from "disk-rows.slint";
+
+export { DiskState, DRow, DGroup }
+
+component FastBox inherits TickLabel {
+    checked: DiskState.fast;
+    text: @tr("Tăng tốc");
+    tip: @tr("Yêu cầu quyền Admin");
+    icon: Icons.shield-check;
+    tint: DiskState.fast ? Theme.accent : Theme.fg-a(0.45);
+    enabled: DiskState.busy == "";
+    toggled(v) => { DiskState.set-fast(v); }
+}
+
+component Foot inherits HorizontalLayout {
+    spacing: 8px;
+    min-height: 20px;
+    if DiskState.busy != "": Spinner { y: (parent.height - 15px) / 2; size: 15px; }
+    if DiskState.busy == "scan": Text {
+        text: "\{Math.round(DiskState.ratio * 100)}%";
+        color: Theme.fg-a(0.85);
+        font-size: 14px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    Text {
+        text: DiskState.status;
+        color: Theme.fg-a(0.55);
+        font-size: 14px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+component ScanBtn inherits Button {
+    in property <string> mode;
+    property <bool> busy: DiskState.busy != "";
+    variant: busy ? "secondary" : "primary";
+    enabled: DiskState.root != "";
+    icon: busy ? @image-url("../icons/Stop-fill.svg") : DiskState.scanned ? @image-url("../icons/ArrowsClockwise-bold.svg") : Icons.search;
+    text: busy ? @tr("Dừng")
+        : mode == "tree" ? (DiskState.scanned ? @tr("Quét lại") : @tr("Quét thư mục"))
+        : DiskState.scanned ? @tr("Phân tích lại") : @tr("Phân tích ngay");
+    clicked => { DiskState.scan(mode); }
+}
+
+component DriveSelect inherits Select {
+    options: DiskState.drives;
+    value <=> DiskState.root;
+    enabled: DiskState.busy == "";
+    changed(v) => { DiskState.pick-drive(v); }
+}
+
+component DeepHead inherits Card {
+    property <bool> low: DiskState.total > 0 && DiskState.free < DiskState.total * 0.1;
+    border-radius: 24px;
+    VerticalLayout {
+        padding: 32px;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: end;
+                spacing: 8px;
+                BigNum {
+                    label: DiskState.scanned ? @tr("Gợi ý xoá được") : @tr("Ổ {0} đã dùng", DiskState.root);
+                    bytes: DiskState.scanned ? DiskState.can : DiskState.used;
+                }
+                Text {
+                    text: DiskState.total > 0 ? @tr("Trống {0} / {1}", Util.fmt-size(DiskState.free), Util.fmt-size(DiskState.total)) : "";
+                    color: Theme.fg-a(0.55);
+                    font-size: 14px;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: end;
+                spacing: 8px;
+                if DiskState.hdd: HorizontalLayout {
+                    alignment: end;
+                    FastBox { }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    DriveSelect { width: 176px; }
+                    ScanBtn { mode: "deep"; }
+                }
+            }
+        }
+        Rectangle { height: 28px; }
+        Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: Theme.ink-a(0.05);
+            clip: true;
+            if DiskState.busy != "scan": Rectangle {
+                x: 0;
+                height: 100%;
+                width: DiskState.total > 0 ? parent.width * DiskState.used / DiskState.total : 0;
+                border-radius: 5px;
+                background: root.low ? #ef4444 : Theme.accent;
+                animate width { duration: 500ms; easing: ease-out; }
+            }
+            if DiskState.busy == "scan": Rectangle {
+                x: 0;
+                height: 100%;
+                width: max(10px, parent.width * DiskState.ratio);
+                border-radius: 5px;
+                background: Theme.accent;
+                animate width { duration: 300ms; easing: linear; }
+            }
+        }
+        Rectangle {
+            property <bool> shown: DiskState.busy != "" || DiskState.status != "";
+            height: shown ? 32px : 0;
+            opacity: shown ? 1 : 0;
+            clip: true;
+            animate height, opacity { duration: 300ms; easing: ease-out; }
+            VerticalLayout {
+                padding-top: 16px;
+                Foot { }
+            }
+        }
+    }
+}
+
+component TreeHead inherits Card {
+    border-radius: 24px;
+    VerticalLayout {
+        padding-left: 32px;
+        padding-right: 32px;
+        padding-top: 32px;
+        padding-bottom: 32px;
+        spacing: 16px;
+        Text {
+            text: @tr("Chọn ổ để phân tích");
+            color: Theme.fg;
+            font-size: 18px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            DriveSelect { width: 256px; }
+        }
+        if DiskState.hdd: HorizontalLayout {
+            alignment: center;
+            FastBox { }
+        }
+        HorizontalLayout {
+            alignment: center;
+            ScanBtn { mode: "tree"; width: 256px; }
+        }
+        if DiskState.busy != "" || DiskState.status != "": HorizontalLayout {
+            alignment: center;
+            Foot { horizontal-stretch: 0; }
+        }
+    }
+}
+
+component SelBar inherits Rectangle {
+    in property <string> mode;
+    property <int> n: mode == "tree" ? DiskState.tree-n : DiskState.deep-n;
+    property <string> size: mode == "tree" ? DiskState.tree-size : DiskState.deep-size;
+    height: 64px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.ink-a(0.1);
+    background: Theme.bar;
+    drop-shadow-color: Theme.dark ? #000000aa : #0000002a;
+    drop-shadow-blur: 28px;
+    drop-shadow-offset-y: 12px;
+    TouchArea { }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 8px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            if root.n > 0: Text {
+                text: @tr("Đã chọn {0} mục", root.n) + " · ";
+                color: Theme.fg-a(0.7);
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+            if root.n > 0: Text {
+                text: root.size;
+                color: Theme.fg;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            if root.n == 0: Text {
+                text: @tr("Tích vào mục muốn xoá");
+                color: Theme.fg-a(0.7);
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Button {
+            variant: "ghost";
+            horizontal-stretch: 0;
+            text: @tr("Bỏ chọn");
+            enabled: root.n > 0;
+            clicked => { DiskState.clear(root.mode); }
+        }
+        TickLabel {
+            checked: DiskState.perm;
+            text: @tr("Xoá vĩnh viễn");
+            tip: @tr("Xoá thẳng không thể khôi phục");
+            icon: Icons.warning-circle;
+            tint: DiskState.perm ? #ef4444 : Theme.fg-a(0.45);
+            enabled: DiskState.busy == "";
+            toggled(v) => { DiskState.perm = v; }
+        }
+        if DiskState.busy == "delete": Button {
+            variant: "secondary";
+            horizontal-stretch: 0;
+            icon: @image-url("../icons/Stop-fill.svg");
+            text: @tr("Dừng");
+            clicked => { DiskState.cancel(); }
+        }
+        if DiskState.busy != "delete": Button {
+            variant: "danger";
+            horizontal-stretch: 0;
+            enabled: root.n > 0 && DiskState.busy == "";
+            icon: Icons.trash;
+            text: root.n > 0 ? @tr("Xoá {0}", root.size) : @tr("Xoá");
+            clicked => { DiskState.del-sel(root.mode); }
+        }
+    }
+}
+
+// mode: "deep" | "tree"
+export component DiskPage inherits Rectangle {
+    in property <string> mode: "deep";
+    property <length> cw: min(root.width - 64px, 832px);
+    if root.mode == "deep": Rectangle {
+        sv := ScrollView {
+            content-width: self.visible-width;
+            content-height: lay.preferred-height;
+            lay := VerticalLayout {
+                width: sv.visible-width;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                HorizontalLayout {
+                    alignment: center;
+                    DeepHead { width: root.cw; }
+                }
+                if DiskState.scanned && DiskState.groups.length == 0: HorizontalLayout {
+                    alignment: center;
+                    Card {
+                        width: root.cw;
+                        height: 56px;
+                        Text {
+                            x: 20px;
+                            text: @tr("Không còn gì để gợi ý.");
+                            color: Theme.fg-a(0.5);
+                            font-size: 14px;
+                        }
+                    }
+                }
+                if DiskState.scanned: VerticalLayout {
+                    spacing: 8px;
+                    for g[i] in DiskState.groups: HorizontalLayout {
+                        alignment: center;
+                        Rise { show: root.visible; delay: 200ms + i * 90ms; DiskGroup { width: root.cw; g: g; index: i; } }
+                    }
+                }
+                ph := Rectangle { height: DiskState.scanned ? 64px : 0; }
+            }
+        }
+        if DiskState.scanned: SelBar {
+            mode: "deep";
+            x: (root.width - root.cw) / 2;
+            y: min(ph.absolute-position.y - root.absolute-position.y, root.height - 84px);
+            width: root.cw;
+        }
+    }
+    if root.mode == "tree": VerticalLayout {
+        padding-top: 24px;
+        padding-bottom: 24px;
+        spacing: 16px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            TreeHead { width: root.cw; }
+        }
+        if DiskState.scanned: HorizontalLayout {
+            alignment: center;
+            vertical-stretch: 1;
+            TreeCard { width: root.cw; }
+        }
+        if DiskState.scanned: HorizontalLayout {
+            alignment: center;
+            SelBar { width: root.cw; mode: "tree"; }
+        }
+    }
+}

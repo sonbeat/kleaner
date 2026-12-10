@@ -1,0 +1,488 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { ScrollView, ListView } from "std-widgets.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise } from "../kit.slint";
+import { TickLabel } from "disk-rows.slint";
+
+export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool }
+export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
+export struct QSeg { group: string, size: float, on: bool, tip: string }
+export struct QItem { name: string, path: string, size: float, can-open: bool }
+
+// mode: idle | scan | clean
+export global QuickState {
+    in-out property <[QGroup]> groups;
+    in-out property <[QSeg]> segs;
+    in-out property <string> mode: "idle";
+    in-out property <string> status;
+    in-out property <float> ratio;
+    in-out property <float> found;
+    in-out property <float> count;
+    in-out property <float> sel-size;
+    in-out property <bool> all-on;
+    in-out property <bool> has-result;
+    in-out property <bool> perm;
+    in-out property <bool> trashed;
+    in-out property <float> freed;
+    in-out property <float> deleted;
+    in-out property <float> skipped;
+    in-out property <bool> det-open;
+    in-out property <string> det-name;
+    in-out property <float> det-size;
+    in-out property <float> det-count;
+    in-out property <float> det-total;
+    in-out property <[QItem]> det-items;
+    callback scan();
+    callback stop();
+    callback clean();
+    callback toggle(string, bool);
+    callback toggle-group(string, bool);
+    callback select-all(bool);
+    callback defaults();
+    callback details(string);
+}
+
+component Hero inherits Card {
+    property <bool> busy: QuickState.mode != "idle";
+    border-radius: 24px;
+    VerticalLayout {
+        padding: 32px;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                BigNum {
+                    label: QuickState.mode == "scan" ? @tr("Đang quét") : QuickState.mode == "clean" ? @tr("Đang dọn") : @tr("Đã chọn");
+                    bytes: QuickState.mode == "scan" ? QuickState.found : QuickState.sel-size;
+                }
+                Text {
+                    text: @tr("Tìm thấy {0} · {1} mục", Util.fmt-size(QuickState.found), Util.fmt-num(QuickState.count));
+                    color: Theme.fg-a(0.55);
+                    font-size: 14px;
+                }
+            }
+            VerticalLayout {
+                alignment: end;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.busy: Button {
+                        variant: "secondary";
+                        icon: @image-url("../icons/Stop-fill.svg");
+                        text: @tr("Dừng");
+                        clicked => { QuickState.stop(); }
+                    }
+                    if !root.busy: Button {
+                        variant: "secondary";
+                        icon: @image-url("../icons/ArrowsClockwise-bold.svg");
+                        text: @tr("Quét lại");
+                        clicked => { QuickState.scan(); }
+                    }
+                    Button {
+                        icon: Icons.broom;
+                        text: @tr("Dọn dẹp");
+                        enabled: !root.busy && QuickState.sel-size > 0;
+                        clicked => { QuickState.clean(); }
+                    }
+                }
+                HorizontalLayout {
+                    Rectangle { horizontal-stretch: 1; }
+                    TickLabel {
+                        checked: QuickState.perm;
+                        text: @tr("Xoá vĩnh viễn");
+                        tip: @tr("Xoá thẳng không thể khôi phục");
+                        icon: Icons.warning-circle;
+                        tint: QuickState.perm ? #ef4444 : Theme.fg-a(0.45);
+                        enabled: QuickState.mode == "idle";
+                        toggled(v) => { QuickState.perm = v; }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 28px; }
+        bar := Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: Theme.ink-a(0.05);
+            if QuickState.mode != "idle": Rectangle {
+                x: 0;
+                width: max(10px, parent.width * QuickState.ratio);
+                border-radius: 5px;
+                background: Theme.accent;
+                animate width { duration: 300ms; }
+            }
+            if QuickState.mode == "idle" && QuickState.found > 0: HorizontalLayout {
+                spacing: 3px;
+                for s in QuickState.segs: Rectangle {
+                    horizontal-stretch: s.size / QuickState.found;
+                    min-width: 3px;
+                    Rectangle {
+                        border-radius: 5px;
+                        background: Icons.color(s.group);
+                        opacity: s.on ? 1 : 0.22;
+                        animate opacity { duration: 300ms; }
+                    }
+                    ta := TouchArea { }
+                    if ta.has-hover: Bubble {
+                        x: max(-parent.x, min((parent.width - self.width) / 2, bar.width - parent.x - self.width));
+                        y: -self.height - 8px;
+                        text: s.tip;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            property <bool> shown: root.busy || QuickState.has-result || QuickState.status != "";
+            height: shown ? 32px : 0;
+            opacity: shown ? 1 : 0;
+            clip: true;
+            animate height, opacity { duration: 300ms; easing: ease-out; }
+            VerticalLayout {
+            padding-top: 16px;
+            HorizontalLayout {
+                height: 20px;
+                spacing: 8px;
+                if root.busy: Spinner { y: (parent.height - 15px) / 2; size: 15px; }
+                if root.busy: Text {
+                    horizontal-stretch: 1;
+                    text: QuickState.status;
+                    color: Theme.fg-a(0.55);
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if !root.busy && QuickState.has-result: Ico {
+                    y: (parent.height - 17px) / 2;
+                    size: 17px;
+                    source: Icons.check-circle;
+                    colorize: Theme.ok;
+                }
+                if !root.busy && QuickState.has-result: Text {
+                    horizontal-stretch: 1;
+                    text: (QuickState.trashed ? @tr("Đã chuyển {0} vào Thùng rác · {1} mục", Util.fmt-size(QuickState.freed), Util.fmt-num(QuickState.deleted))
+                        : @tr("Đã giải phóng {0} · xoá {1} mục", Util.fmt-size(QuickState.freed), Util.fmt-num(QuickState.deleted)))
+                        + (QuickState.skipped > 0 ? @tr(" · bỏ qua {0} mục đang dùng", Util.fmt-num(QuickState.skipped)) : "");
+                    color: Theme.fg-a(0.8);
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if !root.busy && !QuickState.has-result: Text {
+                    horizontal-stretch: 1;
+                    text: QuickState.status;
+                    color: Theme.fg-a(0.55);
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            }
+        }
+    }
+}
+
+component CatRow inherits Rectangle {
+    in property <QCat> c;
+    in-out property <bool> sel;
+    in property <bool> scanning;
+    property <bool> empty: c.done && c.size == 0 && c.count == 0;
+    property <bool> waiting: !c.done && scanning;
+    height: 48px;
+    border-radius: 12px;
+    background: ta.has-hover ? Theme.ink-a(0.04) : transparent;
+    animate background { duration: 150ms; }
+    ta := TouchArea {
+        HorizontalLayout {
+            padding-left: 52px;
+            padding-right: 8px;
+            spacing: 8px;
+            Checkbox {
+                horizontal-stretch: 0;
+                checked <=> root.sel;
+                toggled(v) => { QuickState.toggle(root.c.id, v); }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.c.name;
+                color: root.empty ? Theme.fg-a(0.4) : Theme.fg-a(0.85);
+                vertical-alignment: center;
+                overflow: elide;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.sel = !root.sel;
+                        QuickState.toggle(root.c.id, root.sel);
+                    }
+                }
+            }
+            if root.c.error != "": Tip {
+                y: (parent.height - 18px) / 2;
+                size: 18px;
+                icon: Icons.warning;
+                tint: Theme.warn;
+                text: root.c.error;
+            }
+            HorizontalLayout {
+                width: 144px;
+                alignment: end;
+                spacing: 8px;
+                if root.waiting: Spinner { y: (parent.height - 16px) / 2; size: 16px; colorize: Theme.fg-a(0.35); }
+                if !root.waiting && root.c.count > 0: Text {
+                    text: Util.fmt-num(root.c.count);
+                    color: Theme.fg-a(0.35);
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+                if !root.waiting: Text {
+                    text: Util.fmt-size(root.c.size);
+                    color: root.c.size > 0 ? Theme.fg-a(0.85) : Theme.fg-a(0.3);
+                    font-weight: root.c.size > 0 ? 500 : 400;
+                    vertical-alignment: center;
+                }
+            }
+            IconButton {
+                y: (parent.height - 32px) / 2;
+                icon: Icons.caret-right;
+                size: 16px;
+                tint: Theme.fg-a(0.5);
+                enabled: root.c.items > 0;
+                clicked => { QuickState.details(root.c.id); }
+            }
+        }
+    }
+}
+
+component Group inherits Card {
+    in property <QGroup> g;
+    in-out property <bool> checked;
+    in property <bool> scanning;
+    property <bool> open;
+    VerticalLayout {
+        Rectangle {
+            height: 56px;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            border-bottom-left-radius: root.open ? 0 : 16px;
+            border-bottom-right-radius: root.open ? 0 : 16px;
+            background: hta.has-hover ? Theme.ink-a(0.03) : transparent;
+            animate background { duration: 150ms; }
+            hta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open = !root.open; }
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                Checkbox {
+                    horizontal-stretch: 0;
+                    checked <=> root.checked;
+                    mixed: root.g.mixed;
+                    toggled(v) => { QuickState.toggle-group(root.g.name, v); }
+                }
+                Ico {
+                    y: (parent.height - 22px) / 2;
+                    size: 22px;
+                    source: Icons.group(root.g.name);
+                    colorize: Icons.color(root.g.name);
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.g.title;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.g.busy: Spinner { y: (parent.height - 16px) / 2; size: 16px; colorize: Theme.fg-a(0.35); }
+                    if !root.g.busy && root.g.on-size > 0 && root.g.on-size < root.g.total: Text {
+                        text: "/ " + Util.fmt-size(root.g.total);
+                        color: Theme.fg-a(0.35);
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    if !root.g.busy && root.g.on-size > 0: Text {
+                        text: Util.fmt-size(root.g.on-size);
+                        color: Theme.fg;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    if !root.g.busy && root.g.on-size <= 0: Text {
+                        text: Util.fmt-size(root.g.total);
+                        color: root.g.total > 0 ? Theme.fg-a(0.6) : Theme.fg-a(0.3);
+                        vertical-alignment: center;
+                    }
+                }
+                Ico {
+                    y: (parent.height - 16px) / 2;
+                    size: 16px;
+                    source: Icons.caret-down;
+                    colorize: Theme.fg-a(0.45);
+                    transform-rotation: root.open ? 180deg : 0deg;
+                    animate transform-rotation { duration: 200ms; }
+                }
+            }
+        }
+        if root.open: Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+        if root.open: VerticalLayout {
+            padding: 6px;
+            for c in root.g.cats: CatRow {
+                c: c;
+                sel <=> c.sel;
+                scanning: root.scanning;
+            }
+        }
+    }
+}
+
+component Details inherits Modal {
+    wide: true;
+    close => { QuickState.det-open = false; }
+    VerticalLayout {
+        HorizontalLayout {
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: QuickState.det-name;
+                    color: Theme.fg;
+                    font-size: 18px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                Text {
+                    text: Util.fmt-size(QuickState.det-size) + " · " + @tr("{0} mục", Util.fmt-num(QuickState.det-count));
+                    color: Theme.fg-a(0.5);
+                    font-size: 14px;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                IconButton {
+                    icon: Icons.x;
+                    tint: Theme.fg-a(0.6);
+                    clicked => { QuickState.det-open = false; }
+                }
+            }
+        }
+        Rectangle { height: 20px; }
+        ListView {
+            vertical-stretch: 1;
+            min-height: 64px;
+            preferred-height: QuickState.det-items.length * 50px;
+            for it in QuickState.det-items: Rectangle {
+                height: 48px;
+                border-radius: 8px;
+                background: rta.has-hover ? Theme.ink-a(0.04) : transparent;
+                rta := TouchArea {
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 16px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text {
+                                text: it.name;
+                                color: Theme.fg;
+                                font-size: 13px;
+                                font-weight: 500;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: it.path;
+                                color: Theme.fg-a(0.4);
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                        }
+                        if it.can-open: IconButton {
+                            y: (parent.height - 32px) / 2;
+                            icon: Icons.folder-open;
+                            size: 16px;
+                            opacity: rta.has-hover ? 1 : 0;
+                            clicked => { Util.open-path(it.path, true); }
+                        }
+                        Text {
+                            text: Util.fmt-size(it.size);
+                            color: Theme.fg-a(0.8);
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        if QuickState.det-total > QuickState.det-items.length: VerticalLayout {
+            padding-top: 16px;
+            padding-left: 8px;
+            Text {
+                text: @tr("{0} mục lớn nhất / {1}", QuickState.det-items.length, Util.fmt-num(QuickState.det-total));
+                color: Theme.fg-a(0.4);
+                font-size: 12px;
+            }
+        }
+    }
+}
+
+export component QuickPage inherits Rectangle {
+    sv := ScrollView {
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(sv.visible-width, 896px);
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                alignment: start;
+                Hero { }
+                Rise {
+                    show: root.visible;
+                    delay: 150ms;
+                    HorizontalLayout {
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        spacing: 8px;
+                        Checkbox {
+                            horizontal-stretch: 0;
+                            checked <=> QuickState.all-on;
+                            toggled(v) => { QuickState.select-all(v); }
+                        }
+                        Text {
+                            horizontal-stretch: 0;
+                            text: @tr("Chọn tất cả");
+                            color: Theme.fg;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    QuickState.all-on = !QuickState.all-on;
+                                    QuickState.select-all(QuickState.all-on);
+                                }
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 8px;
+                    padding-bottom: 24px;
+                    for g[i] in QuickState.groups: Rise {
+                        show: root.visible;
+                        delay: 220ms + i * 90ms;
+                        Group {
+                            g: g;
+                            checked <=> g.checked;
+                            scanning: QuickState.mode == "scan";
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if QuickState.det-open: Details { }
+}
