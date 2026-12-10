@@ -297,7 +297,8 @@ component Tab inherits Rectangle {
 export component TreeCard inherits Card {
     property <bool> dir: DiskState.view == "dir";
     property <bool> has: DiskState.rows.length > 0;
-    max-height: 76px +(dir && has ? 30px : 0) + (has ? DiskState.rows-h : 46px);
+    preferred-height: 76px + (dir && has ? 30px : 0) + (has ? DiskState.rows-h : 46px);
+    max-height: self.preferred-height;
     min-height: 200px;
     clip: true;
     VerticalLayout {
