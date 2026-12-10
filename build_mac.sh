@@ -25,7 +25,10 @@ iconutil -c icns Kleaner.iconset -o icon.icns
 rm -rf Kleaner.iconset
 
 # Build macOS .app bundle
-python3 -m PyInstaller \
+# MAC_ARCH=universal2 (CI): một bản chạy cả Intel lẫn Apple Silicon, cần Python universal2 của python.org
+ARCH_FLAG=()
+[ -n "$MAC_ARCH" ] && ARCH_FLAG=(--target-arch "$MAC_ARCH")
+python3 -m PyInstaller "${ARCH_FLAG[@]}" \
   --windowed \
   --onedir \
   --name "Kleaner" \

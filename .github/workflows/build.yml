@@ -40,9 +40,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Python universal2 (một bản chạy cả Mac Intel lẫn Apple Silicon)
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/py.pkg" https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          sudo installer -pkg "$RUNNER_TEMP/py.pkg" -target /
+          echo "/Library/Frameworks/Python.framework/Versions/3.12/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -68,7 +70,9 @@ jobs:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          MAC_ARCH: universal2
         run: |
+          python3 -c "import platform, sys; print(sys.version, platform.machine())"
           chmod +x build_mac.sh
           ./build_mac.sh
       - uses: actions/upload-artifact@v4
