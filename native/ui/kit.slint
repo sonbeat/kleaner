@@ -112,6 +112,7 @@ export component Checkbox inherits Rectangle {
     in property <length> font-size: 14px;
     callback toggled(bool);
     property <bool> on: checked || mixed;
+    horizontal-stretch: 0;
     min-width: lay.preferred-width;
     min-height: 20px;
     opacity: enabled ? 1 : 0.4;
@@ -168,7 +169,7 @@ export component GroupCard inherits Card {
     in property <string> size-text;
     in property <string> sub-text;
     in property <bool> has-check;
-    in property <bool> checked;
+    in-out property <bool> checked;
     in property <bool> mixed;
     in-out property <bool> open;
     callback toggled(bool);
@@ -186,7 +187,7 @@ export component GroupCard inherits Card {
                 padding-right: 16px;
                 spacing: 12px;
                 if root.has-check: Checkbox {
-                    checked: root.checked;
+                    checked <=> root.checked;
                     mixed: root.mixed;
                     toggled(v) => { root.toggled(v); }
                 }
