@@ -19,6 +19,7 @@
   <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe"><b>⬇ Tải cho Windows</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg"><b>⬇ Tải cho macOS</b></a>
+  <p>Landing Page</p>
   <br><a href="https://sonbeat.github.io/kleaner/">sonbeat.github.io/kleaner</a>
 </p>
 
