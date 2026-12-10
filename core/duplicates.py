@@ -141,14 +141,15 @@ def _selfcheck():
         def w(name, d):
             with open(os.path.join(tmp, "proj", name), "wb") as fh:
                 fh.write(d)
-        mid = data[:200_000] + b"M" + data[200_001:]  # khác ở đoạn mẫu băm không đọc: SHA phải bắt
-        for name, d in [("a.bin", data), ("a (1).bin", data), ("b - Copy.bin", data), ("diff.bin", data[:-1] + b"X"),
+        flip = lambda d, i: d[:i] + bytes([d[i] ^ 0xFF]) + d[i + 1:]  # luôn khác (thay bằng chữ cố định thì 1/256 lần trùng)
+        mid = flip(data, 200_000)  # khác ở đoạn mẫu băm không đọc: SHA phải bắt
+        for name, d in [("a.bin", data), ("a (1).bin", data), ("b - Copy.bin", data), ("diff.bin", flip(data, len(data) - 1)),
                         ("mid (1).bin", mid),
                         ("c.wav", data[::-1]), ("c (2).wav", data[::-1])]:
             w(name, d)
         found = me.find_duplicates()  # me, không phải __main__: cleaner dùng bản trong core
         assert sorted(os.path.basename(i.path) for i in found) == ["a (1).bin", "b - Copy.bin", "c (2).wav"]
-        w("c (2).wav", data[::-1][:-1] + b"Z")  # sửa sau khi quét: phải bỏ qua
+        w("c (2).wav", flip(data[::-1], len(data) - 1))  # sửa sau khi quét: phải bỏ qua
         cat = CategoryScanResult(next(r for r in RULES if r.id == "duplicates"))
         cat.selected, cat.items = True, found
         s = Cleaner().clean([cat])
