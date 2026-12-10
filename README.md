@@ -13,7 +13,6 @@
   <a href="https://github.com/sonbeat/kleaner/releases/latest"><img src="https://img.shields.io/github/v/release/sonbeat/kleaner?label=b%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t&color=7c6dff" alt="Bản mới nhất"></a>
   <a href="https://github.com/sonbeat/kleaner/releases"><img src="https://img.shields.io/github/downloads/sonbeat/kleaner/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&color=34d399" alt="Lượt tải"></a>
   <img src="https://img.shields.io/badge/Windows%20%7C%20macOS-2b2b2b" alt="Windows | macOS">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/t%E1%BA%B7ng%20mi%E1%BB%85n%20ph%C3%AD-ec4899" alt="Tặng miễn phí"></a>
 </p>
 
 <p align="center">
