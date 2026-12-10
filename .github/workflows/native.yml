@@ -23,10 +23,13 @@ jobs:
           python native\packaging\notices.py
           choco install innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=3.0.0 installer.iss
+          Compress-Archive -Path Kleaner.exe, LICENSE, LICENSE.en.txt, notices\*.txt -DestinationPath Kleaner-Portable-3.0.0.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Kleaner-Windows-Setup
-          path: Kleaner-Setup-*.exe
+          path: |
+            Kleaner-Setup-*.exe
+            Kleaner-Portable-*.zip
 
   build-macos:
     runs-on: macos-latest
@@ -71,5 +74,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            Kleaner-Windows-Setup/*.exe
+            Kleaner-Windows-Setup/*
             Kleaner-macOS-DMG/*.dmg
