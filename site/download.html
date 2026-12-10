@@ -84,6 +84,7 @@ footer a:hover { color: var(--fg); }
   border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; }
 .os strong { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .os > span { color: var(--muted); font-size: 15px; }
+.os .ver { color: var(--muted); font-size: 14px; min-height: 20px; }
 .os .cta { margin-top: 24px; height: 48px; font-size: 16px; }
 @media (max-width: 640px) { .dl { grid-template-columns: minmax(0, 1fr); } }
 </style>
@@ -104,8 +105,8 @@ footer a:hover { color: var(--fg); }
   <div class="wrap hero">
     <h1 data-t="download">Download</h1>
     <div class="dl">
-      <div class="os"><strong>Windows</strong><span>Windows 10, 11</span><a class="cta" href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a></div>
-      <div class="os"><strong>macOS</strong><span data-t="mac">macOS 11+</span><a class="cta" href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a></div>
+      <div class="os"><strong>Windows</strong><span>Windows 10, 11</span><span class="ver" data-ver></span><a class="cta" data-ext=".exe" href="https://github.com/sonbeat/kleaner/releases/latest"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a></div>
+      <div class="os"><strong>macOS</strong><span data-t="mac">macOS 11+</span><span class="ver" data-ver></span><a class="cta" data-ext=".dmg" href="https://github.com/sonbeat/kleaner/releases/latest"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a></div>
     </div>
   </div>
 </main>

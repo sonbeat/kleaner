@@ -26,7 +26,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Kleaner-Windows-Setup
-          path: Kleaner-Setup.exe
+          path: Kleaner-Setup-*.exe
 
   build-macos:
     runs-on: macos-latest
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Kleaner-macOS-DMG
-          path: Kleaner-macOS.dmg
+          path: Kleaner-*-macOS.dmg
 
   release:
     if: startsWith(github.ref, 'refs/tags/v3.')
@@ -71,5 +71,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            Kleaner-Windows-Setup/Kleaner-Setup.exe
-            Kleaner-macOS-DMG/Kleaner-macOS.dmg
+            Kleaner-Windows-Setup/*.exe
+            Kleaner-macOS-DMG/*.dmg
