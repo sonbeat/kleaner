@@ -218,7 +218,7 @@ component SelBar inherits Rectangle {
 // mode: "deep" | "tree"
 export component DiskPage inherits Rectangle {
     in property <string> mode: "deep";
-    property <length> cw: min(root.width - 64px, mode == "tree" ? 960px : 832px);
+    property <length> cw: min(root.width - 64px, 832px);
     if root.mode == "deep": Rectangle {
         sv := ScrollView {
             content-width: self.visible-width;
