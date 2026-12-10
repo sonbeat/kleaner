@@ -84,7 +84,21 @@ def _user_assist() -> List[Tuple[str, float]]:
     return out
 
 
+ARCHIVERS = ("keka", "the unarchiver", "unarchiver", "betterzip", "winrar", "7-zip", "7zip", "peazip", "zipeg",
+             "stuffit", "archive utility")
+
+
+def is_archiver(name: str) -> bool:
+    """App giải nén: không đưa vào danh sách Ứng dụng."""
+    n = name.lower()
+    return any(k in n for k in ARCHIVERS)
+
+
 def installed_apps() -> List[InstalledApp]:
+    return [a for a in _all_apps() if not is_archiver(a.name)]
+
+
+def _all_apps() -> List[InstalledApp]:
     if sys.platform == "darwin":
         from .apps_mac import mac_apps
         return mac_apps()

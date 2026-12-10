@@ -26,7 +26,7 @@ def _bundles() -> List[str]:
             p = os.path.join(r, n)
             if n.endswith(".app"):
                 out.append(p)
-            elif os.path.isdir(p) and not n.startswith("."):
+            elif os.path.isdir(p) and not os.path.islink(p) and not n.startswith("."):  # link vòng (/Applications/Applications) làm trùng app
                 try:
                     out += [os.path.join(p, m) for m in sorted(os.listdir(p)) if m.endswith(".app")]
                 except OSError:
