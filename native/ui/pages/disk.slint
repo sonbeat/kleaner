@@ -37,7 +37,7 @@ component ScanBtn inherits Button {
     icon: busy ? @image-url("../icons/Stop-fill.svg") : DiskState.scanned ? @image-url("../icons/ArrowsClockwise-bold.svg") : Icons.search;
     text: busy ? @tr("Dừng")
         : mode == "tree" ? (DiskState.scanned ? @tr("Quét lại") : @tr("Quét thư mục"))
-        : DiskState.scanned ? @tr("Phân tích lại") : @tr("Bắt đầu phân tích");
+        : DiskState.scanned ? @tr("Phân tích lại") : @tr("Phân tích ngay");
     clicked => { DiskState.scan(mode); }
 }
 
@@ -70,6 +70,7 @@ component DeepHead inherits Card {
                 }
             }
             VerticalLayout {
+                horizontal-stretch: 0;
                 alignment: end;
                 spacing: 12px;
                 if DiskState.win: HorizontalLayout {
@@ -78,6 +79,7 @@ component DeepHead inherits Card {
                 }
                 HorizontalLayout {
                     spacing: 8px;
+                    alignment: end;
                     DriveSelect { width: 176px; }
                     ScanBtn { mode: "deep"; }
                 }
