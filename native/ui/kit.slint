@@ -301,6 +301,24 @@ export component GroupCard inherits Card {
     }
 }
 
+export component Bubble inherits Rectangle {
+    in property <string> text;
+    width: tt.preferred-width + 20px;
+    height: tt.preferred-height + 12px;
+    border-radius: 8px;
+    background: Theme.bar;
+    border-width: 1px;
+    border-color: Theme.ink-a(0.1);
+    drop-shadow-color: Theme.card-shadow;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 10px;
+    tt := Text {
+        text: root.text;
+        color: Theme.fg;
+        font-size: 12px;
+    }
+}
+
 export component Tip inherits Rectangle {
     in property <string> text;
     in property <image> icon;
@@ -310,25 +328,13 @@ export component Tip inherits Rectangle {
     height: size;
     Ico { size: root.size; source: root.icon; colorize: root.tint; }
     ta := TouchArea { }
-    if ta.has-hover: Rectangle {
+    if ta.has-hover: Bubble {
         x: (root.width - self.width) / 2;
         y: -self.height - 8px;
-        width: tt.preferred-width + 20px;
-        height: tt.preferred-height + 12px;
-        border-radius: 8px;
-        background: Theme.bar;
-        border-width: 1px;
-        border-color: Theme.ink-a(0.1);
-        drop-shadow-color: Theme.card-shadow;
-        drop-shadow-blur: 24px;
-        drop-shadow-offset-y: 10px;
-        tt := Text {
-            text: root.text;
-            color: Theme.fg;
-            font-size: 12px;
-        }
+        text: root.text;
     }
 }
+
 
 export component BigNum inherits VerticalLayout {
     in property <string> label;

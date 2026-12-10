@@ -96,7 +96,7 @@ fn refresh(ui: &AppWindow) {
                     }
                 }
                 if c.size > 0 {
-                    segs.push(QSeg { group: g.name.into(), size: c.size as f32, on: sel });
+                    segs.push(QSeg { group: g.name.into(), size: c.size as f32, on: sel, tip: format!("{}: {}", tr(RULES[i].name), fmt_size(c.size)).into() });
                 }
             }
             let row = QGroup {

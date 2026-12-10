@@ -1,10 +1,10 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { ScrollView, ListView } from "std-widgets.slint";
-import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, BigNum, Modal, Rise } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise } from "../kit.slint";
 
 export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
-export struct QSeg { group: string, size: float, on: bool }
+export struct QSeg { group: string, size: float, on: bool, tip: string }
 export struct QItem { name: string, path: string, size: float, can-open: bool }
 
 // mode: idle | scan | clean
@@ -86,11 +86,10 @@ component Hero inherits Card {
             }
         }
         Rectangle { height: 28px; }
-        Rectangle {
+        bar := Rectangle {
             height: 10px;
             border-radius: 5px;
             background: Theme.ink-a(0.05);
-            clip: true;
             if QuickState.mode == "clean": Rectangle {
                 x: 0;
                 width: parent.width * QuickState.ratio;
@@ -103,10 +102,18 @@ component Hero inherits Card {
                 for s in QuickState.segs: Rectangle {
                     horizontal-stretch: s.size / QuickState.found;
                     min-width: 3px;
-                    border-radius: 5px;
-                    background: Icons.color(s.group);
-                    opacity: s.on ? 1 : 0.22;
-                    animate opacity { duration: 300ms; }
+                    Rectangle {
+                        border-radius: 5px;
+                        background: Icons.color(s.group);
+                        opacity: s.on ? 1 : 0.22;
+                        animate opacity { duration: 300ms; }
+                    }
+                    ta := TouchArea { }
+                    if ta.has-hover: Bubble {
+                        x: max(-parent.x, min((parent.width - self.width) / 2, bar.width - parent.x - self.width));
+                        y: -self.height - 8px;
+                        text: s.tip;
+                    }
                 }
             }
         }
