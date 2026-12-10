@@ -66,9 +66,13 @@ fn rmtree(p: &Path) {
     retry(p, |x| fs::remove_dir(x));
 }
 
+fn allowed(it: &Item, bases: &[String], opened: &HashSet<String>) -> bool {
+    assert_safe_to_delete(&it.path, bases).is_ok() && (it.is_dir || !is_open(&it.path, opened))
+}
+
 /// true: đã xoá (hoặc không còn); false: bỏ qua (bảo mật chặn, đang mở, đang dùng)
 fn remove(it: &Item, bases: &[String], opened: &HashSet<String>) -> bool {
-    if assert_safe_to_delete(&it.path, bases).is_err() || (!it.is_dir && is_open(&it.path, opened)) {
+    if !allowed(it, bases, opened) {
         return false;
     }
     let p = Path::new(&it.path);
@@ -99,6 +103,24 @@ fn remove_empty(dir: &Path, bases: &[String]) {
     }
 }
 
+/// Chuyển cả lô vào Thùng rác; lô lỗi thì thử từng mục
+fn flush(pend: &mut Vec<&Item>, s: &mut Summary) {
+    let ps: Vec<&str> = pend.iter().map(|it| it.path.as_str()).filter(|p| Path::new(p).exists()).collect();
+    if !ps.is_empty() && trash::delete_all(&ps).is_err() {
+        ps.iter().filter(|p| Path::new(p).exists()).for_each(|p| {
+            let _ = trash::delete(p);
+        });
+    }
+    for it in pend.drain(..) {
+        if Path::new(&it.path).exists() {
+            s.skipped += 1;
+        } else {
+            s.freed += it.size;
+            s.deleted += 1;
+        }
+    }
+}
+
 #[cfg(windows)]
 fn empty_recycle() -> bool {
     use windows_sys::Win32::UI::Shell::*;
@@ -112,7 +134,7 @@ fn empty_recycle() -> bool {
 }
 
 /// Xoá các mục đã chọn; prog(bước, tổng, đường dẫn hoặc chữ trạng thái)
-pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, prog: &mut dyn FnMut(usize, usize, &str)) -> Summary {
+pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, to_trash: bool, prog: &mut dyn FnMut(usize, usize, &str)) -> Summary {
     let mut s = Summary::default();
     let (mut normal, mut dup, mut recycle, mut docker) = (Vec::new(), Vec::new(), None, false);
     let mut total = 0;
@@ -131,7 +153,18 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, prog: &mu
         }
     }
     let mut step = 0;
+    // ponytail: dọn Thùng rác trước, kẻo xoá luôn mục vừa chuyển vào
+    if let Some(c) = recycle
+        && !stop.load(Relaxed)
+    {
+        prog(step, total, &tr("Đang dọn dẹp Thùng rác (Recycle Bin)..."));
+        if empty_recycle() {
+            s.freed += c.size;
+            s.deleted += c.count;
+        }
+    }
     let opened = open_files();
+    let mut pend: Vec<&Item> = Vec::new();
     for (rule, c) in normal {
         if stop.load(Relaxed) {
             break;
@@ -144,13 +177,19 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, prog: &mu
             }
             step += 1;
             prog(step, total, &it.path);
-            if remove(it, &bases, &opened) {
+            if to_trash && allowed(it, &bases, &opened) {
+                pend.push(it);
+                if pend.len() >= 200 {
+                    flush(&mut pend, &mut s);
+                }
+            } else if !to_trash && remove(it, &bases, &opened) {
                 s.freed += it.size;
                 s.deleted += 1;
             } else {
                 s.skipped += 1;
             }
         }
+        flush(&mut pend, &mut s);
         if !custom {
             bases.iter().for_each(|b| remove_empty(Path::new(b), &bases));
         }
@@ -162,22 +201,18 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, prog: &mu
         }
         step += 1;
         prog(step, total, &it.path);
-        if dups::same(it, &dup_bases) && fs::remove_file(&it.path).is_ok() {
+        if !dups::same(it, &dup_bases) {
+            s.skipped += 1;
+        } else if to_trash {
+            pend.push(it);
+        } else if fs::remove_file(&it.path).is_ok() {
             s.freed += it.size;
             s.deleted += 1;
         } else {
             s.skipped += 1;
         }
     }
-    if let Some(c) = recycle
-        && !stop.load(Relaxed)
-    {
-        prog(step, total, &tr("Đang dọn dẹp Thùng rác (Recycle Bin)..."));
-        if empty_recycle() {
-            s.freed += c.size;
-            s.deleted += c.count;
-        }
-    }
+    flush(&mut pend, &mut s);
     if docker && !stop.load(Relaxed) {
         prog(step, total, &tr("Đang dọn dẹp Docker (Containers tắt & Volume mồ côi)..."));
         if let Some(freed) = docker::prune() {
@@ -211,7 +246,7 @@ mod tests {
         let mk = |p: &Path, d| Item::new(p.to_string_lossy().into_owned(), 2, d, String::new());
         let outside = Item::new(std::env::temp_dir().join("nope.txt").to_string_lossy().into_owned(), 9, false, String::new());
         let cat = Cat { items: vec![mk(&tmp.join("old"), true), mk(&ro, false), outside], bases: vec![base], ..Default::default() };
-        let s = clean(&rs, &[(i, cat)], &AtomicBool::new(false), &mut |_, _, _| {});
+        let s = clean(&rs, &[(i, cat)], &AtomicBool::new(false), false, &mut |_, _, _| {});
         assert_eq!((s.deleted, s.skipped, s.freed), (2, 1, 4));
         assert!(!tmp.join("old").exists() && !ro.exists() && tmp.join("empty").join("e2").exists());
         fs::remove_dir_all(&tmp).unwrap();

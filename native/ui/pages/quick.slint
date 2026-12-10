@@ -1,6 +1,7 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { ScrollView, ListView } from "std-widgets.slint";
 import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise } from "../kit.slint";
+import { TickLabel } from "disk-rows.slint";
 
 export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
@@ -19,6 +20,8 @@ export global QuickState {
     in-out property <float> sel-size;
     in-out property <bool> all-on;
     in-out property <bool> has-result;
+    in-out property <bool> perm;
+    in-out property <bool> trashed;
     in-out property <float> freed;
     in-out property <float> deleted;
     in-out property <float> skipped;
@@ -138,7 +141,8 @@ component Hero inherits Card {
                 }
                 if !root.busy && QuickState.has-result: Text {
                     horizontal-stretch: 1;
-                    text: @tr("Đã giải phóng {0} · xoá {1} mục", Util.fmt-size(QuickState.freed), Util.fmt-num(QuickState.deleted))
+                    text: (QuickState.trashed ? @tr("Đã chuyển {0} vào Thùng rác · {1} mục", Util.fmt-size(QuickState.freed), Util.fmt-num(QuickState.deleted))
+                        : @tr("Đã giải phóng {0} · xoá {1} mục", Util.fmt-size(QuickState.freed), Util.fmt-num(QuickState.deleted)))
                         + (QuickState.skipped > 0 ? @tr(" · bỏ qua {0} mục đang dùng", Util.fmt-num(QuickState.skipped)) : "");
                     color: Theme.fg-a(0.8);
                     vertical-alignment: center;
@@ -441,6 +445,15 @@ export component QuickPage inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
+                    TickLabel {
+                        checked: QuickState.perm;
+                        text: @tr("Xoá vĩnh viễn");
+                        tip: @tr("Không vào Thùng rác, không thể khôi phục");
+                        icon: Icons.warning-circle;
+                        tint: QuickState.perm ? #ef4444 : Theme.fg-a(0.45);
+                        enabled: QuickState.mode == "idle";
+                        toggled(v) => { QuickState.perm = v; }
+                    }
                     HorizontalLayout {
                         spacing: 4px;
                         if QuickState.docker: Button {

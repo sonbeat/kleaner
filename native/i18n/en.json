@@ -268,5 +268,6 @@
  "Đã chuyển vào Thùng rác": "Moved to the Trash",
  "Dọn Thùng rác để trống ổ.": "Empty the Trash to free up space.",
  "trên {size}": "of {size}",
- "Xong": "Done"
+ "Xong": "Done",
+ "Đã chuyển {size} vào Thùng rác · {n} mục": "Moved {size} to the Trash · {n} items"
 }

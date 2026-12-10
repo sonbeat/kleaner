@@ -177,7 +177,8 @@ fn start_scan(ui: &AppWindow, keep_result: bool) {
 fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
     let q = ui.global::<QuickState>();
     set_mode(ui, "clean");
-    util::work_start(ui, size, false, || STOP.store(true, Relaxed));
+    let perm = q.get_perm();
+    util::work_start(ui, size, !perm, || STOP.store(true, Relaxed));
     q.set_ratio(0.0);
     q.set_status(tr("Đang dọn...").into());
     STOP.store(false, Relaxed);
@@ -188,7 +189,7 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
     let w = ui.as_weak();
     spawn(move || {
         let mut last = Instant::now() - Duration::from_secs(1);
-        let s = clean::clean(&RULES, &cats, &STOP, &mut |i, n, path| {
+        let s = clean::clean(&RULES, &cats, &STOP, !perm, &mut |i, n, path| {
             if last.elapsed() < Duration::from_millis(80) {
                 return;
             }
@@ -211,7 +212,8 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
             q.set_freed(s.freed as f32);
             q.set_deleted(s.deleted as f32);
             q.set_skipped(s.skipped as f32);
-            let mut note = trf("Đã xoá {n} mục", &[("n", &fmt_num(s.deleted))]);
+            q.set_trashed(!perm);
+            let mut note = trf(if perm { "Đã xoá {n} mục" } else { "{n} mục" }, &[("n", &fmt_num(s.deleted))]);
             if s.skipped > 0 {
                 note += &trf(" · bỏ qua {n} mục đang dùng", &[("n", &fmt_num(s.skipped))]);
             }
@@ -237,11 +239,12 @@ fn ask_clean(ui: &AppWindow) {
         return;
     }
     let w = ui.as_weak();
+    let (perm, size_s) = (ui.global::<QuickState>().get_perm(), fmt_size(size));
     let ask = Ask {
-        title: trf("Xoá vĩnh viễn {size}?", &[("size", &fmt_size(size))]),
+        title: if perm { trf("Xoá vĩnh viễn {size}?", &[("size", &size_s)]) } else { trf("Chuyển {size} vào Thùng rác?", &[("size", &size_s)]) },
         lines,
-        ok: tr("Xoá"),
-        danger: true,
+        ok: tr(if perm { "Xoá vĩnh viễn" } else { "Chuyển vào Thùng rác" }),
+        danger: perm,
         ..Default::default()
     };
     util::confirm(ui, ask, move |ok| {
