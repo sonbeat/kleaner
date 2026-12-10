@@ -219,14 +219,14 @@ pub struct Deleted {
     pub stopped: bool,
 }
 
-pub fn disk_delete(paths: &[String], manual: bool, trash: bool, status: Status) -> Deleted {
+pub fn disk_delete(paths: &[String], manual: bool, trash: bool, prog: &(dyn Fn(f32, String) + Sync)) -> Deleted {
     STOP.store(false, Relaxed);
     let th = Throttle::new(100);
     let (done, failed) = delete::delete_paths(
         paths,
         |i, n, p| {
             if th.ok() {
-                status(trf("Đang xoá {i}/{n}: {path}", &[("i", &(i + 1)), ("n", &n), ("path", &short(p))]));
+                prog(i as f32 / n.max(1) as f32, trf("Đang xoá {i}/{n}: {path}", &[("i", &(i + 1)), ("n", &n), ("path", &short(p))]));
             }
         },
         manual,

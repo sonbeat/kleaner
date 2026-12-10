@@ -174,9 +174,10 @@ fn start_scan(ui: &AppWindow, keep_result: bool) {
     });
 }
 
-fn start_clean(ui: &AppWindow, ids: Vec<usize>) {
+fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
     let q = ui.global::<QuickState>();
     set_mode(ui, "clean");
+    util::work_start(ui, size, false, || STOP.store(true, Relaxed));
     q.set_ratio(0.0);
     q.set_status(tr("Đang dọn...").into());
     STOP.store(false, Relaxed);
@@ -200,7 +201,8 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>) {
             let _ = w.upgrade_in_event_loop(move |ui| {
                 let q = ui.global::<QuickState>();
                 q.set_ratio(ratio);
-                q.set_status(text.into());
+                q.set_status(text.clone().into());
+                util::work_step(&ui, ratio, text);
             });
         });
         let _ = w.upgrade_in_event_loop(move |ui| {
@@ -209,6 +211,14 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>) {
             q.set_freed(s.freed as f32);
             q.set_deleted(s.deleted as f32);
             q.set_skipped(s.skipped as f32);
+            let mut note = trf("Đã xoá {n} mục", &[("n", &fmt_num(s.deleted))]);
+            if s.skipped > 0 {
+                note += &trf(" · bỏ qua {n} mục đang dùng", &[("n", &fmt_num(s.skipped))]);
+            }
+            if STOP.load(Relaxed) {
+                note = format!("{} · {note}", tr("Đã dừng"));
+            }
+            util::work_done(&ui, s.freed, note);
             start_scan(&ui, true);
         });
     });
@@ -236,7 +246,7 @@ fn ask_clean(ui: &AppWindow) {
     };
     util::confirm(ui, ask, move |ok| {
         if let (true, Some(ui)) = (ok, w.upgrade()) {
-            start_clean(&ui, ids);
+            start_clean(&ui, ids, size);
         }
     });
 }

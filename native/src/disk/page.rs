@@ -3,7 +3,7 @@
 use super::api::{self, Deleted, Dir, ScanDone};
 use super::elevated;
 use super::view::{St, eff, mi};
-use crate::util::{self, Ask, IS_WIN, fmt_size, tr, trf};
+use crate::util::{self, Ask, IS_WIN, fmt_num, fmt_size, tr, trf};
 use crate::{App, AppWindow, DiskState};
 use slint::{ComponentHandle, Weak};
 use std::cell::RefCell;
@@ -228,11 +228,18 @@ fn run_delete(ui: &AppWindow, mode: String, paths: Vec<String>, cur: HashMap<Str
     with(|st| st.busy = "delete");
     mark(ui, &mode, true);
     render(ui);
+    let total = paths.iter().map(|p| cur.get(p).copied().unwrap_or(0)).sum();
+    util::work_start(ui, total, !perm, api::cancel);
     let w = ui.as_weak();
     let st_fn = status(&w);
+    let wp = w.clone();
+    let prog = move |r: f32, t: String| {
+        st_fn(t.clone());
+        let _ = wp.upgrade_in_event_loop(move |ui| util::work_step(&ui, r, t));
+    };
     let manual = mode == "tree";
     std::thread::spawn(move || {
-        let r = api::disk_delete(&paths, manual, !perm, &st_fn);
+        let r = api::disk_delete(&paths, manual, !perm, &prog);
         let _ = w.upgrade_in_event_loop(move |ui| deleted(&ui, mode, r, cur, perm));
     });
 }
@@ -248,6 +255,14 @@ fn deleted(ui: &AppWindow, mode: String, r: Deleted, cur: HashMap<String, u64>, 
         t += &trf(" Còn sót {n} mục đang mở hoặc bị khoá.", &[("n", &r.failed.len())]);
     }
     set_status(ui, t);
+    let mut note = trf(if perm { "Đã xoá {n} mục" } else { "{n} mục" }, &[("n", &fmt_num(n as u64))]);
+    if !r.failed.is_empty() && !r.stopped {
+        note += &trf(" · còn sót {n} mục đang mở hoặc bị khoá", &[("n", &fmt_num(r.failed.len() as u64))]);
+    }
+    if r.stopped {
+        note = format!("{} · {note}", tr("Đã dừng"));
+    }
+    util::work_done(ui, freed, note);
     let path = cur_path(ui);
     reload(ui, path, move |ui| {
         with(|st| st.busy = "");

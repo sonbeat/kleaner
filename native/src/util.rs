@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 #![allow(dead_code)]
-use crate::{AppWindow, Confirm, Util};
+use crate::{AppWindow, Confirm, Util, Work};
 use serde_json::{Map, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -18,6 +18,7 @@ static ENGLISH: AtomicBool = AtomicBool::new(false);
 thread_local! {
     static LANG_HOOKS: RefCell<Vec<Box<dyn Fn()>>> = RefCell::new(Vec::new());
     static PENDING: RefCell<Option<Box<dyn FnOnce(bool)>>> = RefCell::new(None);
+    static STOPPER: RefCell<Option<Box<dyn Fn()>>> = RefCell::new(None);
 }
 
 pub fn is_en() -> bool {
@@ -65,6 +66,40 @@ pub fn fmt_size(b: u64) -> String {
     } else {
         format!("{:.2} GB", f / K / K / K)
     }
+}
+
+/// Số của v theo đơn vị của r (thanh tiến trình giữ nguyên đơn vị)
+pub fn num_as(v: f64, r: f64) -> String {
+    const K: f64 = 1024.0;
+    let (d, p) = if r < K { (1.0, 0) } else if r < K * K { (K, 1) } else if r < K * K * K { (K * K, 1) } else { (K * K * K, 2) };
+    format!("{:.*}", p, v.max(0.0) / d)
+}
+
+/// Màn tiến trình xoá phủ cửa sổ
+pub fn work_start(ui: &AppWindow, total: u64, trash: bool, stop: impl Fn() + 'static) {
+    STOPPER.with(|s| *s.borrow_mut() = Some(Box::new(stop)));
+    let w = ui.global::<Work>();
+    w.set_total(total as f32);
+    w.set_trash(trash);
+    w.set_ratio(0.0);
+    w.set_status(SharedString::new());
+    w.set_done(false);
+    w.set_open(true);
+}
+
+pub fn work_step(ui: &AppWindow, ratio: f32, status: String) {
+    let w = ui.global::<Work>();
+    w.set_ratio(ratio);
+    w.set_status(status.into());
+}
+
+pub fn work_done(ui: &AppWindow, freed: u64, note: String) {
+    STOPPER.with(|s| s.borrow_mut().take());
+    let w = ui.global::<Work>();
+    w.set_ratio(1.0);
+    w.set_freed(freed as f32);
+    w.set_note(note.into());
+    w.set_done(true);
 }
 
 pub fn fmt_num(n: u64) -> String {
@@ -279,6 +314,8 @@ pub fn init(ui: &AppWindow) {
     u.on_size_num(|b| fmt_size(b.max(0.0) as u64).split(' ').next().unwrap_or("").into());
     u.on_size_unit(|b| fmt_size(b.max(0.0) as u64).split(' ').nth(1).unwrap_or("").into());
     u.on_fmt_num(|n| fmt_num(n.max(0.0) as u64).into());
+    u.on_size_num_as(|v, r| num_as(v as f64, r as f64).into());
+    ui.global::<Work>().on_stop(|| STOPPER.with(|s| s.borrow().as_ref().map(|f| f())).unwrap_or_default());
     u.on_matches(|q, l| matches(&q, &l));
     u.on_label_of(|opts, v| opts.iter().find(|o| o.value == v).map(|o| o.label).unwrap_or_default());
     u.on_first_match(|opts, q| opts.iter().find(|o| matches(&q, &o.label)).map(|o| o.value).unwrap_or_default());
@@ -302,6 +339,8 @@ mod tests {
         assert_eq!(fmt_size(1536), "1.5 KB");
         assert_eq!(fmt_size(3 * 1024 * 1024 * 1024), "3.00 GB");
         assert_eq!(fmt_num(1234567), "1,234,567");
+        assert_eq!(num_as(2.5 * 1073741824.0, 4.0 * 1073741824.0), "2.50");
+        assert_eq!(num_as(512.0 * 1024.0, 3.0 * 1048576.0), "0.5");
         assert!(matches("dọn nh", "Dọn nhanh"));
         assert!(matches("donnhanh", "Dọn nhanh"));
         assert!(!matches("xyz", "Dọn nhanh"));

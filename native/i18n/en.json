@@ -260,5 +260,13 @@
  "Ổ {root} đã dùng": "Used on {root}",
  "Ổ đĩa ảo, chỉ bỏ cùng máy ảo đó": "Virtual disk, remove only together with its VM",
  "Ổ ảo Docker Desktop: dọn ở Dọn nhanh, mục Docker, ổ tự co lại": "Docker Desktop virtual disk: clean it in Quick clean → Docker, it shrinks by itself",
- "Ứng dụng": "Apps"
+ "Ứng dụng": "Apps",
+ "Đã xoá {n} mục": "Deleted {n} items",
+ " · còn sót {n} mục đang mở hoặc bị khoá": " · {n} items left (open or locked)",
+ "Đã dừng": "Stopped",
+ "Đã giải phóng": "Freed",
+ "Đã chuyển vào Thùng rác": "Moved to the Trash",
+ "Dọn Thùng rác để trống ổ.": "Empty the Trash to free up space.",
+ "trên {size}": "of {size}",
+ "Xong": "Done"
 }

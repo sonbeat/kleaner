@@ -22,6 +22,115 @@ export global App {
     }
 }
 
+// Màn tiến trình xoá: Rust gọi util::work_start/step/done
+export global Work {
+    in-out property <bool> open;
+    in-out property <bool> done;
+    in-out property <bool> trash;
+    in-out property <float> total;
+    in-out property <float> ratio;
+    in-out property <float> freed;
+    in-out property <string> status;
+    in-out property <string> note;
+    callback stop();
+}
+
+component SizeRow inherits HorizontalLayout {
+    in property <string> num;
+    in property <string> unit;
+    alignment: center;
+    spacing: 8px;
+    height: 56px;
+    Text { text: root.num; color: Theme.fg; font-size: 56px; font-weight: 600; letter-spacing: -1.4px; vertical-alignment: center; }
+    VerticalLayout {
+        padding-top: 22px;
+        Text { text: root.unit; color: Theme.fg-a(0.45); font-size: 24px; font-weight: 600; vertical-alignment: center; }
+    }
+}
+
+component WorkHost inherits Rectangle {
+    property <bool> ready;
+    property <float> shown: Work.ratio;
+    animate shown { duration: 300ms; easing: ease-out; }
+    init => {
+        ready = true;
+        fs.focus();
+    }
+    background: Theme.bg;
+    opacity: ready ? 1 : 0;
+    animate opacity { duration: 200ms; easing: ease-out; }
+    TouchArea { }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if Work.done && (e.text == Key.Return || e.text == Key.Escape) {
+                Work.open = false;
+                return accept;
+            }
+            reject
+        }
+    }
+    HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            width: min(root.width - 64px, 420px);
+            alignment: center;
+            if !Work.done: VerticalLayout {
+                Text { text: @tr("Đang dọn"); color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; horizontal-alignment: center; vertical-alignment: center; }
+                Rectangle { height: 4px; }
+                SizeRow { num: Util.size-num-as(Work.total * root.shown, Work.total); unit: Util.size-unit(Work.total); }
+                Rectangle { height: 8px; }
+                Text { text: @tr("trên {0}", Util.fmt-size(Work.total)); color: Theme.fg-a(0.45); font-size: 14px; horizontal-alignment: center; }
+                Rectangle { height: 28px; }
+                Rectangle {
+                    height: 10px;
+                    border-radius: 5px;
+                    background: Theme.ink-a(0.06);
+                    Rectangle {
+                        x: 0;
+                        width: max(10px, parent.width * root.shown);
+                        border-radius: 5px;
+                        background: Theme.accent;
+                    }
+                }
+                Rectangle { height: 12px; }
+                Text { text: Work.status; color: Theme.fg-a(0.45); font-size: 13px; height: 20px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                Rectangle { height: 28px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Button {
+                        variant: "secondary";
+                        icon: @image-url("icons/Stop-fill.svg");
+                        text: @tr("Dừng");
+                        clicked => { Work.stop(); }
+                    }
+                }
+            }
+            if Work.done: VerticalLayout {
+                HorizontalLayout {
+                    alignment: center;
+                    Pop { Ico { size: 64px; source: Icons.check-circle; colorize: Theme.ok; } }
+                }
+                Rectangle { height: 20px; }
+                Text { text: Work.trash ? @tr("Đã chuyển vào Thùng rác") : @tr("Đã giải phóng"); color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; horizontal-alignment: center; vertical-alignment: center; }
+                Rectangle { height: 4px; }
+                SizeRow { num: Util.size-num(Work.freed); unit: Util.size-unit(Work.freed); }
+                Rectangle { height: 12px; }
+                Text { text: Work.note; color: Theme.fg-a(0.6); font-size: 14px; horizontal-alignment: center; wrap: word-wrap; }
+                if Work.trash: Text { text: @tr("Dọn Thùng rác để trống ổ."); color: Theme.fg-a(0.45); font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
+                Rectangle { height: 32px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Button {
+                        width: 160px;
+                        text: @tr("Xong");
+                        clicked => { Work.open = false; }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Hộp xác nhận thay confirm(): Rust gọi util::confirm(...)
 export global Confirm {
     in-out property <bool> open;
@@ -230,5 +339,6 @@ export component AppWindow inherits Window {
     }
     if SystemState.update-open: UpdateModal { }
     if Confirm.open: ConfirmHost { }
+    if Work.open: WorkHost { }
     if SystemState.onboarding: Onboarding { }
 }
