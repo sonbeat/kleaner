@@ -54,6 +54,9 @@ h1 { font-size: clamp(28px, 3.6vw, 44px); text-wrap: balance; line-height: 1.15;
   background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 600;
   box-shadow: 0 10px 24px -10px rgba(124,109,255,.7); transition: filter .2s, transform .2s; }
 .cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.actions .cta { margin-top: 0; }
+.actions .alt { background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: none; }
 .cta svg { font-size: 22px; }
 .meta { margin-top: 16px; color: var(--muted); font-size: 14px; }
 .meta a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
@@ -89,7 +92,6 @@ footer a:hover { color: var(--fg); }
 <nav class="wrap">
   <a class="brand" href="./"><img src="img/logo.png" alt="">Kleaner</a>
   <div class="right">
-    <a class="ghost" href="https://github.com/sonbeat/kleaner" aria-label="GitHub"><i data-icon="GithubLogo"></i><span>GitHub</span></a>
     <div class="lang">
       <button class="ghost" id="langBtn" type="button" aria-haspopup="listbox"><i data-icon="Translate"></i><span id="langName">English</span><i data-icon="CaretDown"></i></button>
       <div class="menu" id="langMenu" role="listbox"></div>
@@ -100,7 +102,10 @@ footer a:hover { color: var(--fg); }
 <main>
   <div class="wrap hero">
     <h1 data-t="h1">Free up disk space</h1>
-    <a class="cta" href="download.html"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a>
+    <div class="actions">
+  <a class="cta" href="download.html"><i data-icon="DownloadSimple"></i><span data-t="download">Download</span></a>
+    <a class="cta alt" href="https://github.com/sonbeat/kleaner"><i data-icon="GithubLogo"></i><span>GitHub</span></a>
+    </div>
     <img class="shot" src="img/quick.png" alt="Kleaner" width="2360" height="1560">
   </div>
 
