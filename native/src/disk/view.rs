@@ -161,6 +161,7 @@ impl St {
             .collect();
         s.set_drives(crate::util::model(opts));
         let d = self.drives.iter().find(|d| d.root == s.get_root().as_str());
+        s.set_hdd(d.is_some_and(|d| d.hdd));
         s.set_total(d.map_or(0.0, |d| d.total as f32));
         s.set_free(d.map_or(0.0, |d| d.free as f32));
         s.set_used(d.map_or(0.0, |d| (d.total - d.free) as f32));

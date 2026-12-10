@@ -73,7 +73,7 @@ component DeepHead inherits Card {
                 horizontal-stretch: 0;
                 alignment: end;
                 spacing: 12px;
-                if DiskState.win: HorizontalLayout {
+                if DiskState.hdd: HorizontalLayout {
                     alignment: end;
                     FastBox { }
                 }
@@ -126,7 +126,7 @@ component TreeHead inherits Card {
             alignment: center;
             DriveSelect { width: 256px; }
         }
-        if DiskState.win: HorizontalLayout {
+        if DiskState.hdd: HorizontalLayout {
             alignment: center;
             FastBox { }
         }

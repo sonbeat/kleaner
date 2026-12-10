@@ -205,6 +205,26 @@ pub fn fs_name(root: &str) -> Option<String> {
     (ok != 0).then(|| String::from_utf16_lossy(&fs[..fs.iter().position(|&c| c == 0).unwrap_or(0)]))
 }
 
+/// Ổ quay NTFS (HDD): Windows báo có độ trễ tìm kiếm
+#[cfg(windows)]
+pub fn is_hdd(root: &str) -> bool {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+    use windows_sys::Win32::System::Ioctl::*;
+    let Ok(f) = std::fs::OpenOptions::new().access_mode(0).open(format!("\\\\.\\{}", &root[..2])) else { return false };
+    let q = STORAGE_PROPERTY_QUERY { PropertyId: StorageDeviceSeekPenaltyProperty, QueryType: PropertyStandardQuery, AdditionalParameters: [0] };
+    let mut d = DEVICE_SEEK_PENALTY_DESCRIPTOR::default();
+    let mut n = 0u32;
+    let (qp, dp) = (&q as *const _ as *const core::ffi::c_void, &mut d as *mut _ as *mut core::ffi::c_void);
+    let ok = unsafe { DeviceIoControl(f.as_raw_handle() as _, IOCTL_STORAGE_QUERY_PROPERTY, qp, size_of_val(&q) as u32, dp, size_of_val(&d) as u32, &mut n, std::ptr::null_mut()) };
+    ok != 0 && d.IncursSeekPenalty != 0 && fs_name(root).as_deref() == Some("NTFS")
+}
+
+#[cfg(not(windows))]
+pub fn is_hdd(_: &str) -> bool {
+    false
+}
+
 pub fn drives() -> Vec<String> {
     #[cfg(windows)]
     {

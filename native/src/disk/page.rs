@@ -95,7 +95,7 @@ fn scan(ui: &AppWindow, mode: String) {
     }
     let s = ui.global::<DiskState>();
     let (admin, root) = (with(|st| st.admin), s.get_root().to_string());
-    let fast = s.get_fast() && IS_WIN;
+    let fast = s.get_fast() && s.get_hdd();
     let elevate = fast && !admin;
     with(|st| {
         st.busy = "scan";

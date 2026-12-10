@@ -45,13 +45,14 @@ pub struct Drive {
     pub free: u64,
     pub total: u64,
     pub sys: bool,
+    pub hdd: bool,
 }
 
 pub fn drives() -> Vec<Drive> {
     let sys = scan::system_drive();
     scan::drives()
         .into_iter()
-        .filter_map(|d| scan::disk_usage(&d).map(|(total, _, free)| Drive { sys: d == sys, root: d, free, total }))
+        .filter_map(|d| scan::disk_usage(&d).map(|(total, _, free)| Drive { sys: d == sys, hdd: scan::is_hdd(&d), root: d, free, total }))
         .collect()
 }
 
