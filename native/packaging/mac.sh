@@ -55,22 +55,22 @@ cp -R "$APP" "$STAGE/"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE.txt"
 [ -f "$ROOT/notices/THIRD_PARTY_NOTICES.txt" ] && cp "$ROOT/notices/THIRD_PARTY_NOTICES.txt" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-rm -f "$ROOT/Kleaner-macOS.dmg"
-hdiutil create -volname "Kleaner" -srcfolder "$STAGE" -ov -format UDZO "$ROOT/Kleaner-macOS.dmg"
+rm -f "$ROOT/Kleaner-$VER-macOS.dmg"
+hdiutil create -volname "Kleaner" -srcfolder "$STAGE" -ov -format UDZO "$ROOT/Kleaner-$VER-macOS.dmg"
 
 # Notarize + staple DMG khi có khoá API
 if [ -n "${SIGN_ID:-}" ] && [ -n "${APPLE_API_KEY_P8:-}" ]; then
-  codesign --force --timestamp -s "$SIGN_ID" "$ROOT/Kleaner-macOS.dmg"
+  codesign --force --timestamp -s "$SIGN_ID" "$ROOT/Kleaner-$VER-macOS.dmg"
   KEY="$(mktemp -d)/AuthKey.p8"
   printf '%s' "$APPLE_API_KEY_P8" > "$KEY"
   AUTH=(--key "$KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER")
-  OUT=$(xcrun notarytool submit "$ROOT/Kleaner-macOS.dmg" "${AUTH[@]}" --wait --output-format json)
+  OUT=$(xcrun notarytool submit "$ROOT/Kleaner-$VER-macOS.dmg" "${AUTH[@]}" --wait --output-format json)
   echo "$OUT"
   if ! echo "$OUT" | python3 -c "import json,sys; sys.exit(json.load(sys.stdin)['status'] != 'Accepted')"; then
     xcrun notarytool log "$(echo "$OUT" | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")" "${AUTH[@]}"
     exit 1
   fi
-  xcrun stapler staple "$ROOT/Kleaner-macOS.dmg"
+  xcrun stapler staple "$ROOT/Kleaner-$VER-macOS.dmg"
   rm -f "$KEY"
 fi
-echo "Done: $ROOT/Kleaner-macOS.dmg (v$VER)"
+echo "Done: $ROOT/Kleaner-$VER-macOS.dmg (v$VER)"

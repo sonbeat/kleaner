@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe"><b>⬇ Tải cho Windows</b></a>
+  <a href="https://github.com/sonbeat/kleaner/releases/latest"><b>⬇ Tải cho Windows</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg"><b>⬇ Tải cho macOS</b></a>
+  <a href="https://github.com/sonbeat/kleaner/releases/latest"><b>⬇ Tải cho macOS</b></a>
   <br
 </p>
 
@@ -67,8 +67,8 @@ Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, v�
 
 | Hệ điều hành | Tải về |
 |---|---|
-| Windows | [Kleaner-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe) |
-| macOS (Universal) | [Kleaner-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg) |
+| Windows | [Kleaner-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) |
+| macOS (Universal) | [Kleaner-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) |
 
 **Yêu cầu hệ thống**
 

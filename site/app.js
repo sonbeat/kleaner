@@ -121,3 +121,16 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && menu.classList
 apply(pick());
 
 
+
+(function () {
+  const btns = document.querySelectorAll(".cta[data-ext]");
+  if (!btns.length) return;
+  fetch("https://api.github.com/repos/sonbeat/kleaner/releases/latest").then(r => r.json()).then(j => {
+    btns.forEach(b => {
+      const a = (j.assets || []).find(x => x.name.endsWith(b.dataset.ext));
+      if (!a) return;
+      b.href = a.browser_download_url;
+      b.parentNode.querySelector("[data-ver]").textContent = j.tag_name + " · " + Math.round(a.size / 1048576) + " MB";
+    });
+  }).catch(() => {});
+})();
