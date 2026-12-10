@@ -7,7 +7,7 @@ component GiftRow inherits Rectangle {
     in property <Gift> gift;
     in property <bool> on;
     callback clicked;
-    height: 47px;
+    height: 48px;
     border-radius: 12px;
     border-width: 1px;
     border-color: on ? Theme.accent : ta.has-hover ? Theme.ink-a(0.25) : Theme.ink-a(0.1);
@@ -18,9 +18,9 @@ component GiftRow inherits Rectangle {
         clicked => { root.clicked(); }
     }
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
-        spacing: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
         VerticalLayout {
             alignment: center;
             Ico { size: 22px; source: root.gift.icon; colorize: root.on ? Theme.accent : Theme.fg-a(0.55); }
@@ -56,10 +56,10 @@ component InfoRow inherits HorizontalLayout {
     in property <bool> can-copy;
     in property <bool> copied;
     callback copy;
-    height: 44px;
+    height: 48px;
     padding-left: 16px;
     padding-right: 16px;
-    spacing: 12px;
+    spacing: 8px;
     Text { width: 112px; text: root.key; color: Theme.fg-a(0.55); font-size: 14px; vertical-alignment: center; }
     Text {
         horizontal-stretch: 1;
@@ -121,8 +121,8 @@ export component DonateBody inherits VerticalLayout {
     }
     Text { text: "Donate"; color: Theme.fg; font-size: 18px; font-weight: 600; letter-spacing: -0.45px; }
     HorizontalLayout {
-        padding-top: 20px;
-        spacing: 20px;
+        padding-top: 24px;
+        spacing: 16px;
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 8px;
@@ -133,11 +133,11 @@ export component DonateBody inherits VerticalLayout {
             }
         }
         Rectangle {
-            width: 212px;
-            height: 212px;
+            width: 208px;
+            height: 208px;
             border-radius: 16px;
             background: #ffffff;
-            Image { width: 196px; height: 196px; source: root.gifts[root.pick].qr; }
+            Image { width: 192px; height: 192px; source: root.gifts[root.pick].qr; }
             clip := TextInput { visible: false; width: 0; height: 0; }
         }
     }

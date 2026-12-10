@@ -25,13 +25,20 @@ export component Spinner inherits Rectangle {
     }
 }
 
-// hiện dần + trượt lên 6px
+// hiện dần + trượt lên 12px
 export component Rise {
     in property <bool> show: true;
     in property <duration> delay;
-    property <bool> ready;
-    property <bool> on: ready && show;
-    init => { ready = true; }
+    property <bool> on;
+    t := Timer {
+        interval: max(root.delay, 1ms);
+        running: false;
+        triggered => { self.running = false; root.on = true; }
+    }
+    init => { if root.show { t.running = true; } }
+    changed show => {
+        if root.show { t.running = true; } else { t.running = false; root.on = false; }
+    }
     min-width: lay.min-width;
     min-height: lay.min-height;
     max-width: lay.max-width;
@@ -41,10 +48,17 @@ export component Rise {
     horizontal-stretch: lay.horizontal-stretch;
     vertical-stretch: lay.vertical-stretch;
     Rectangle {
-        y: root.on ? 0 : 6px;
+        height: root.on ? root.height : 0px;
+        clip: true;
         opacity: root.on ? 1 : 0;
-        animate y, opacity { duration: 300ms; delay: root.delay; easing: ease-out; }
-        lay := VerticalLayout { @children }
+        animate height { duration: root.on ? 600ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate opacity { duration: root.on ? 400ms : 0ms; easing: ease-out; }
+        lay := VerticalLayout {
+            y: 0;
+            width: root.width;
+            height: root.height;
+            @children
+        }
     }
 }
 
@@ -62,8 +76,8 @@ export component Pop {
     preferred-width: lay.preferred-width;
     preferred-height: lay.preferred-height;
     Rectangle {
-        opacity: root.on ? 1 : 0;
         transform-scale: root.on ? 1 : 0.4;
+        opacity: root.on ? 1 : 0;
         animate opacity { duration: 150ms; delay: root.delay; }
         animate transform-scale { duration: 220ms; delay: root.delay; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
         lay := VerticalLayout { @children }
@@ -92,18 +106,19 @@ export component Button {
     min-width: lay.preferred-width;
     preferred-width: lay.preferred-width;
     horizontal-stretch: 0;
-    property <color> ink: variant == "primary" ? Theme.on-accent : variant == "danger" ? (on ? #ffffff : Theme.fg-a(0.4))
+    property <color> ink: variant == "primary" ? (on ? Theme.on-accent : Theme.on-accent.mix(Theme.bg, 0.45))
+        : variant == "danger" ? (on ? #ffffff : #ffffff73)
+        : !on ? Theme.fg.mix(Theme.bg, 0.55)
         : variant == "ghost" ? (hover ? Theme.fg : Theme.fg-a(0.7)) : Theme.fg;
     bg := Rectangle {
         y: root.hover && !ta.pressed ? -1px : 0;
         transform-scale: ta.pressed && root.on ? 0.98 : 1;
         border-radius: 12px;
-        background: root.variant == "primary" ? (root.hover ? Theme.accent.brighter(0.12) : Theme.accent)
-            : root.variant == "danger" ? (!root.on ? Theme.ink-a(0.07) : root.hover ? Theme.danger-hi : Theme.danger)
+        background: root.variant == "primary" ? (!root.on ? Theme.accent.mix(Theme.bg, 0.55) : root.hover ? Theme.accent.brighter(0.12) : Theme.accent)
+            : root.variant == "danger" ? (!root.on ? #7f1d1d : root.hover ? Theme.danger-hi : Theme.danger)
             : root.variant == "ghost" ? (root.hover ? Theme.ink-a(0.05) : transparent) : transparent;
         border-width: root.variant == "secondary" ? 1px : 0;
         border-color: root.hover ? Theme.accent : Theme.ink-a(0.12);
-        opacity: root.on || root.variant == "danger" ? 1 : 0.4;
         drop-shadow-color: root.variant == "primary" && root.hover ? #7c6dff70 : transparent;
         drop-shadow-blur: 20px;
         drop-shadow-offset-y: 8px;
@@ -169,7 +184,7 @@ export component Checkbox inherits Rectangle {
     min-height: 20px;
     opacity: enabled ? 1 : 0.4;
     lay := HorizontalLayout {
-        spacing: 12px;
+        spacing: 8px;
         alignment: start;
         Rectangle {
             width: 20px;
@@ -213,9 +228,6 @@ export component Card inherits Rectangle {
     background: Theme.card-bg;
     border-width: 1px;
     border-color: Theme.card-line;
-    drop-shadow-color: Theme.card-shadow;
-    drop-shadow-blur: 40px;
-    drop-shadow-offset-y: 18px;
 }
 
 // Thẻ nhóm có tiêu đề bấm để mở/đóng; nội dung là @children
@@ -232,7 +244,7 @@ export component GroupCard inherits Card {
     clip: true;
     VerticalLayout {
         head := Rectangle {
-            height: 52px;
+            height: 56px;
             background: hta.has-hover ? Theme.ink-a(0.03) : transparent;
             hta := TouchArea {
                 mouse-cursor: pointer;
@@ -241,7 +253,7 @@ export component GroupCard inherits Card {
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 16px;
-                spacing: 12px;
+                spacing: 8px;
                 if root.has-check: Checkbox {
                     checked <=> root.checked;
                     mixed: root.mixed;
@@ -303,20 +315,29 @@ export component GroupCard inherits Card {
 
 export component Bubble inherits Rectangle {
     in property <string> text;
+    in property <bool> danger;
     width: tt.preferred-width + 20px;
     height: tt.preferred-height + 12px;
     border-radius: 8px;
-    background: Theme.bar;
+    background: root.danger ? #7f1d1d : Theme.dark ? #2e2e2e : #ffffff;
     border-width: 1px;
-    border-color: Theme.ink-a(0.1);
-    drop-shadow-color: Theme.card-shadow;
+    border-color: root.danger ? #991b1b : Theme.ink-a(0.18);
+    drop-shadow-color: #00000080;
     drop-shadow-blur: 24px;
     drop-shadow-offset-y: 10px;
     tt := Text {
         text: root.text;
-        color: Theme.fg;
+        color: root.danger ? #ffffff : Theme.fg;
         font-size: 12px;
     }
+}
+
+export global Tooltip {
+    in-out property <bool> show;
+    in-out property <string> text;
+    in-out property <length> cx;
+    in-out property <length> ty;
+    in-out property <bool> danger;
 }
 
 export component Tip inherits Rectangle {
@@ -357,7 +378,7 @@ export component BigNum inherits VerticalLayout {
         }
         VerticalLayout {
             horizontal-stretch: 1;
-            padding-top: 22px;
+            padding-top: 24px;
             Text {
                 text: Util.size-unit(root.shown);
                 color: Theme.fg-a(0.45);
@@ -481,7 +502,7 @@ export component Select inherits Rectangle {
     opacity: enabled ? 1 : 0.4;
     HorizontalLayout {
         padding-left: 16px;
-        padding-right: 12px;
+        padding-right: 16px;
         spacing: 8px;
         Text {
             horizontal-stretch: 1;
@@ -555,9 +576,9 @@ export component Select inherits Rectangle {
                             clicked => { root.choose(o.value); }
                         }
                         HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            spacing: 12px;
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 8px;
                             Text {
                                 horizontal-stretch: 1;
                                 text: o.label;

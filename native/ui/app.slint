@@ -1,10 +1,10 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Util, Opt, Ico, Spinner, Label, Button, Modal, Field, Rise, Pop } from "kit.slint";
+import { Theme, Icons, Util, Opt, Ico, Spinner, Label, Button, Modal, Field, Rise, Pop, Bubble, Tooltip } from "kit.slint";
 import { QuickState, QuickPage } from "pages/quick.slint";
 import { DiskState, DiskPage } from "pages/disk.slint";
 import { AppsState, AppsPage } from "pages/apps.slint";
 import { HealthState, HealthPage } from "pages/health.slint";
-import { SystemState, SettingsPage, UpdateBadge, DonateCard, UpdateModal, Onboarding } from "pages/system.slint";
+import { SystemState, SettingsPage, UpdateBadge, DonateCard, UpdateModal, LicenseModal, Onboarding } from "pages/system.slint";
 
 export { Theme, Util, Opt, QuickState, DiskState, AppsState, HealthState, SystemState }
 
@@ -24,6 +24,7 @@ export global App {
 
 // Màn tiến trình xoá: Rust gọi util::work_start/step/done
 export global Work {
+    in-out property <bool> spin;
     in-out property <bool> open;
     in-out property <bool> done;
     in-out property <bool> trash;
@@ -43,7 +44,7 @@ component SizeRow inherits HorizontalLayout {
     height: 56px;
     Text { text: root.num; color: Theme.fg; font-size: 56px; font-weight: 600; letter-spacing: -1.4px; vertical-alignment: center; }
     VerticalLayout {
-        padding-top: 22px;
+        padding-top: 24px;
         Text { text: root.unit; color: Theme.fg-a(0.45); font-size: 24px; font-weight: 600; vertical-alignment: center; }
     }
 }
@@ -51,7 +52,7 @@ component SizeRow inherits HorizontalLayout {
 component WorkHost inherits Rectangle {
     property <bool> ready;
     property <float> shown: Work.ratio;
-    animate shown { duration: 300ms; easing: ease-out; }
+    animate shown { duration: 600ms; easing: ease-out; }
     init => {
         ready = true;
         fs.focus();
@@ -74,7 +75,7 @@ component WorkHost inherits Rectangle {
         VerticalLayout {
             width: min(root.width - 64px, 420px);
             alignment: center;
-            if !Work.done: VerticalLayout {
+            if !Work.done && !Work.spin: VerticalLayout {
                 Text { text: @tr("Đang dọn"); color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; horizontal-alignment: center; vertical-alignment: center; }
                 Rectangle { height: 4px; }
                 SizeRow { num: Util.size-num-as(Work.total * root.shown, Work.total); unit: Util.size-unit(Work.total); }
@@ -104,6 +105,27 @@ component WorkHost inherits Rectangle {
                         clicked => { Work.stop(); }
                     }
                 }
+            }
+            if !Work.done && Work.spin: VerticalLayout {
+                HorizontalLayout { alignment: center; Spinner { size: 36px; } }
+                Rectangle { height: 16px; }
+                Text { text: @tr("Đang thu nhỏ Docker"); color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; height: 20px; horizontal-alignment: center; vertical-alignment: center; }
+                Rectangle { height: 4px; }
+                Text { text: "\{Math.round(root.shown * 1000) / 10}%"; color: Theme.fg; font-size: 56px; font-weight: 600; letter-spacing: -1.4px; height: 56px; horizontal-alignment: center; vertical-alignment: center; }
+                Rectangle { height: 28px; }
+                Rectangle {
+                    height: 10px;
+                    border-radius: 5px;
+                    background: Theme.ink-a(0.06);
+                    Rectangle {
+                        x: 0;
+                        width: max(10px, parent.width * root.shown);
+                        border-radius: 5px;
+                        background: Theme.accent;
+                    }
+                }
+                Rectangle { height: 12px; }
+                Text { text: Work.status; color: Theme.fg-a(0.45); font-size: 13px; height: 20px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             }
             if Work.done: VerticalLayout {
                 HorizontalLayout {
@@ -163,9 +185,9 @@ component NavItem inherits Rectangle {
         clicked => { App.page = root.nav.key; }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
         Ico {
             y: (parent.height - 22px) / 2;
             size: 22px;
@@ -195,7 +217,7 @@ component ConfirmHost inherits Modal {
     VerticalLayout {
         spacing: 0;
         HorizontalLayout {
-            spacing: 12px;
+            spacing: 8px;
             if Confirm.danger: Ico { size: 26px; source: Icons.warning; colorize: Theme.bad; }
             Text {
                 horizontal-stretch: 1;
@@ -221,7 +243,7 @@ component ConfirmHost inherits Modal {
             overflow: elide;
         }
         if Confirm.require != "": VerticalLayout {
-            padding-top: 20px;
+            padding-top: 24px;
             spacing: 8px;
             Text {
                 text: @tr("Gõ \"{0}\" để xác nhận", Confirm.require);
@@ -275,15 +297,15 @@ export component AppWindow inherits Window {
     HorizontalLayout {
         VerticalLayout {
             width: 240px;
-            padding: 12px;
+            padding: 16px;
             padding-top: 4px + Theme.mac-inset;
             spacing: 4px;
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                padding-top: 12px;
-                padding-bottom: 20px;
-                spacing: 10px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 16px;
+                padding-bottom: 24px;
+                spacing: 8px;
                 Pop {
                     Image { source: @image-url("logo-56.png"); width: 28px; height: 28px; }
                 }
@@ -296,8 +318,7 @@ export component AppWindow inherits Window {
                     vertical-alignment: center;
                 }
             }
-            for n[i] in root.navs: Rise {
-                delay: 60ms + i * 40ms;
+            for n in root.navs: VerticalLayout {
                 NavItem {
                     nav: n;
                     busy: App.is-busy(n.key);
@@ -306,11 +327,11 @@ export component AppWindow inherits Window {
             Rectangle { vertical-stretch: 1; }
             VerticalLayout {
                 vertical-stretch: 0;
-                spacing: 12px;
+                spacing: 8px;
                 UpdateBadge { }
                 DonateCard { }
                 HorizontalLayout {
-                    padding-left: 12px;
+                    padding-left: 16px;
                     alignment: start;
                     Text {
                         text: @tr("Giấy phép sử dụng");
@@ -318,8 +339,17 @@ export component AppWindow inherits Window {
                         font-size: 12px;
                         lta := TouchArea {
                             mouse-cursor: pointer;
-                            clicked => { SystemState.open-license(); }
+                            clicked => { SystemState.license-lang = SystemState.lang == "vi" ? "vi" : "en"; SystemState.license-open = true; }
                         }
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    alignment: start;
+                    Text {
+                        text: SystemState.version;
+                        color: Theme.fg-a(0.45);
+                        font-size: 12px;
                     }
                 }
             }
@@ -342,7 +372,14 @@ export component AppWindow inherits Window {
         }
     }
     if SystemState.update-open: UpdateModal { }
+    if SystemState.license-open: LicenseModal { }
     if Confirm.open: ConfirmHost { }
     if Work.open: WorkHost { }
     if SystemState.onboarding: Onboarding { }
+    if Tooltip.show: Bubble {
+        x: Tooltip.cx - self.width / 2;
+        y: Tooltip.ty;
+        text: Tooltip.text;
+        danger: Tooltip.danger;
+    }
 }

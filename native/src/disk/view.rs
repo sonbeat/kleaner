@@ -62,11 +62,18 @@ pub fn pct(size: u64, max: u64) -> f64 {
     if max > 0 { size as f64 / max as f64 * 100.0 } else { 0.0 }
 }
 
+pub fn is_docker_dir(p: &str) -> bool {
+    let p = p.to_lowercase().replace('/', "\\");
+    p.ends_with("\\appdata\\local\\docker") || p.ends_with("docker_data.vhdx")
+}
+
 fn drow(r: &Row, sel: &Sel, max: u64, depth: Option<i32>, open: bool) -> DRow {
     let p = pct(r.size, max);
-    let note = if r.note.is_empty() || r.deletable || r.path.is_empty() { r.note.clone() } else { trf("Chỉ gợi ý: {note}", &[("note", &r.note)]) };
+    let compact = is_docker_dir(&r.path) && crate::quick::docker::has_vhdx();
+    let note = if r.note.is_empty() || r.deletable || r.path.is_empty() || compact { r.note.clone() } else { trf("Chỉ gợi ý: {note}", &[("note", &r.note)]) };
     DRow {
         path: r.path.clone().into(),
+        compact,
         name: r.name.clone().into(),
         note: note.into(),
         warn: r.deletable,
@@ -137,7 +144,7 @@ impl St {
             self.shown = out.iter().map(|x| x.0.clone()).collect();
             out.iter().map(|(r, d, max)| drow(r, tree, *max, Some(*d), self.open.contains_key(&r.path))).collect()
         };
-        let h: f32 = flat.iter().map(|r| if r.tree { if r.note.is_empty() { 40.0 } else { 49.0 } } else if r.note.is_empty() { 48.0 } else { 57.0 }).sum();
+        let h: f32 = flat.iter().map(|r| if r.tree { if r.note.is_empty() { 40.0 } else { 48.0 } } else if r.note.is_empty() { 48.0 } else { 56.0 }).sum();
         s.set_rows_h(h);
         sync(&self.tm, flat);
         s.set_dir_name(self.dir.as_ref().map_or(String::new(), |d| d.name.clone()).into());

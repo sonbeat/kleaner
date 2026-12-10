@@ -1,0 +1,60 @@
+KLEANER LICENSE (English translation; the Vietnamese text in LICENSE prevails)
+
+Copyright (c) 2026 SONBEAT. All rights reserved.
+
+Kleaner is free software given away at no cost: anyone may use it. Renaming
+it, building on it for distribution, or selling it requires a paid
+commercial license.
+
+1. Free use
+   Any individual, company or organization may download, install and use
+   Kleaner free of charge, on any number of computers, including for their
+   own business operations.
+
+2. Sharing
+   You may share unmodified copies obtained from the official release page
+   https://github.com/sonbeat/kleaner/releases, provided it is entirely free
+   of charge and this license is kept intact.
+
+3. Source code
+   You may read the source code and modify it for your own use (personal or
+   internal to your organization). You may submit contributions (pull
+   requests) to the official repository.
+
+4. Commercial license (paid)
+   To rename, rebrand, add features to and then distribute Kleaner, sell
+   it, or include it in your own product or service, you must first buy a
+   commercial license from SONBEAT.
+   Contact: sonbeat@kick.vn
+   Scope, price and terms are set by a written agreement between the
+   parties.
+
+5. Without a commercial license you may not
+   a) Sell, resell, rent, or charge for downloading or installing Kleaner,
+      whether original or modified.
+   b) Rename, rebrand or replace the logo and distribute it.
+   c) Distribute modified versions, or include Kleaner or any part of its
+      source code in another product or service.
+   d) Remove or alter the copyright notice, author information or this
+      license.
+
+6. Name and logo
+   The name "Kleaner" and the Kleaner logo belong to SONBEAT. This license
+   grants no right to use them for anything else, unless a commercial
+   license allows it.
+
+7. Termination
+   Any breach of the above automatically terminates all rights under this
+   license.
+
+8. Third-party components
+   Kleaner includes open-source libraries and fonts, each under its own
+   license, listed in THIRD_PARTY_NOTICES.txt shipped with the installer.
+   This license does not change your rights to those components.
+
+9. No warranty
+   Kleaner is provided "as is", without warranty of any kind. The author is
+   not liable for any damages arising from its use, including data loss.
+
+Versions up to 2.1.1 were released under the MIT License; copies of those
+versions remain under MIT. This license applies from version 2.1.2.

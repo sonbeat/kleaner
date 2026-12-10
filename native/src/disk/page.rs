@@ -2,7 +2,7 @@
 //! Nối giao diện Dọn chuyên sâu / Cây thư mục với api (như Disk.tsx)
 use super::api::{self, Deleted, Dir, ScanDone};
 use super::elevated;
-use super::view::{St, eff, mi};
+use super::view::{St, eff, is_docker_dir, mi};
 use crate::util::{self, Ask, IS_WIN, fmt_num, fmt_size, tr, trf};
 use crate::{App, AppWindow, DiskState};
 use slint::{ComponentHandle, Weak};
@@ -30,7 +30,12 @@ fn mark(ui: &AppWindow, mode: &str, v: bool) {
 fn status(w: &Weak<AppWindow>) -> impl Fn(String) + Send + Sync + 'static {
     let w = w.clone();
     move |t| {
-        let _ = w.upgrade_in_event_loop(move |ui| ui.global::<DiskState>().set_status(t.into()));
+        let r = super::scan::PROGRESS.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1000.0;
+        let _ = w.upgrade_in_event_loop(move |ui| {
+            let s = ui.global::<DiskState>();
+            s.set_status(t.into());
+            s.set_ratio(r);
+        });
     }
 }
 
@@ -101,6 +106,8 @@ fn scan(ui: &AppWindow, mode: String) {
         st.busy = "scan";
         st.scanned = false;
     });
+    s.set_perm(false);
+    s.set_ratio(0.0);
     mark(ui, &mode, true);
     set_status(ui, tr(if elevate { "Đang chờ cấp quyền admin..." } else { "Đang quét..." }));
     render(ui);
@@ -170,6 +177,22 @@ fn del(ui: &AppWindow, mode: String, cur: HashMap<String, u64>, one: bool) {
     if with(|st| st.busy) != "" {
         return;
     }
+    if cur.keys().any(|p| is_docker_dir(p)) {
+        with(|st| st.sel[mi(&mode)].retain(|p, _| !is_docker_dir(p)));
+        render(ui);
+        let rest: HashMap<String, u64> = cur.into_iter().filter(|(p, _)| !is_docker_dir(p)).collect();
+        let w = ui.as_weak();
+        crate::quick::docker::ask_compact(ui, move || {
+            if let Some(ui) = w.upgrade() {
+                del_files(&ui, mode, rest, one);
+            }
+        });
+        return;
+    }
+    del_files(ui, mode, cur, one);
+}
+
+fn del_files(ui: &AppWindow, mode: String, cur: HashMap<String, u64>, one: bool) {
     let (eff_paths, eff_size) = eff(&cur);
     if eff_paths.is_empty() {
         return;
@@ -325,7 +348,7 @@ pub fn init(ui: &AppWindow) {
     s.on_toggle(move |m, p, v| {
         o(&|ui| {
             with(|st| {
-                let size = st.size_of(&m, &p);
+                let size = if is_docker_dir(&p) { 0 } else { st.size_of(&m, &p) };
                 let sel = &mut st.sel[mi(&m)];
                 if v { sel.insert(p.to_string(), size) } else { sel.remove(p.as_str()) };
             });

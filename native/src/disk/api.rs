@@ -67,6 +67,7 @@ pub struct ScanDone {
 
 pub fn disk_scan(root: &str, fast: bool, status: Status) -> Option<ScanDone> {
     STOP.store(false, Relaxed);
+    scan::PROGRESS.store(0, Relaxed);
     let t0 = Instant::now();
     let helper = fast && !is_admin() && elevated::ready();
     let fast = fast && (helper || mft::supported(root));

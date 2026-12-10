@@ -90,7 +90,7 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(r"\\\.cache\\(huggingface|torch|whisper)$|\\ollama\\models$|\\\.lmstudio\\models$", "Model tải về, tải lại khi cần", AI, true, None, u),
         rule(r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, true, Some(near(&["pyvenv.cfg"])), s),
         rule(r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, true, None, u),
-        rule(r"\\appdata\\local\\docker$|docker_data\.vhdx$|ext4\.vhdx$", "Docker/WSL: dùng nút Docker VHDX", VM, false, None, None),
+        rule(r"\\appdata\\local\\docker$|docker_data\.vhdx$|ext4\.vhdx$", "Docker/WSL: tích để thu nhỏ, không xoá dữ liệu", VM, false, None, None),
         rule(r"\.(vhdx?|vmdk|vdi)$", "Ổ đĩa ảo, chỉ bỏ cùng máy ảo đó", VM, false, None, None),
         rule(r"\\system-images\\[^\\]+$", "Image Android emulator, tải lại qua SDK Manager", VM, true, None, None),
         rule(r"\\\.android\\avd\\[^\\]+\.avd$", "Máy ảo Android (AVD)", VM, true, None, None),

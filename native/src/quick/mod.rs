@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 mod clean;
-mod docker;
+pub(crate) mod docker;
 mod dups;
 mod old_versions;
 mod paths;
@@ -13,7 +13,7 @@ use crate::util::{self, Ask, fmt_num, fmt_size, tr, trf};
 use crate::{App, AppWindow, QCat, QGroup, QItem, QSeg, QuickState};
 use rules::{Rule, base_name};
 use scan::Cat;
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -22,6 +22,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(rules::rules);
+thread_local!(static SCAN_TICK: RefCell<Option<Timer>> = const { RefCell::new(None) });
 static DATA: LazyLock<Mutex<Vec<Cat>>> = LazyLock::new(|| Mutex::new(vec![Cat::default(); RULES.len()]));
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -140,6 +141,18 @@ fn start_scan(ui: &AppWindow, keep_result: bool) {
         q.set_has_result(false);
     }
     set_mode(ui, "scan");
+    q.set_ratio(0.0);
+    let tick = Timer::default();
+    let tw = ui.as_weak();
+    tick.start(TimerMode::Repeated, Duration::from_millis(100), move || {
+        let Some(ui) = tw.upgrade() else { return };
+        let (n, total) = ST.with_borrow(|st| (st.done.iter().filter(|d| **d).count() as f32, st.done.len().max(1) as f32));
+        let q = ui.global::<QuickState>();
+        let r = q.get_ratio();
+        let (target, cap) = (n / total, ((n + 0.9) / total).min(0.99));
+        q.set_ratio(if r < target { (r + ((target - r) * 0.25).max(0.0005)).min(target) } else { (r + 0.0005).min(cap) });
+    });
+    SCAN_TICK.with(|c| *c.borrow_mut() = Some(tick));
     q.set_status(tr("Đang quét...").into());
     ST.with_borrow_mut(|st| st.done.fill(false));
     refresh(ui);
@@ -166,6 +179,7 @@ fn start_scan(ui: &AppWindow, keep_result: bool) {
         scan::scan(&RULES, &STOP, status, done);
         let stopped = STOP.load(Relaxed);
         let _ = w.upgrade_in_event_loop(move |ui| {
+            SCAN_TICK.with(|c| c.borrow_mut().take());
             set_mode(&ui, "idle");
             let q = ui.global::<QuickState>();
             q.set_status(if stopped { tr("Đã dừng quét.") } else { String::new() }.into());
@@ -318,7 +332,6 @@ pub fn init(ui: &AppWindow) {
     let rows: Vec<QGroup> = groups.iter().map(|g| QGroup { cats: ModelRc::from(g.cats.clone()), ..Default::default() }).collect();
     q.set_groups(ModelRc::new(VecModel::from(rows)));
     ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups });
-    q.set_docker(docker::has_vhdx());
 
     let w = ui.as_weak();
     let pick = move |f: Box<dyn Fn(&Rule) -> bool>, v: bool| {
@@ -344,19 +357,6 @@ pub fn init(ui: &AppWindow) {
             details(&ui, &id);
         }
     });
-    q.on_compact_docker(on(ui, |ui| {
-        let ask = Ask {
-            title: tr("Thu nhỏ ổ ảo Docker?"),
-            body: tr("Docker Desktop và WSL sẽ bị tắt trong lúc thu nhỏ."),
-            ok: tr("Thu nhỏ"),
-            ..Default::default()
-        };
-        util::confirm(ui, ask, |ok| {
-            if ok {
-                docker::compact();
-            }
-        });
-    }));
     util::on_lang(on(ui, refresh));
     start_scan(ui, false);
 }

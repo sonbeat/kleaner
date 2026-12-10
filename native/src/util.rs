@@ -111,6 +111,7 @@ pub fn work_start(ui: &AppWindow, total: u64, trash: bool, stop: impl Fn() + 'st
     w.set_ratio(0.0);
     w.set_status(SharedString::new());
     w.set_done(false);
+    w.set_spin(false);
     w.set_open(true);
 }
 
@@ -123,6 +124,7 @@ pub fn work_step(ui: &AppWindow, ratio: f32, status: String) {
 pub fn work_done(ui: &AppWindow, freed: u64, note: String) {
     STOPPER.with(|s| s.borrow_mut().take());
     let w = ui.global::<Work>();
+    w.set_spin(false);
     w.set_ratio(1.0);
     w.set_freed(freed as f32);
     w.set_note(note.into());

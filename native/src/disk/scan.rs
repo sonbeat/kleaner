@@ -5,13 +5,16 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const SEP: char = std::path::MAIN_SEPARATOR;
 pub const KEEP_MIN: u64 = 50 << 20;
 const TOP_FILES: usize = 400;
 #[cfg(windows)]
 const SKIP_ATTR: u32 = 0x400 | 0x1000 | 0x40000 | 0x400000;
+
+/// Tiến độ quét, 0..1000 (‰)
+pub static PROGRESS: AtomicU32 = AtomicU32::new(0);
 
 pub type Progress<'a> = &'a (dyn Fn(&str, u64) + Sync);
 
@@ -60,6 +63,8 @@ struct Walk<'a> {
     stop: &'a AtomicBool,
     progress: Progress<'a>,
     count: AtomicU64,
+    bytes: AtomicU64,
+    hint: u64,
     floor: AtomicU64,
     heap: Mutex<BinaryHeap<Reverse<(u64, String, i64)>>>,
     out: Mutex<DiskTree>,
@@ -118,9 +123,13 @@ impl Walk<'_> {
                 }
                 let sz = crate::util::disk_bytes(&md);
                 own += sz;
+                self.bytes.fetch_add(sz, Relaxed);
                 self.offer(sz, &e.path(), mtime(&md));
                 let c = self.count.fetch_add(1, Relaxed) + 1;
                 if c % 5000 == 0 {
+                    if self.hint > 0 {
+                        PROGRESS.store((self.bytes.load(Relaxed).saturating_mul(1000) / self.hint).min(990) as u32, Relaxed);
+                    }
                     (self.progress)(&ps, c);
                 }
             }
@@ -162,6 +171,8 @@ pub fn scan_with(root: &str, progress: Progress, stop: &AtomicBool, keep_min: u6
         stop,
         progress,
         count: AtomicU64::new(0),
+        bytes: AtomicU64::new(0),
+        hint: disk_usage(root).map_or(0, |u| u.1),
         floor: AtomicU64::new(0),
         heap: Mutex::new(BinaryHeap::new()),
         out: Mutex::new(DiskTree { root: root.to_string(), ..Default::default() }),

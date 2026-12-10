@@ -50,8 +50,8 @@ component AppItem inherits Rectangle {
     HorizontalLayout {
         padding-left: 16px;
         padding-right: 16px;
-        padding-top: 10px;
-        padding-bottom: 10px;
+        padding-top: 8px;
+        padding-bottom: 8px;
         spacing: 16px;
         AppIcon {
             y: (parent.height - 32px) / 2;
@@ -105,20 +105,19 @@ export component AppsPage inherits Rectangle {
             padding-right: 32px;
             padding-top: 24px;
             padding-bottom: 32px;
-            spacing: 20px;
+            spacing: 16px;
             alignment: start;
-            Rise {
-                show: root.visible;
+            VerticalLayout {
                 Card {
                     border-radius: 24px;
                     VerticalLayout {
-                        padding: 28px;
+                        padding: 32px;
                         spacing: 16px;
                         HorizontalLayout {
                             spacing: 24px;
                             VerticalLayout {
                                 horizontal-stretch: 1;
-                                spacing: 12px;
+                                spacing: 8px;
                                 BigNum {
                                     label: @tr("App lâu không dùng");
                                     bytes: AppsState.total;
@@ -156,8 +155,8 @@ export component AppsPage inherits Rectangle {
             }
             if !AppsState.loading && AppsState.old-count == 0: Card {
                 HorizontalLayout {
-                    padding-left: 20px;
-                    padding-right: 20px;
+                    padding-left: 24px;
+                    padding-right: 24px;
                     padding-top: 16px;
                     padding-bottom: 16px;
                     Text {
@@ -168,15 +167,15 @@ export component AppsPage inherits Rectangle {
                 }
             }
             if !AppsState.loading && AppsState.old-count > 0: Card {
-                property <bool> up;
-                init => { self.up = true; }
-                opacity: self.up ? 1 : 0;
-                animate opacity { duration: 300ms; easing: ease-out; }
                 VerticalLayout {
                     padding: 6px;
-                    for a in AppsState.old-apps: AppItem {
-                        a: a;
-                        uninstall => { AppsState.uninstall(a.idx); }
+                    for a[i] in AppsState.old-apps: Rise {
+                        show: root.visible;
+                        delay: (i < 10 ? i : 10) * 60ms;
+                        AppItem {
+                            a: a;
+                            uninstall => { AppsState.uninstall(a.idx); }
+                        }
                     }
                 }
             }
@@ -189,9 +188,13 @@ export component AppsPage inherits Rectangle {
             if !AppsState.loading && AppsState.rest-apps.length > 0: Card {
                 VerticalLayout {
                     padding: 6px;
-                    for a in AppsState.rest-apps: AppItem {
-                        a: a;
-                        uninstall => { AppsState.uninstall(a.idx); }
+                    for a[i] in AppsState.rest-apps: Rise {
+                        show: root.visible;
+                        delay: (i < 10 ? i : 10) * 60ms;
+                        AppItem {
+                            a: a;
+                            uninstall => { AppsState.uninstall(a.idx); }
+                        }
                     }
                 }
             }

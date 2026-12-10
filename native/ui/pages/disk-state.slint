@@ -4,6 +4,7 @@ import { Opt } from "../kit.slint";
 // Một dòng: gợi ý (deep), thư mục (tree) hoặc file lớn
 export struct DRow {
     path: string,
+    compact: bool,
     name: string,
     note: string,
     warn: bool,
@@ -43,6 +44,7 @@ export global DiskState {
     in-out property <string> busy;
     in-out property <string> status;
     in-out property <bool> scanned;
+    in-out property <float> ratio;
     in-out property <float> can;
     in-out property <[DGroup]> groups;
     in-out property <[DRow]> rows;

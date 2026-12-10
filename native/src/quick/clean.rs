@@ -175,14 +175,21 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, to_trash:
             if stop.load(Relaxed) {
                 break;
             }
-            step += 1;
-            prog(step, total, &it.path);
-            if to_trash && allowed(it, &bases, &opened) {
-                pend.push(it);
-                if pend.len() >= 200 {
+            if to_trash {
+                if allowed(it, &bases, &opened) {
+                    pend.push(it);
+                } else {
+                    s.skipped += 1;
+                }
+                if pend.len() >= 8 {
                     flush(&mut pend, &mut s);
                 }
-            } else if !to_trash && remove(it, &bases, &opened) {
+                prog((s.deleted + s.skipped) as usize, total, &it.path);
+                continue;
+            }
+            step += 1;
+            prog(step, total, &it.path);
+            if remove(it, &bases, &opened) {
                 s.freed += it.size;
                 s.deleted += 1;
             } else {
@@ -199,17 +206,25 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, to_trash:
         if stop.load(Relaxed) {
             break;
         }
-        step += 1;
-        prog(step, total, &it.path);
+        if !to_trash {
+            step += 1;
+            prog(step, total, &it.path);
+        }
         if !dups::same(it, &dup_bases) {
             s.skipped += 1;
         } else if to_trash {
             pend.push(it);
+            if pend.len() >= 8 {
+                flush(&mut pend, &mut s);
+            }
         } else if fs::remove_file(&it.path).is_ok() {
             s.freed += it.size;
             s.deleted += 1;
         } else {
             s.skipped += 1;
+        }
+        if to_trash {
+            prog((s.deleted + s.skipped) as usize, total, &it.path);
         }
     }
     flush(&mut pend, &mut s);

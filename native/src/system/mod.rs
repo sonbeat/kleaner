@@ -11,6 +11,8 @@ use slint::ComponentHandle;
 const SCALES: [f64; 4] = [0.8, 0.9, 1.0, 1.1];
 const DEFAULT_SCALE: f64 = 0.9;
 const THEMES: [&str; 3] = ["light", "dark", "auto"];
+const LICENSE_VI: &str = include_str!("../../../LICENSE");
+const LICENSE_EN: &str = include_str!("../../../LICENSE.en.txt");
 
 struct Prefs {
     theme: String,
@@ -26,15 +28,6 @@ fn read() -> Prefs {
     Prefs { theme: get("theme", "dark"), lang: get("lang", "vi"), scale, first: !s.contains_key("lang") }
 }
 
-fn open_license() {
-    let exe = util::exe_dir();
-    let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(|p| p.join("LICENSE"));
-    let found = [Some(exe.join("LICENSE")), Some(exe.join("notices").join("LICENSE.txt")), dev].into_iter().flatten().find(|p| p.exists());
-    if let Some(p) = found {
-        util::open_path(&p.to_string_lossy(), false);
-    }
-}
-
 pub fn init(ui: &AppWindow) {
     let p = read();
     util::set_lang(&p.lang);
@@ -45,7 +38,8 @@ pub fn init(ui: &AppWindow) {
     s.set_scale(p.scale.to_string().into());
     window::init(ui, &p.theme, p.scale as f32);
     update::init(ui);
-    s.on_open_license(open_license);
+    s.set_license_vi(LICENSE_VI.into());
+    s.set_license_en(LICENSE_EN.into());
     s.on_open_url(|u| util::open_path(&u, false));
 
     let weak = ui.as_weak();

@@ -35,8 +35,8 @@ component StatBox inherits Rectangle {
     VerticalLayout {
         padding-left: 16px;
         padding-right: 16px;
-        padding-top: 14px;
-        padding-bottom: 14px;
+        padding-top: 16px;
+        padding-bottom: 16px;
         spacing: 4px;
         Text {
             text: root.s.value;
@@ -83,9 +83,9 @@ component DiskCard inherits RiseCard {
             VerticalLayout {
                 alignment: start;
                 Rectangle {
-                    height: 28px;
+                    height: 32px;
                     width: badge.preferred-width + 24px;
-                    border-radius: 14px;
+                    border-radius: 16px;
                     background: root.d.tint;
                     badge := Text {
                         text: root.d.badge;
@@ -97,8 +97,8 @@ component DiskCard inherits RiseCard {
             }
         }
         if root.d.smart: HorizontalLayout {
-            padding-top: 20px;
-            spacing: 12px;
+            padding-top: 24px;
+            spacing: 8px;
             for s in root.d.stats: StatBox { s: s; }
         }
         if !root.d.smart: HorizontalLayout {
@@ -146,7 +146,7 @@ component DiskCard inherits RiseCard {
 
 component VolRow inherits HorizontalLayout {
     in property <HealthVol> v;
-    padding: 12px;
+    padding: 16px;
     spacing: 16px;
     Text {
         text: root.v.root;
@@ -198,7 +198,7 @@ export component HealthPage inherits Rectangle {
             padding-right: 32px;
             padding-top: 24px;
             padding-bottom: 32px;
-            spacing: 20px;
+            spacing: 16px;
             alignment: start;
             if HealthState.loading: HorizontalLayout {
                 alignment: center;
@@ -206,12 +206,12 @@ export component HealthPage inherits Rectangle {
                 Spinner { size: 22px; }
             }
             if !HealthState.loading: VerticalLayout {
-                spacing: 20px;
+                spacing: 16px;
                 for d in HealthState.disks: DiskCard { d: d; }
                 if HealthState.disks.length == 0: Card {
                     HorizontalLayout {
-                        padding-left: 20px;
-                        padding-right: 20px;
+                        padding-left: 24px;
+                        padding-right: 24px;
                         padding-top: 16px;
                         padding-bottom: 16px;
                         Text {
@@ -223,7 +223,7 @@ export component HealthPage inherits Rectangle {
                     }
                 }
                 HorizontalLayout {
-                    padding-top: 12px;
+                    padding-top: 16px;
                     padding-left: 4px;
                     padding-right: 4px;
                     Text {

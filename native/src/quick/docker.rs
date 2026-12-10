@@ -1,7 +1,9 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 use super::paths::env;
 use super::safety::join;
-use crate::util::{IS_WIN, trf};
+use crate::util::{self, Ask, IS_WIN, tr, trf};
+use crate::{AppWindow, Work};
+use slint::{ComponentHandle, Timer, TimerMode};
 use regex::Regex;
 use serde_json::Value;
 use std::io::{self, Read};
@@ -117,13 +119,83 @@ pub fn has_vhdx() -> bool {
     IS_WIN && std::path::Path::new(&vhdx()).exists()
 }
 
-/// Mở script thu nhỏ docker_data.vhdx (tự xin quyền admin)
-pub fn compact() {
-    let bat = std::env::temp_dir().join("kleaner_compact_docker.bat");
-    let text = include_str!("compact_docker.bat").replace("\r\n", "\n").replace('\n', "\r\n");
-    if std::fs::write(&bat, text).is_ok() {
-        crate::util::open_path(&bat.to_string_lossy(), false);
+pub fn ask_compact(ui: &AppWindow, then: impl FnOnce() + 'static) {
+    let ask = Ask {
+        title: tr("Thu nhỏ ổ ảo Docker?"),
+        body: tr("Docker Desktop và WSL sẽ bị tắt trong lúc thu nhỏ. Có thể mất khoảng 3-5 phút."),
+        ok: tr("Thu nhỏ"),
+        ..Default::default()
+    };
+    let w = ui.as_weak();
+    util::confirm(ui, ask, move |ok| {
+        if let (true, Some(ui)) = (ok, w.upgrade()) {
+            compact(&ui);
+        }
+        then();
+    });
+}
+
+fn vhdx_len() -> u64 {
+    std::fs::metadata(vhdx()).map(|m| m.len()).unwrap_or(0)
+}
+
+/// Chạy ngầm, xin quyền admin qua UAC, đợi xong; false khi từ chối hoặc lỗi
+#[cfg(windows)]
+fn run_compact() -> bool {
+    use std::os::windows::process::CommandExt;
+    let ps1 = std::env::temp_dir().join("kleaner_compact_docker.ps1");
+    if std::fs::write(&ps1, include_str!("compact_docker.ps1")).is_err() {
+        return false;
     }
+    let file = ps1.to_string_lossy().replace('\'', "''");
+    let cmd = format!(
+        "Start-Process -FilePath powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','\"{file}\"' -Verb RunAs -WindowStyle Hidden -Wait"
+    );
+    Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &cmd])
+        .creation_flags(0x0800_0000)
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[cfg(not(windows))]
+fn run_compact() -> bool {
+    false
+}
+
+thread_local!(static TICK: std::cell::RefCell<Option<Timer>> = const { std::cell::RefCell::new(None) });
+
+pub fn compact(ui: &AppWindow) {
+    let before = vhdx_len();
+    util::work_start(ui, before, false, || {});
+    let g = ui.global::<Work>();
+    g.set_spin(true);
+    util::work_step(ui, 0.001, tr("Đang thu nhỏ ổ ảo Docker, có thể mất khoảng 3-5 phút..."));
+    let w = ui.as_weak();
+    let t = Timer::default();
+    t.start(TimerMode::Repeated, Duration::from_secs(1), {
+        let w = w.clone();
+        move || {
+            if let Some(ui) = w.upgrade() {
+                let g = ui.global::<Work>();
+                let r = g.get_ratio();
+                g.set_ratio((r + 0.003).min(0.95));
+            }
+        }
+    });
+    TICK.with(|c| *c.borrow_mut() = Some(t));
+    util::bg(run_compact, move |ok| {
+        TICK.with(|c| c.borrow_mut().take());
+        let Some(ui) = w.upgrade() else { return };
+        ui.global::<Work>().set_ratio(1.0);
+        let note = if ok { tr("Đã thu nhỏ ổ ảo Docker") } else { tr("Không thu nhỏ được: chưa cấp quyền hoặc Docker đang bận") };
+        let freed = before.saturating_sub(vhdx_len());
+        Timer::single_shot(Duration::from_millis(700), move || {
+            if let Some(ui) = w.upgrade() {
+                util::work_done(&ui, freed, note);
+            }
+        });
+    });
 }
 
 #[cfg(test)]

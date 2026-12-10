@@ -10,6 +10,10 @@ export global SystemState {
     in-out property <bool> update-open;
     in-out property <bool> onboarding;
     in-out property <bool> donate-open;
+    in-out property <bool> license-open;
+    in-out property <string> license-vi;
+    in-out property <string> license-en;
+    in-out property <string> license-lang: "vi";
     in-out property <string> version;
     in-out property <string> theme: "dark";
     in-out property <string> lang: "vi";
@@ -21,7 +25,6 @@ export global SystemState {
     in-out property <bool> downloading;
     in-out property <float> ratio;
     in-out property <string> error;
-    callback open-license();
     callback open-url(string);
     callback pick-theme(string);
     callback pick-lang(string);
@@ -75,8 +78,8 @@ component Row inherits HorizontalLayout {
     in property <[SegOpt]> options;
     in-out property <string> value;
     callback picked(string);
-    padding-left: 20px;
-    padding-right: 20px;
+    padding-left: 24px;
+    padding-right: 24px;
     padding-top: 16px;
     padding-bottom: 16px;
     spacing: 24px;
@@ -114,7 +117,7 @@ export component SettingsPage inherits Rectangle {
         padding-right: 32px;
         padding-top: 24px;
         padding-bottom: 32px;
-        spacing: 20px;
+        spacing: 16px;
         alignment: start;
         HorizontalLayout {
             padding-left: 4px;
@@ -130,8 +133,7 @@ export component SettingsPage inherits Rectangle {
             if SystemState.check == "latest": Text { text: @tr("Đang là bản mới nhất"); color: Theme.ok; font-size: 14px; }
             if SystemState.check == "error": Text { text: @tr("Không kiểm tra được, xem lại mạng"); color: Theme.bad; font-size: 14px; }
         }
-        Rise {
-            show: root.visible;
+        VerticalLayout {
             Card {
                 VerticalLayout {
                     Row {
@@ -160,8 +162,8 @@ export component SettingsPage inherits Rectangle {
                     }
                     Line { }
                     HorizontalLayout {
-                        padding-left: 20px;
-                        padding-right: 20px;
+                        padding-left: 24px;
+                        padding-right: 24px;
                         padding-top: 16px;
                         padding-bottom: 16px;
                         spacing: 24px;
@@ -175,7 +177,7 @@ export component SettingsPage inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             Select {
-                                width: 220px;
+                                width: 224px;
                                 options: [{ value: "vi", label: "Tiếng Việt", meta: "" }, { value: "en", label: "English", meta: "" }, { value: "de", label: "Deutsch", meta: "" }, { value: "fr", label: "Français", meta: "" }, { value: "es", label: "Español", meta: "" }, { value: "pt", label: "Português", meta: "" }];
                                 value <=> SystemState.lang;
                                 changed(v) => { SystemState.pick-lang(v); }
@@ -202,8 +204,8 @@ export component UpdateBadge inherits Card {
     visible: SystemState.update-version != "";
     height: self.visible ? lay.preferred-height : 0;
     lay := VerticalLayout {
-        padding: 12px;
-        spacing: 12px;
+        padding: 16px;
+        spacing: 8px;
         HorizontalLayout {
             padding-left: 4px;
             spacing: 8px;
@@ -228,7 +230,7 @@ export component UpdateBadge inherits Card {
 }
 
 export component DonateCard inherits Rectangle {
-    height: 42px;
+    height: 40px;
     border-radius: 12px;
     background: ta.has-hover ? Theme.ink-a(0.05) : transparent;
     animate background { duration: 150ms; }
@@ -240,9 +242,9 @@ export component DonateCard inherits Rectangle {
         }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
         VerticalLayout {
             alignment: center;
             Ico { size: 22px; source: @image-url("../icons/HandHeart-fill.svg"); colorize: #ec4899; }
@@ -260,7 +262,7 @@ export component DonateCard inherits Rectangle {
 
 component UpdateBody inherits VerticalLayout {
     HorizontalLayout {
-        spacing: 12px;
+        spacing: 8px;
         VerticalLayout {
             padding-top: 2px;
             alignment: start;
@@ -294,8 +296,8 @@ component UpdateBody inherits VerticalLayout {
                 width: parent.width;
                 padding-left: 16px;
                 padding-right: 16px;
-                padding-top: 14px;
-                padding-bottom: 14px;
+                padding-top: 16px;
+                padding-bottom: 16px;
                 spacing: 8px;
                 Text {
                     text: @tr("Có gì mới").to-uppercase();
@@ -343,7 +345,7 @@ component UpdateBody inherits VerticalLayout {
         padding-top: 16px;
         padding-left: 4px;
         padding-right: 4px;
-        spacing: 12px;
+        spacing: 8px;
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
@@ -364,7 +366,7 @@ component UpdateBody inherits VerticalLayout {
         Text { text: "\{round(SystemState.ratio * 100)}%"; color: Theme.fg-a(0.6); font-size: 12px; }
     }
     if SystemState.error != "": HorizontalLayout {
-        padding-top: 12px;
+        padding-top: 16px;
         padding-left: 4px;
         Text { text: SystemState.error; color: Theme.bad; font-size: 14px; wrap: word-wrap; }
     }
@@ -402,6 +404,77 @@ export component UpdateModal inherits Modal {
     if !SystemState.donate-open: UpdateBody { }
 }
 
+export component LicenseModal inherits Modal {
+    wide: true;
+    close => { SystemState.license-open = false; }
+    property <bool> vi: SystemState.license-lang == "vi";
+    VerticalLayout {
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.vi ? @tr("Giấy phép sử dụng") : "License";
+                color: Theme.fg;
+                font-size: 18px;
+                font-weight: 600;
+                letter-spacing: -0.45px;
+                vertical-alignment: center;
+            }
+            Segmented {
+                width: 152px;
+                options: [
+                    { value: "vi", label: "Tiếng Việt" },
+                    { value: "en", label: "English" },
+                ];
+                value <=> SystemState.license-lang;
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 160px;
+            preferred-height: 420px;
+            border-radius: 16px;
+            background: Theme.ink-a(0.04);
+            clip: true;
+            ScrollView {
+                content-width: self.visible-width;
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    width: parent.width;
+                    padding: 24px;
+                    Text {
+                        text: root.vi ? SystemState.license-vi : SystemState.license-en;
+                        color: Theme.fg-a(0.8);
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                    Rectangle { height: 12px; }
+                    Text {
+                        text: root.vi ? "Công nghệ sử dụng" : "Technologies used";
+                        color: Theme.fg;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "Rust — MIT / Apache-2.0 (rust-lang.org)\nSlint 1.19 — Royalty-free License 2.0 (slint.dev)\nSkia — BSD-3-Clause (skia.org)";
+                        color: Theme.fg-a(0.8);
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button {
+                text: @tr("Đóng");
+                clicked => { SystemState.license-open = false; }
+            }
+        }
+    }
+}
+
 // Lần đầu mở app: chọn ngôn ngữ và sáng/tối, đổi tới đâu thấy tới đó
 export component Onboarding inherits Rectangle {
     property <string> lang: "vi";
@@ -409,14 +482,14 @@ export component Onboarding inherits Rectangle {
     background: Theme.bg;
     TouchArea { }
     Card {
-        width: 440px;
+        width: 448px;
         height: lay.preferred-height;
         border-radius: 24px;
         lay := VerticalLayout {
             padding: 32px;
-            spacing: 28px;
+            spacing: 24px;
             VerticalLayout {
-                spacing: 12px;
+                spacing: 8px;
                 HorizontalLayout {
                     alignment: center;
                     Image { source: @image-url("../logo-128.png"); width: 64px; height: 64px; }
@@ -469,7 +542,7 @@ export component Onboarding inherits Rectangle {
                 }
             }
             Button {
-                height: 44px;
+                height: 48px;
                 font-size: 15px;
                 text: @tr("Bắt đầu");
                 clicked => { SystemState.start(root.lang, root.theme); }

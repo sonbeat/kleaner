@@ -288,6 +288,7 @@ mod win {
                     let _ = parse(&mut buf, o, i, rs, &mut r);
                     o += rs;
                 }
+                crate::disk::scan::PROGRESS.store(((idx as u64 * 1000) / n as u64).min(990) as u32, std::sync::atomic::Ordering::Relaxed);
                 progress(root, idx as u64);
             }
         }
