@@ -1,6 +1,6 @@
 # Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Ghi ../notices/THIRD_PARTY_NOTICES.txt: liệt kê các crate Rust đóng vào bản build, kèm giấy phép và tác giả.
-Chạy từ thư mục native/: python3 packaging/notices.py"""
+Chạy từ thư mục rust/: python3 packaging/notices.py"""
 import json
 import os
 import subprocess

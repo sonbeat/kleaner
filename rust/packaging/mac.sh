@@ -2,7 +2,7 @@
 # Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 # Đóng gói Kleaner (Rust) cho macOS: một file chạy được cả Intel lẫn Apple Silicon; ký + notarize khi có khoá.
 set -euo pipefail
-cd "$(dirname "$0")/.."             # thư mục native/
+cd "$(dirname "$0")/.."             # thư mục rust/
 ROOT=..                             # thư mục gốc repo (LICENSE, logo, notices)
 VER=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 export MACOSX_DEPLOYMENT_TARGET=11.0
