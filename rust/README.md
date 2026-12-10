@@ -1,6 +1,6 @@
 # Kleaner (Rust + Slint)
 
-Bản viết lại của Kleaner bằng Rust + [Slint](https://slint.dev). Bản Python/React cũ ở thư mục gốc vẫn giữ nguyên.
+Bản viết lại của Kleaner bằng Rust + [Slint](https://slint.dev). Bản Python/React cũ nằm ở nhánh `legacy/python`.
 
 ```
 cargo run            # debug
