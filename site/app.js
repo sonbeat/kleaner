@@ -14,7 +14,7 @@ const L = {
     q2: "Có mất phí không?", a2: "Không. Miễn phí cho mọi người, kể cả công ty.",
     q3: "Có gửi dữ liệu đi đâu không?", a3: "Không. Không cần mạng, không cần tài khoản.",
     q4: "Cập nhật thế nào?", a4: "App tự báo khi có bản mới.", releases: "Các phiên bản", license: "Giấy phép", contact: "Liên hệ" },
-  en: { name: "English", title: "Kleaner - Free up disk space", dltitle: "Kleaner - Download", h1: "Free up disk space",
+  en: { name: "English", title: "Kleaner - Free up disk space", dltitle: "Kleaner - Download", h1: "Free up disk space for vibe coding",
     download: "Download", mac: "macOS 11+", cleans: "What it cleans",
     more: "More tools", t1: "Folder tree: biggest folders", t2: "Uninstall apps you no longer open", t3: "Theme, language, UI size",
     c1: "node_modules of old projects", c2: "npm, pip, Gradle, Cargo caches", c3: "AI models you no longer use",
