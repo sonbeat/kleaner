@@ -1,11 +1,284 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Label } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, Card, BigNum, Select } from "../kit.slint";
+import { ScrollView } from "std-widgets.slint";
+import { DiskState, DRow, DGroup } from "disk-state.slint";
+import { DiskRow, DiskGroup, TreeCard, TickLabel } from "disk-rows.slint";
 
-export global DiskState {
+export { DiskState, DRow, DGroup }
+
+component FastBox inherits TickLabel {
+    checked: DiskState.fast;
+    text: @tr("Tăng tốc");
+    tip: @tr("Yêu cầu quyền Admin");
+    icon: Icons.shield-check;
+    tint: DiskState.fast ? Theme.accent : Theme.fg-a(0.45);
+    enabled: DiskState.busy == "";
+    toggled(v) => { DiskState.set-fast(v); }
+}
+
+component Foot inherits HorizontalLayout {
+    spacing: 8px;
+    min-height: 20px;
+    if DiskState.busy != "": Spinner { y: (parent.height - 15px) / 2; size: 15px; }
+    Text {
+        text: DiskState.status;
+        color: Theme.fg-a(0.55);
+        font-size: 14px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+component ScanBtn inherits Button {
+    in property <string> mode;
+    property <bool> busy: DiskState.busy != "";
+    variant: busy ? "secondary" : "primary";
+    enabled: DiskState.root != "";
+    icon: busy ? @image-url("../icons/Stop-fill.svg") : DiskState.scanned ? @image-url("../icons/ArrowsClockwise-bold.svg") : Icons.search;
+    text: busy ? @tr("Dừng")
+        : mode == "tree" ? (DiskState.scanned ? @tr("Quét lại") : @tr("Quét thư mục"))
+        : DiskState.scanned ? @tr("Phân tích lại") : @tr("Bắt đầu phân tích");
+    clicked => { DiskState.scan(mode); }
+}
+
+component DriveSelect inherits Select {
+    options: DiskState.drives;
+    value <=> DiskState.root;
+    enabled: DiskState.busy == "";
+    changed(v) => { DiskState.pick-drive(v); }
+}
+
+component DeepHead inherits Card {
+    property <bool> low: DiskState.total > 0 && DiskState.free < DiskState.total * 0.1;
+    border-radius: 24px;
+    VerticalLayout {
+        padding: 28px;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                alignment: end;
+                spacing: 12px;
+                BigNum {
+                    label: DiskState.scanned ? @tr("Gợi ý xoá được") : @tr("Ổ {0} đã dùng", DiskState.root);
+                    bytes: DiskState.scanned ? DiskState.can : DiskState.used;
+                }
+                Text {
+                    text: DiskState.total > 0 ? @tr("Trống {0} / {1}", Util.fmt-size(DiskState.free), Util.fmt-size(DiskState.total)) : "";
+                    color: Theme.fg-a(0.55);
+                    font-size: 14px;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: end;
+                spacing: 12px;
+                if DiskState.win: HorizontalLayout {
+                    alignment: end;
+                    FastBox { }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    DriveSelect { width: 176px; }
+                    ScanBtn { mode: "deep"; }
+                }
+            }
+        }
+        Rectangle { height: 28px; }
+        Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: Theme.ink-a(0.05);
+            clip: true;
+            Rectangle {
+                x: 0;
+                height: 100%;
+                width: DiskState.total > 0 ? parent.width * DiskState.used / DiskState.total : 0;
+                border-radius: 5px;
+                background: root.low ? #ef4444 : Theme.accent;
+                animate width { duration: 500ms; easing: ease-out; }
+            }
+        }
+        if DiskState.busy != "" || DiskState.status != "": VerticalLayout {
+            padding-top: 12px;
+            Foot { }
+        }
+    }
+}
+
+component TreeHead inherits Card {
+    border-radius: 24px;
+    VerticalLayout {
+        padding-left: 28px;
+        padding-right: 28px;
+        padding-top: 36px;
+        padding-bottom: 36px;
+        spacing: 16px;
+        Text {
+            text: @tr("Chọn ổ để phân tích");
+            color: Theme.fg;
+            font-size: 18px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            DriveSelect { width: 256px; }
+        }
+        if DiskState.win: HorizontalLayout {
+            alignment: center;
+            FastBox { }
+        }
+        HorizontalLayout {
+            alignment: center;
+            ScanBtn { mode: "tree"; width: 256px; }
+        }
+        if DiskState.busy != "" || DiskState.status != "": HorizontalLayout {
+            alignment: center;
+            Foot { horizontal-stretch: 0; }
+        }
+    }
+}
+
+component SelBar inherits Rectangle {
+    in property <string> mode;
+    property <int> n: mode == "tree" ? DiskState.tree-n : DiskState.deep-n;
+    property <string> size: mode == "tree" ? DiskState.tree-size : DiskState.deep-size;
+    height: 64px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.ink-a(0.1);
+    background: Theme.bar.with-alpha(0.92);
+    drop-shadow-color: Theme.dark ? #000000aa : #0000002a;
+    drop-shadow-blur: 28px;
+    drop-shadow-offset-y: 12px;
+    TouchArea { }
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 12px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            if root.n > 0: Text {
+                text: @tr("Đã chọn {0} mục", root.n) + " · ";
+                color: Theme.fg-a(0.7);
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+            if root.n > 0: Text {
+                text: root.size;
+                color: Theme.fg;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            if root.n == 0: Text {
+                text: @tr("Tích vào mục muốn xoá");
+                color: Theme.fg-a(0.7);
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Button {
+            variant: "ghost";
+            horizontal-stretch: 0;
+            text: @tr("Bỏ chọn");
+            enabled: root.n > 0;
+            clicked => { DiskState.clear(root.mode); }
+        }
+        TickLabel {
+            checked: DiskState.perm;
+            text: @tr("Xoá vĩnh viễn");
+            tip: @tr("Không vào Thùng rác, không thể khôi phục");
+            icon: Icons.warning-circle;
+            tint: DiskState.perm ? #ef4444 : Theme.fg-a(0.45);
+            enabled: DiskState.busy == "";
+            toggled(v) => { DiskState.perm = v; }
+        }
+        if DiskState.busy == "delete": Button {
+            variant: "secondary";
+            horizontal-stretch: 0;
+            icon: @image-url("../icons/Stop-fill.svg");
+            text: @tr("Dừng");
+            clicked => { DiskState.cancel(); }
+        }
+        if DiskState.busy != "delete": Button {
+            variant: "danger";
+            horizontal-stretch: 0;
+            enabled: root.n > 0 && DiskState.busy == "";
+            icon: Icons.trash;
+            text: root.n > 0 ? @tr("Xoá {0}", root.size) : @tr("Xoá");
+            clicked => { DiskState.del-sel(root.mode); }
+        }
+    }
 }
 
 // mode: "deep" | "tree"
 export component DiskPage inherits Rectangle {
     in property <string> mode: "deep";
-    Label { text: root.mode == "tree" ? @tr("Cây thư mục") : @tr("Dọn chuyên sâu"); }
+    property <length> cw: min(root.width - 64px, mode == "tree" ? 1024px : 896px);
+    if root.mode == "deep": Rectangle {
+        sv := ScrollView {
+            content-width: self.visible-width;
+            content-height: lay.preferred-height;
+            lay := VerticalLayout {
+                width: sv.visible-width;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 20px;
+                HorizontalLayout {
+                    alignment: center;
+                    DeepHead { width: root.cw; }
+                }
+                if DiskState.scanned && DiskState.groups.length == 0: HorizontalLayout {
+                    alignment: center;
+                    Card {
+                        width: root.cw;
+                        height: 54px;
+                        Text {
+                            x: 20px;
+                            text: @tr("Không còn gì để gợi ý.");
+                            color: Theme.fg-a(0.5);
+                            font-size: 14px;
+                        }
+                    }
+                }
+                if DiskState.scanned: VerticalLayout {
+                    spacing: 12px;
+                    for g[i] in DiskState.groups: HorizontalLayout {
+                        alignment: center;
+                        DiskGroup { width: root.cw; g: g; index: i; }
+                    }
+                }
+                ph := Rectangle { height: DiskState.scanned ? 64px : 0; }
+            }
+        }
+        if DiskState.scanned: SelBar {
+            mode: "deep";
+            x: (root.width - root.cw) / 2;
+            y: min(ph.absolute-position.y - root.absolute-position.y, root.height - 84px);
+            width: root.cw;
+        }
+    }
+    if root.mode == "tree": VerticalLayout {
+        padding-top: 24px;
+        padding-bottom: 20px;
+        spacing: 20px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            TreeHead { width: root.cw; }
+        }
+        if DiskState.scanned: HorizontalLayout {
+            alignment: center;
+            vertical-stretch: 1;
+            TreeCard { width: root.cw; }
+        }
+        if DiskState.scanned: HorizontalLayout {
+            alignment: center;
+            SelBar { width: root.cw; mode: "tree"; }
+        }
+    }
 }

@@ -1,0 +1,374 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Icons, Util, Ico, Tip, Card } from "../kit.slint";
+import { ListView } from "std-widgets.slint";
+import { DiskState, DRow, DGroup } from "disk-state.slint";
+
+// Ô tích tròn, không tự đổi trạng thái (Rust giữ lựa chọn)
+export component Tick inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> mixed;
+    in property <bool> hover;
+    callback toggled(bool);
+    property <bool> on: checked || mixed;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: on || ta.has-hover || hover ? Theme.accent : Theme.tick;
+    background: on ? Theme.accent : transparent;
+    animate background, border-color { duration: 150ms; }
+    if root.on: Ico {
+        size: 11px;
+        source: root.checked ? Icons.check : Icons.minus;
+        colorize: Theme.on-accent;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+// Ô tích + chữ + icon có chú thích
+export component TickLabel inherits Rectangle {
+    in property <bool> checked;
+    in property <string> text;
+    in property <image> icon;
+    in property <string> tip;
+    in property <color> tint;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    opacity: enabled ? 1 : 0.4;
+    min-width: lay.preferred-width;
+    max-width: lay.preferred-width;
+    min-height: 20px;
+    lay := HorizontalLayout {
+        spacing: 6px;
+        Rectangle {
+            min-width: inner.preferred-width;
+            inner := HorizontalLayout {
+                spacing: 12px;
+                Tick { y: (parent.height - 20px) / 2; checked: root.checked; hover: ta.has-hover && root.enabled; }
+                Text {
+                    text: root.text;
+                    color: Theme.fg-a(0.75);
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+            }
+            ta := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: root.enabled ? pointer : default;
+                clicked => { root.toggled(!root.checked); }
+            }
+        }
+        Tip { y: (parent.height - 17px) / 2; text: root.tip; icon: root.icon; size: 17px; tint: root.tint; }
+    }
+}
+
+component RowBtn inherits Rectangle {
+    in property <image> icon;
+    in property <bool> danger;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: !ta.has-hover ? transparent : danger ? #ef44441a : Theme.ink-a(0.08);
+    animate background { duration: 150ms; }
+    Ico {
+        size: 18px;
+        source: root.icon;
+        colorize: !ta.has-hover ? Theme.fg-a(0.5) : root.danger ? #ef4444 : Theme.fg;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component DiskRow inherits Rectangle {
+    in property <DRow> r;
+    in property <string> mode;
+    property <bool> lock: !r.deletable && r.locks && r.path != "";
+    height: r.tree ? (r.note != "" ? 49px : 40px) : (r.note != "" ? 57px : 48px);
+    border-radius: r.tree ? 8px : 12px;
+    background: ta.has-hover ? Theme.ink-a(0.04) : transparent;
+    animate background { duration: 150ms; }
+    ta := TouchArea {
+        mouse-cursor: root.r.tree && root.r.kids ? pointer : default;
+        clicked => {
+            if root.r.tree && root.r.kids {
+                DiskState.expand(root.r.path);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px + (root.r.tree ? root.r.depth * 20px : 0px);
+        padding-right: 12px;
+        spacing: 12px;
+        if root.r.tree: Rectangle {
+            width: 10px;
+            if root.r.kids: Ico {
+                x: 1.5px;
+                size: 13px;
+                source: Icons.caret-right;
+                colorize: Theme.fg-a(0.45);
+                transform-rotation: root.r.open ? 90deg : 0deg;
+                animate transform-rotation { duration: 150ms; }
+            }
+        }
+        if root.r.deletable: Tick {
+            y: (parent.height - 20px) / 2;
+            checked: root.r.checked;
+            toggled(v) => { DiskState.toggle(root.mode, root.r.path, v); }
+        }
+        if root.lock: Rectangle {
+            width: 20px;
+            Tip { text: @tr("Thư mục quan trọng, Kleaner không cho xoá"); icon: Icons.lock; size: 16px; tint: Theme.fg-a(0.35); }
+        }
+        if !root.r.deletable && !root.lock: Rectangle { width: 20px; }
+        if root.r.tree: Ico {
+            y: (parent.height - 18px) / 2;
+            size: 18px;
+            source: root.r.kids || root.r.path == "" ? Icons.folder : @image-url("../icons/File-fill.svg");
+            colorize: root.r.kids || root.r.path == "" ? (root.r.path != "" ? Theme.accent.with-alpha(0.8) : Theme.fg-a(0.3)) : Theme.fg-a(0.4);
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                height: 22px;
+                text: root.r.name;
+                color: root.r.path != "" ? Theme.fg-a(0.9) : Theme.fg-a(0.45);
+                font-size: 15px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            if root.r.note != "": Text {
+                height: 19px;
+                text: root.r.note;
+                color: root.r.warn ? Theme.warn : Theme.fg-a(0.5);
+                font-size: 13px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            y: (parent.height - 6px) / 2;
+            width: 80px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.ink-a(0.06);
+            clip: true;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.r.pct;
+                height: 100%;
+                border-radius: 3px;
+                background: Theme.accent.with-alpha(0.8);
+            }
+        }
+        Text {
+            width: 80px;
+            text: root.r.size;
+            color: Theme.fg;
+            font-size: 15px;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        if root.r.tree: Text {
+            width: 48px;
+            text: root.r.pct-text;
+            color: Theme.fg-a(0.6);
+            font-size: 14px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        if root.r.path != "": RowBtn {
+            y: (parent.height - 32px) / 2;
+            icon: Icons.folder-open;
+            clicked => { Util.open-path(root.r.path, !root.r.kids); }
+        }
+        if root.r.path == "": Rectangle { width: 32px; }
+        if root.r.path != "" && root.r.deletable: RowBtn {
+            y: (parent.height - 32px) / 2;
+            icon: Icons.trash;
+            danger: true;
+            clicked => { DiskState.del-one(root.mode, root.r.path); }
+        }
+        if root.r.path == "" || !root.r.deletable: Rectangle { width: 32px; }
+    }
+}
+
+export component DiskGroup inherits Card {
+    in property <DGroup> g;
+    in property <int> index;
+    property <bool> open;
+    clip: true;
+    VerticalLayout {
+        Rectangle {
+            height: 52px;
+            background: hta.has-hover ? Theme.ink-a(0.03) : transparent;
+            hta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open = !root.open; }
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                if root.g.has-check: Tick {
+                    y: (parent.height - 20px) / 2;
+                    checked: root.g.checked;
+                    mixed: root.g.mixed;
+                    toggled(v) => { DiskState.toggle-group(root.index, v); }
+                }
+                if !root.g.has-check: Rectangle { width: 20px; }
+                Ico {
+                    y: (parent.height - 22px) / 2;
+                    size: 22px;
+                    source: Icons.group(root.g.group);
+                    colorize: Icons.color(root.g.group);
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.g.title;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    font-weight: 600;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.g.on-size != "": Text {
+                        text: "/ " + root.g.total;
+                        color: Theme.fg-a(0.35);
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.g.on-size != "" ? root.g.on-size : root.g.total;
+                        color: root.g.on-size != "" ? Theme.fg : Theme.fg-a(0.6);
+                        font-size: 15px;
+                        font-weight: root.g.on-size != "" ? 600 : 400;
+                        vertical-alignment: center;
+                    }
+                }
+                Ico {
+                    y: (parent.height - 16px) / 2;
+                    size: 16px;
+                    source: Icons.caret-down;
+                    colorize: Theme.fg-a(0.45);
+                    transform-rotation: root.open ? 180deg : 0deg;
+                    animate transform-rotation { duration: 200ms; }
+                }
+            }
+        }
+        if root.open: Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+        if root.open: VerticalLayout {
+            padding: 6px;
+            for r in root.g.rows: DiskRow { r: r; mode: "deep"; }
+        }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <string> value;
+    in property <string> text;
+    property <bool> on: DiskState.view == value;
+    height: 32px;
+    width: t.preferred-width + 28px;
+    border-radius: 8px;
+    background: on ? Theme.ink-a(0.1) : transparent;
+    animate background { duration: 150ms; }
+    t := Text {
+        text: root.text;
+        color: root.on || ta.has-hover ? Theme.fg : Theme.fg-a(0.55);
+        font-size: 14px;
+        font-weight: 500;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { DiskState.set-view(root.value); }
+    }
+}
+
+export component TreeCard inherits Card {
+    property <bool> dir: DiskState.view == "dir";
+    property <bool> has: DiskState.rows.length > 0;
+    preferred-height: 76px + (dir && has ? 30px : 0) + (has ? DiskState.rows-h : 46px);
+    max-height: self.preferred-height;
+    min-height: 200px;
+    clip: true;
+    VerticalLayout {
+        HorizontalLayout {
+            height: 62px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                if root.dir && DiskState.dir-name != "": Text {
+                    text: DiskState.dir-name + " · ";
+                    color: Theme.fg-a(0.7);
+                    font-size: 15px;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if root.dir && DiskState.dir-name != "": Text {
+                    text: DiskState.dir-total;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Rectangle {
+                y: 10px;
+                height: 42px;
+                width: tabs.preferred-width;
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: Theme.ink-a(0.08);
+                tabs := HorizontalLayout {
+                    padding: 5px;
+                    Tab { value: "dir"; text: @tr("Thư mục"); }
+                    Tab { value: "big"; text: @tr("File lớn nhất"); }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.ink-a(0.08); }
+        VerticalLayout {
+            padding: 6px;
+            if root.dir && root.has: HorizontalLayout {
+                height: 30px;
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 4px;
+                padding-bottom: 6px;
+                spacing: 12px;
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    padding-left: 84px;
+                    Text { text: @tr("Tên"); color: Theme.fg-a(0.5); font-size: 13px; vertical-alignment: center; }
+                }
+                Rectangle { width: 80px; }
+                Text { width: 80px; text: @tr("Dung lượng"); color: Theme.fg-a(0.5); font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                Text { width: 48px; text: @tr("% cha"); color: Theme.fg-a(0.5); font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                Rectangle { width: 76px; }
+            }
+            if !root.has: HorizontalLayout {
+                padding-left: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                Text { text: @tr("Trống."); color: Theme.fg-a(0.45); font-size: 14px; height: 22px; vertical-alignment: center; }
+            }
+            ListView {
+                vertical-stretch: 1;
+                for r in DiskState.rows: DiskRow { r: r; mode: "tree"; }
+            }
+        }
+    }
+}
