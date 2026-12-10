@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { ScrollView, ListView } from "std-widgets.slint";
-import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, BigNum, Modal } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, BigNum, Modal, Rise } from "../kit.slint";
 
 export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
@@ -408,7 +408,7 @@ export component QuickPage inherits Rectangle {
                 padding-top: 24px;
                 padding-bottom: 32px;
                 spacing: 20px;
-                Hero { }
+                Rise { show: root.visible; Hero { } }
                 HorizontalLayout {
                     padding-left: 4px;
                     padding-right: 4px;
@@ -450,10 +450,14 @@ export component QuickPage inherits Rectangle {
                 VerticalLayout {
                     spacing: 12px;
                     padding-bottom: 24px;
-                    for g in QuickState.groups: Group {
-                        g: g;
-                        checked <=> g.checked;
-                        scanning: QuickState.mode == "scan";
+                    for g[i] in QuickState.groups: Rise {
+                        show: root.visible;
+                        delay: i * 40ms;
+                        Group {
+                            g: g;
+                            checked <=> g.checked;
+                            scanning: QuickState.mode == "scan";
+                        }
                     }
                 }
             }

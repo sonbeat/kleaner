@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Util, Opt, Ico, Spinner, Label, Button, Modal, Field } from "kit.slint";
+import { Theme, Icons, Util, Opt, Ico, Spinner, Label, Button, Modal, Field, Rise, Pop } from "kit.slint";
 import { QuickState, QuickPage } from "pages/quick.slint";
 import { DiskState, DiskPage } from "pages/disk.slint";
 import { AppsState, AppsPage } from "pages/apps.slint";
@@ -42,7 +42,7 @@ component NavItem inherits Rectangle {
     in property <Nav> nav;
     in property <bool> busy;
     property <bool> active: App.page == nav.key;
-    height: 42px;
+    height: 46px;
     border-radius: 12px;
     background: active ? Theme.nav : ta.has-hover ? Theme.ink-a(0.05) : transparent;
     drop-shadow-color: active ? Theme.nav-shadow : transparent;
@@ -67,8 +67,8 @@ component NavItem inherits Rectangle {
             horizontal-stretch: 1;
             text: root.nav.name;
             color: root.active || ta.has-hover ? Theme.fg : Theme.fg-a(0.8);
-            font-size: 14px;
-            font-weight: 500;
+            font-size: 20px;
+            font-weight: 600;
             vertical-alignment: center;
         }
         if root.busy && !root.active: Spinner { y: (parent.height - 14px) / 2; size: 14px; }
@@ -174,7 +174,9 @@ export component AppWindow inherits Window {
                 padding-top: 12px;
                 padding-bottom: 20px;
                 spacing: 10px;
-                Image { source: @image-url("logo.png"); width: 28px; height: 28px; }
+                Pop {
+                    Image { source: @image-url("logo.png"); width: 28px; height: 28px; }
+                }
                 Text {
                     text: "Kleaner";
                     color: Theme.fg;
@@ -184,9 +186,12 @@ export component AppWindow inherits Window {
                     vertical-alignment: center;
                 }
             }
-            for n in root.navs: NavItem {
-                nav: n;
-                busy: App.is-busy(n.key);
+            for n[i] in root.navs: Rise {
+                delay: 60ms + i * 40ms;
+                NavItem {
+                    nav: n;
+                    busy: App.is-busy(n.key);
+                }
             }
             Rectangle { vertical-stretch: 1; }
             VerticalLayout {

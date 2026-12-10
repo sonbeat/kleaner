@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Ico, Button, Modal, Card, Segmented, SegOpt } from "../kit.slint";
+import { Theme, Icons, Ico, Button, Modal, Card, Segmented, SegOpt, Rise } from "../kit.slint";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { DonateBody } from "donate.slint";
 
@@ -130,39 +130,42 @@ export component SettingsPage inherits Rectangle {
             if SystemState.check == "latest": Text { text: @tr("Đang là bản mới nhất"); color: Theme.ok; font-size: 14px; }
             if SystemState.check == "error": Text { text: @tr("Không kiểm tra được, xem lại mạng"); color: Theme.bad; font-size: 14px; }
         }
-        Card {
-            VerticalLayout {
-                Row {
-                    title: @tr("Giao diện");
-                    hint: @tr("Sáng, tối hoặc tự động theo máy");
-                    options: [
-                        { value: "light", label: @tr("Sáng"), icon: @image-url("../icons/Sun-fill.svg") },
-                        { value: "dark", label: @tr("Tối"), icon: @image-url("../icons/Moon-fill.svg") },
-                        { value: "auto", label: @tr("Tự động"), icon: @image-url("../icons/CircleHalf-fill.svg") },
-                    ];
-                    value <=> SystemState.theme;
-                    picked(v) => { SystemState.pick-theme(v); }
-                }
-                Line { }
-                Row {
-                    title: @tr("Cỡ giao diện");
-                    hint: @tr("Cả cửa sổ thu nhỏ cho gọn hoặc phóng to cho dễ đọc");
-                    options: [
-                        { value: "0.8", label: "80%" },
-                        { value: "0.9", label: "90%" },
-                        { value: "1", label: "100%" },
-                        { value: "1.1", label: "110%" },
-                    ];
-                    value <=> SystemState.scale;
-                    picked(v) => { SystemState.pick-scale(v); }
-                }
-                Line { }
-                Row {
-                    title: @tr("Ngôn ngữ");
-                    hint: @tr("Đổi ngôn ngữ sẽ tải lại giao diện");
-                    options: [{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }];
-                    value <=> SystemState.lang;
-                    picked(v) => { SystemState.pick-lang(v); }
+        Rise {
+            show: root.visible;
+            Card {
+                VerticalLayout {
+                    Row {
+                        title: @tr("Giao diện");
+                        hint: @tr("Sáng, tối hoặc tự động theo máy");
+                        options: [
+                            { value: "light", label: @tr("Sáng"), icon: @image-url("../icons/Sun-fill.svg") },
+                            { value: "dark", label: @tr("Tối"), icon: @image-url("../icons/Moon-fill.svg") },
+                            { value: "auto", label: @tr("Tự động"), icon: @image-url("../icons/CircleHalf-fill.svg") },
+                        ];
+                        value <=> SystemState.theme;
+                        picked(v) => { SystemState.pick-theme(v); }
+                    }
+                    Line { }
+                    Row {
+                        title: @tr("Cỡ giao diện");
+                        hint: @tr("Cả cửa sổ thu nhỏ cho gọn hoặc phóng to cho dễ đọc");
+                        options: [
+                            { value: "0.8", label: "80%" },
+                            { value: "0.9", label: "90%" },
+                            { value: "1", label: "100%" },
+                            { value: "1.1", label: "110%" },
+                        ];
+                        value <=> SystemState.scale;
+                        picked(v) => { SystemState.pick-scale(v); }
+                    }
+                    Line { }
+                    Row {
+                        title: @tr("Ngôn ngữ");
+                        hint: @tr("Đổi ngôn ngữ sẽ tải lại giao diện");
+                        options: [{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }];
+                        value <=> SystemState.lang;
+                        picked(v) => { SystemState.pick-lang(v); }
+                    }
                 }
             }
         }

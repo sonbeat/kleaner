@@ -25,6 +25,51 @@ export component Spinner inherits Rectangle {
     }
 }
 
+// hiện dần + trượt lên 6px
+export component Rise {
+    in property <bool> show: true;
+    in property <duration> delay;
+    property <bool> ready;
+    property <bool> on: ready && show;
+    init => { ready = true; }
+    min-width: lay.min-width;
+    min-height: lay.min-height;
+    max-width: lay.max-width;
+    max-height: lay.max-height;
+    preferred-width: lay.preferred-width;
+    preferred-height: lay.preferred-height;
+    horizontal-stretch: lay.horizontal-stretch;
+    vertical-stretch: lay.vertical-stretch;
+    Rectangle {
+        y: root.on ? 0 : 6px;
+        opacity: root.on ? 1 : 0;
+        animate y, opacity { duration: 300ms; delay: root.delay; easing: ease-out; }
+        lay := VerticalLayout { @children }
+    }
+}
+
+// phóng từ 40% có nảy
+export component Pop {
+    in property <bool> show: true;
+    in property <duration> delay;
+    property <bool> ready;
+    property <bool> on: ready && show;
+    init => { ready = true; }
+    min-width: lay.min-width;
+    min-height: lay.min-height;
+    max-width: lay.max-width;
+    max-height: lay.max-height;
+    preferred-width: lay.preferred-width;
+    preferred-height: lay.preferred-height;
+    Rectangle {
+        opacity: root.on ? 1 : 0;
+        transform-scale: root.on ? 1 : 0.4;
+        animate opacity { duration: 150ms; delay: root.delay; }
+        animate transform-scale { duration: 220ms; delay: root.delay; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
+        lay := VerticalLayout { @children }
+    }
+}
+
 export component Label inherits Text {
     color: Theme.fg;
     font-size: Theme.text;
@@ -33,7 +78,7 @@ export component Label inherits Text {
 }
 
 // variant: primary | secondary | ghost | danger
-export component Button inherits Rectangle {
+export component Button {
     in property <string> text;
     in property <string> variant: "primary";
     in property <image> icon;
@@ -45,32 +90,39 @@ export component Button inherits Rectangle {
     property <bool> hover: ta.has-hover && on;
     height: 40px;
     min-width: lay.preferred-width;
-    border-radius: 12px;
-    background: variant == "primary" ? (hover ? Theme.accent.brighter(0.12) : Theme.accent)
-        : variant == "danger" ? (!on ? Theme.ink-a(0.07) : hover ? Theme.danger-hi : Theme.danger)
-        : variant == "ghost" ? (hover ? Theme.ink-a(0.05) : transparent) : transparent;
-    border-width: variant == "secondary" ? 1px : 0;
-    border-color: hover ? Theme.accent : Theme.ink-a(0.12);
-    opacity: on || variant == "danger" ? 1 : 0.4;
-    drop-shadow-color: variant == "primary" && hover ? #7c6dff70 : transparent;
-    drop-shadow-blur: 20px;
-    drop-shadow-offset-y: 8px;
-    animate background, border-color, drop-shadow-color { duration: 200ms; }
+    preferred-width: lay.preferred-width;
+    horizontal-stretch: 0;
     property <color> ink: variant == "primary" ? Theme.on-accent : variant == "danger" ? (on ? #ffffff : Theme.fg-a(0.4))
         : variant == "ghost" ? (hover ? Theme.fg : Theme.fg-a(0.7)) : Theme.fg;
-    lay := HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 8px;
-        alignment: center;
-        if loading: Spinner { y: (parent.height - 16px) / 2; colorize: root.ink; }
-        if !loading && root.icon.width > 0: Ico { y: (parent.height - 18px) / 2; size: 18px; source: root.icon; colorize: root.ink; }
-        if root.text != "": Text {
-            text: root.text;
-            color: root.ink;
-            font-size: root.font-size;
-            font-weight: 500;
-            vertical-alignment: center;
+    bg := Rectangle {
+        y: root.hover && !ta.pressed ? -1px : 0;
+        transform-scale: ta.pressed && root.on ? 0.98 : 1;
+        border-radius: 12px;
+        background: root.variant == "primary" ? (root.hover ? Theme.accent.brighter(0.12) : Theme.accent)
+            : root.variant == "danger" ? (!root.on ? Theme.ink-a(0.07) : root.hover ? Theme.danger-hi : Theme.danger)
+            : root.variant == "ghost" ? (root.hover ? Theme.ink-a(0.05) : transparent) : transparent;
+        border-width: root.variant == "secondary" ? 1px : 0;
+        border-color: root.hover ? Theme.accent : Theme.ink-a(0.12);
+        opacity: root.on || root.variant == "danger" ? 1 : 0.4;
+        drop-shadow-color: root.variant == "primary" && root.hover ? #7c6dff70 : transparent;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
+        animate background, border-color, drop-shadow-color, y { duration: 200ms; }
+        animate transform-scale { duration: 100ms; }
+        lay := HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 8px;
+            alignment: center;
+            if root.loading: Spinner { y: (parent.height - 16px) / 2; colorize: root.ink; }
+            if !root.loading && root.icon.width > 0: Ico { y: (parent.height - 18px) / 2; size: 18px; source: root.icon; colorize: root.ink; }
+            if root.text != "": Text {
+                text: root.text;
+                color: root.ink;
+                font-size: root.font-size;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
         }
     }
     ta := TouchArea {
@@ -128,10 +180,14 @@ export component Checkbox inherits Rectangle {
             border-color: root.on ? Theme.accent : ta.has-hover && root.enabled ? Theme.accent : Theme.tick;
             background: root.on ? Theme.accent : transparent;
             animate background, border-color { duration: 150ms; }
-            if root.checked || root.mixed: Ico {
+            Ico {
                 size: 11px;
-                source: root.checked ? Icons.check : Icons.minus;
+                source: root.mixed && !root.checked ? Icons.minus : Icons.check;
                 colorize: Theme.on-accent;
+                opacity: root.on ? 1 : 0;
+                transform-scale: root.on ? 1 : 0.4;
+                animate opacity { duration: 120ms; }
+                animate transform-scale { duration: 220ms; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
             }
         }
         if root.text != "": Text {
@@ -233,6 +289,9 @@ export component GroupCard inherits Card {
         if root.open: Rectangle { height: 1px; background: Theme.ink-a(0.06); }
         Rectangle {
             height: root.open ? body.preferred-height : 0;
+            opacity: root.open ? 1 : 0;
+            animate height { duration: 220ms; easing: ease-out; }
+            animate opacity { duration: 260ms; easing: ease-out; }
             clip: true;
             body := VerticalLayout {
                 padding: 6px;
@@ -525,8 +584,13 @@ export component Modal inherits Rectangle {
     in property <bool> closable: true;
     in property <bool> grab-focus: true;
     callback close;
-    background: Theme.overlay;
-    init => { if grab-focus { fs.focus(); } }
+    property <bool> ready;
+    background: ready ? Theme.overlay : transparent;
+    animate background { duration: 200ms; }
+    init => {
+        ready = true;
+        if grab-focus { fs.focus(); }
+    }
     TouchArea {
         clicked => { if root.closable { root.close(); } }
     }
@@ -539,7 +603,9 @@ export component Modal inherits Rectangle {
         }
         dlg := Rectangle {
             x: 0;
-            y: 0;
+            y: root.ready ? 0 : 8px;
+            opacity: root.ready ? 1 : 0;
+            animate y, opacity { duration: 260ms; easing: ease-out; }
             width: min(root.width - 48px, root.wide ? 672px : 448px);
             height: min(box.preferred-height, root.height * 0.85);
             border-radius: 24px;

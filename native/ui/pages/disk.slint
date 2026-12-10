@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Util, Ico, Spinner, Button, Card, BigNum, Select } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, Card, BigNum, Select, Rise } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 import { DiskState, DRow, DGroup } from "disk-state.slint";
 import { DiskRow, DiskGroup, TreeCard, TickLabel } from "disk-rows.slint";
@@ -218,7 +218,7 @@ component SelBar inherits Rectangle {
 // mode: "deep" | "tree"
 export component DiskPage inherits Rectangle {
     in property <string> mode: "deep";
-    property <length> cw: min(root.width - 64px, mode == "tree" ? 1024px : 896px);
+    property <length> cw: min(root.width - 64px, mode == "tree" ? 960px : 832px);
     if root.mode == "deep": Rectangle {
         sv := ScrollView {
             content-width: self.visible-width;
@@ -230,7 +230,7 @@ export component DiskPage inherits Rectangle {
                 spacing: 20px;
                 HorizontalLayout {
                     alignment: center;
-                    DeepHead { width: root.cw; }
+                    Rise { show: root.visible; DeepHead { width: root.cw; } }
                 }
                 if DiskState.scanned && DiskState.groups.length == 0: HorizontalLayout {
                     alignment: center;
@@ -249,7 +249,7 @@ export component DiskPage inherits Rectangle {
                     spacing: 12px;
                     for g[i] in DiskState.groups: HorizontalLayout {
                         alignment: center;
-                        DiskGroup { width: root.cw; g: g; index: i; }
+                        Rise { show: root.visible; delay: i * 40ms; DiskGroup { width: root.cw; g: g; index: i; } }
                     }
                 }
                 ph := Rectangle { height: DiskState.scanned ? 64px : 0; }
@@ -269,12 +269,12 @@ export component DiskPage inherits Rectangle {
         alignment: start;
         HorizontalLayout {
             alignment: center;
-            TreeHead { width: root.cw; }
+            Rise { show: root.visible; TreeHead { width: root.cw; } }
         }
         if DiskState.scanned: HorizontalLayout {
             alignment: center;
             vertical-stretch: 1;
-            TreeCard { width: root.cw; }
+            Rise { show: root.visible; vertical-stretch: 1; TreeCard { width: root.cw; } }
         }
         if DiskState.scanned: HorizontalLayout {
             alignment: center;

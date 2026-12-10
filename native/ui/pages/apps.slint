@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Util, Ico, Spinner, Button, Card, BigNum } from "../kit.slint";
+import { Theme, Util, Ico, Spinner, Button, Card, BigNum, Rise } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct AppRow { name: string, size: float, ago: string, icon: image }
@@ -105,42 +105,45 @@ export component AppsPage inherits Rectangle {
             padding-bottom: 32px;
             spacing: 20px;
             alignment: start;
-            Card {
-                border-radius: 24px;
-                VerticalLayout {
-                    padding: 28px;
-                    spacing: 16px;
-                    HorizontalLayout {
-                        spacing: 24px;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 12px;
-                            BigNum {
-                                label: @tr("App lâu không dùng");
-                                bytes: AppsState.total;
+            Rise {
+                show: root.visible;
+                Card {
+                    border-radius: 24px;
+                    VerticalLayout {
+                        padding: 28px;
+                        spacing: 16px;
+                        HorizontalLayout {
+                            spacing: 24px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 12px;
+                                BigNum {
+                                    label: @tr("App lâu không dùng");
+                                    bytes: AppsState.total;
+                                }
+                                Text {
+                                    text: AppsState.loading ? @tr("Đang đọc danh sách app...") : @tr("{0} app trên 60 ngày chưa mở", AppsState.apps.length);
+                                    color: Theme.fg-a(0.55);
+                                    font-size: 14px;
+                                }
                             }
-                            Text {
-                                text: AppsState.loading ? @tr("Đang đọc danh sách app...") : @tr("{0} app trên 60 ngày chưa mở", AppsState.apps.length);
-                                color: Theme.fg-a(0.55);
-                                font-size: 14px;
+                            VerticalLayout {
+                                alignment: end;
+                                Button {
+                                    variant: "secondary";
+                                    icon: @image-url("../icons/ArrowsClockwise-bold.svg");
+                                    text: @tr("Làm mới");
+                                    enabled: !AppsState.loading;
+                                    clicked => { AppsState.refresh(); }
+                                }
                             }
                         }
-                        VerticalLayout {
-                            alignment: end;
-                            Button {
-                                variant: "secondary";
-                                icon: @image-url("../icons/ArrowsClockwise-bold.svg");
-                                text: @tr("Làm mới");
-                                enabled: !AppsState.loading;
-                                clicked => { AppsState.refresh(); }
-                            }
+                        if AppsState.msg != "": Text {
+                            text: AppsState.msg;
+                            color: Theme.fg-a(0.7);
+                            font-size: 14px;
+                            wrap: word-wrap;
                         }
-                    }
-                    if AppsState.msg != "": Text {
-                        text: AppsState.msg;
-                        color: Theme.fg-a(0.7);
-                        font-size: 14px;
-                        wrap: word-wrap;
                     }
                 }
             }
