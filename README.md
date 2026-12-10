@@ -5,8 +5,8 @@
 <h1 align="center">Kleaner</h1>
 
 <p align="center">
-  <b>Giải phóng dung lượng ổ cứng.</b><br>
-  Tải về mới nhất cho Windows và macOS.
+  <b>Phần mềm giải phóng dung lượng ổ cứng cho dân dev, vibe coding và người dùng phổ thông.</b><br>
+  Mã nguồn mở, miễn phí sử dụng.
 </p>
 
 <p align="center">
@@ -19,7 +19,6 @@
   <a href="https://github.com/sonbeat/kleaner/releases/latest"><b>⬇ Tải cho Windows</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://github.com/sonbeat/kleaner/releases/latest"><b>⬇ Tải cho macOS</b></a>
-  <br
 </p>
 
 <p align="center">
@@ -65,10 +64,13 @@ Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, v�
 
 ## Cài đặt
 
-| Hệ điều hành | Tải về |
-|---|---|
-| Windows | [Kleaner-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) |
-| macOS (Universal) | [Kleaner-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) |
+Bản mới nhất: **v3.0.0**
+
+| Tải về | Hệ điều hành | Dung lượng |
+|---|---|---|
+| [Kleaner-Setup-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
+| [Kleaner-Portable-3.0.0.zip](https://github.com/sonbeat/kleaner/releases/latest) | Windows, giải nén là chạy | 13 MB |
+| [Kleaner-3.0.0-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel và Apple Silicon | 26 MB |
 
 **Yêu cầu hệ thống**
 
@@ -79,17 +81,34 @@ Windows hiện **"Windows protected your PC"**? Bấm **More info → Run anyway
 
 App tự báo khi có bản mới.
 
+## Nhẹ cỡ nào
+
+Đo trên Windows 11, bản release, sau khi phân tích cả ổ C: (Dọn sâu):
+
+- **RAM:** khoảng 70 MB, không tăng thêm theo số file đã quét.
+- **Dung lượng file chạy:** `kleaner.exe` khoảng 34 MB, bộ cài nén còn 13 MB.
+
+Số đo mới có một lần trên một máy, chưa đo khi quét ổ rất lớn hay trên Mac.
+
+## Stack
+
+Kleaner 3.0.0 viết hoàn toàn bằng Rust, không chạy Electron, không kèm trình duyệt.
+
+- **[Rust](https://www.rust-lang.org):** ngôn ngữ chính, nên RAM và CPU thấp, không có bộ thu gom rác chạy nền.
+- **[Slint 1.19](https://slint.dev):** giao diện. Vẽ bằng Skia trên CPU (renderer software), không cần GPU, không kéo theo trình duyệt.
+- **[rayon](https://crates.io/crates/rayon):** quét thư mục song song trên nhiều nhân.
+- **[sha2](https://crates.io/crates/sha2):** tìm file trùng bằng băm nội dung.
+- **[trash](https://crates.io/crates/trash):** chuyển vào Thùng rác của hệ điều hành.
+- **windows-sys:** đọc bảng MFT của NTFS để quét ổ nhanh (cần quyền admin), và lấy thông tin ổ cứng.
+- **objc2 (macOS):** gọi Cocoa để thanh tiêu đề trong suốt, đúng kiểu app Mac.
+
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)
+
 ## Miễn phí
 
 Tặng miễn phí cho mọi người, kể cả công ty. Thấy hữu ích thì ủng hộ qua nút **Donate** trong app nhé.
 
 Muốn đổi tên, phát triển thêm rồi phát hành hay bán: liên hệ **sonbeat@kick.vn**. Chi tiết ở [giấy phép](LICENSE).
-
-## Viết bằng gì
-
-Kleaner 3.0.0 viết bằng Rust, giao diện dùng [Slint](https://slint.dev).
-
-[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)
 
 ---
 
