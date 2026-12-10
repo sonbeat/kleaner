@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/images/**, logo.png, webui/public/fonts/**, .github/workflows/pages.yml]
+    paths: [site/**, docs/images/**, logo.png, site/assets/fonts/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - run: |
           mkdir -p site/img site/fonts
           cp logo.png docs/images/*.png site/img/
-          cp webui/public/fonts/*.woff2 site/fonts/
+          cp site/assets/fonts/*.woff2 site/fonts/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
