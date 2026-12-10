@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useRef, useState } from "react";
 import { fmt } from "../api";
 

@@ -1,13 +1,15 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Dọn nhanh: quét, dọn, xem chi tiết."""
 
 import os
 
 from core.scanner import CategoryScanResult
+from core.i18n import tr
 
 
 def _row(c: CategoryScanResult, done: bool = False) -> dict:
     r = c.rule
-    return {"id": r.id, "name": r.name, "group": r.group, "def": r.default_selected, "size": c.total_size,
+    return {"id": r.id, "name": tr(r.name), "group": r.group, "def": r.default_selected, "size": c.total_size,
             "count": c.file_count, "items": len(c.items), "done": done, "error": c.error_message or ""}
 
 
@@ -20,7 +22,7 @@ class QuickApi:
             self._res[c.rule.id] = c
             self._emit({"t": "cat", "cat": _row(c, True)})
 
-        self._scanner.scan(progress_cb=lambda name, _p: self._emit({"t": "status", "text": f"Đang quét: {name}"}, 0.1),
+        self._scanner.scan(progress_cb=lambda name, _p: self._emit({"t": "status", "text": tr("Đang quét: {name}", name=tr(name))}, 0.1),
                            category_done_cb=done)
         return self._scanner.is_cancelled
 
@@ -31,7 +33,8 @@ class QuickApi:
 
         def prog(i, n, path):
             self._emit({"t": "progress", "ratio": i / n if n else 0,
-                        "text": f"Đang xoá ({i:,}/{n:,}): {os.path.basename(path) or path}"}, 0.08)
+                        "text": tr("Đang xoá ({i}/{n}): {name}", i=f"{i:,}", n=f"{n:,}",
+                                    name=os.path.basename(path) or path)}, 0.08)
 
         s = self._cleaner.clean(res, progress_cb=prog)
         return {k: s[k] for k in ("freed_bytes", "deleted_files", "skipped_files")}
@@ -49,5 +52,5 @@ class QuickApi:
             k["n"] += 1
         out = sorted(g.values(), key=lambda x: -x["size"])[:300]
         for x in out:
-            x["path"] = x["path"] if x["n"] == 1 else f"{x['n']} file"
+            x["path"] = x["path"] if x["n"] == 1 else tr("{n} file", n=x["n"])
         return out

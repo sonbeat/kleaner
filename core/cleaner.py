@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """
 Core Engine: Scanner and Cleaner (Targeted & Ultra-fast)
 Chịu trách nhiệm quét tìm và xóa dọn rác với nhiều lớp bảo vệ:
@@ -18,6 +19,7 @@ from .common import IS_WIN, NO_WINDOW, is_open, on_rmtree_error, open_files
 from .safety import is_safe_target, assert_safe_to_delete, SecurityViolationError
 from .scanner import CategoryScanResult, DockerDown, get_docker_scan_info
 from .duplicates import in_bases
+from .i18n import tr
 
 if IS_WIN:
     from .common import SHERB_FLAGS
@@ -147,7 +149,7 @@ class Cleaner:
         # 2. Xóa Thùng rác nếu được chọn
         if clean_recycle_bin and not self.is_cancelled:
             if progress_cb:
-                progress_cb(current_step, total_items, "Đang dọn dẹp Thùng rác (Recycle Bin)...")
+                progress_cb(current_step, total_items, tr("Đang dọn dẹp Thùng rác (Recycle Bin)..."))
             try:
                 res = ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, SHERB_FLAGS)
                 if res == 0:
@@ -163,7 +165,7 @@ class Cleaner:
         # 3. Dọn Docker nếu được chọn
         if clean_docker and not self.is_cancelled:
             if progress_cb:
-                progress_cb(current_step, total_items, "Đang dọn dẹp Docker (Containers tắt & Volume mồ côi)...")
+                progress_cb(current_step, total_items, tr("Đang dọn dẹp Docker (Containers tắt & Volume mồ côi)..."))
             try:
                 before = get_docker_scan_info()[0]
                 # volume có tên (thường là dữ liệu DB) không xoá; build cache không dùng thì xoá hết

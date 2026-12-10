@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """App trên macOS: các .app trong /Applications, ngày mở cuối lấy từ Spotlight (kMDItemLastUsedDate).
 Gỡ = chuyển .app vào Thùng rác (UI làm, qua send2trash)."""
 

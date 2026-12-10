@@ -1,9 +1,12 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Dự án code: gốc repo và số ngày không đụng tới, để chỉ tick sẵn build/cache của dự án cũ."""
 
 import os
 import time
 from functools import lru_cache
 from typing import Tuple
+
+from .i18n import tr
 
 
 def repo(p: str) -> str:
@@ -55,7 +58,8 @@ def _idle_days(root: str) -> int:
 
 def stale(p: str) -> Tuple[bool, str]:
     d = _idle_days(repo(p) or os.path.dirname(p))
-    return (True, f"dự án {d} ngày chưa đụng tới") if d >= STALE_DAYS else (False, "dự án mới làm gần đây, nên giữ")
+    return (True, tr("dự án {d} ngày chưa đụng tới", d=d)) if d >= STALE_DAYS else \
+        (False, tr("dự án mới làm gần đây, nên giữ"))
 
 
 
@@ -84,8 +88,8 @@ def unused(p: str) -> Tuple[bool, str]:
     except OSError:
         return False, ""
     if d >= STALE_DAYS:
-        return True, f"{d} ngày chưa dùng"
-    return False, f"mới dùng {d} ngày trước, nên giữ" if d else "mới dùng hôm nay, nên giữ"
+        return True, tr("{d} ngày chưa dùng", d=d)
+    return False, tr("mới dùng {d} ngày trước, nên giữ", d=d) if d else tr("mới dùng hôm nay, nên giữ")
 
 
 if __name__ == "__main__":

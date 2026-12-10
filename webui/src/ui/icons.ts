@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import {
   Brain, ChatCircleDots, Code, Copy, Cube, Desktop, DownloadSimple, FilmStrip, Folder, GameController, Globe, Hammer, Package,
   type Icon,

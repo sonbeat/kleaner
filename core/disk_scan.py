@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Quét sâu một ổ/thư mục: cây dung lượng, file lớn nhất, danh sách ổ."""
 
 import os

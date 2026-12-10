@@ -1,14 +1,19 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useState } from "react";
 import { AppWindow, ArrowsClockwise, CircleNotch } from "@phosphor-icons/react";
 import { api, fmt, type App } from "./api";
+import { getLang, t, t as tr } from "./i18n";
 import { confirmAction } from "./ui/confirm";
 import BigNum from "./ui/BigNum";
 import Button from "./ui/Button";
 
 const ago = (t: number | null) =>
   t
-    ? `Mở lần cuối ${new Date(t * 1000).toLocaleDateString("vi-VN")} (${Math.floor((Date.now() / 1000 - t) / 86400)} ngày)`
-    : "Chưa thấy mở";
+    ? tr("Mở lần cuối {date} ({days} ngày)", {
+        date: new Date(t * 1000).toLocaleDateString(getLang() === "en" ? "en-GB" : "vi-VN"),
+        days: Math.floor((Date.now() / 1000 - t) / 86400),
+      })
+    : tr("Chưa thấy mở");
 
 export default function Apps() {
   const [list, setList] = useState<App[] | null>(null);
@@ -31,13 +36,13 @@ export default function Apps() {
 
   const remove = async (a: App) => {
     const ok = await confirmAction({
-      title: `Gỡ ${a.name}?`,
-      ok: win ? "Gỡ cài đặt" : "Chuyển vào Thùng rác",
+      title: t("Gỡ {name}?", { name: a.name }),
+      ok: win ? t("Gỡ cài đặt") : t("Chuyển vào Thùng rác"),
       body: (
         <p className="text-sm text-foreground/60">
           {win
-            ? "Kleaner sẽ mở trình gỡ cài đặt của chính app này. Làm theo hướng dẫn trong đó."
-            : "Chuyển app vào Thùng rác. Dữ liệu của app trong ~/Library vẫn giữ."}
+            ? t("Kleaner sẽ mở trình gỡ cài đặt của chính app này. Làm theo hướng dẫn trong đó.")
+            : t("Chuyển app vào Thùng rác. Dữ liệu của app trong ~/Library vẫn giữ.")}
         </p>
       ),
     });
@@ -50,17 +55,17 @@ export default function Apps() {
   const total = list?.reduce((s, a) => s + a.size, 0) ?? 0;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
+    <div className="page-top mx-auto flex max-w-4xl flex-col gap-5 px-8 pb-8">
       <section className="card rounded-3xl p-7">
         <div className="flex items-end justify-between gap-6">
           <div className="min-w-0">
-            <BigNum label="App lâu không dùng" bytes={total} />
+            <BigNum label={t("App lâu không dùng")} bytes={total} />
             <div className="mt-3 text-sm text-foreground/55 tabular-nums">
-              {list ? `${list.length} app trên 60 ngày chưa mở` : "Đang đọc danh sách app..."}
+              {list ? t("{n} app trên 60 ngày chưa mở", { n: list.length }) : t("Đang đọc danh sách app...")}
             </div>
           </div>
           <Button variant="secondary" icon={<ArrowsClockwise size={18} weight="bold" />} disabled={!list} onClick={load}>
-            Làm mới
+            {t("Làm mới")}
           </Button>
         </div>
         {msg && <div className="mt-4 text-sm text-foreground/70">{msg}</div>}
@@ -69,7 +74,7 @@ export default function Apps() {
       {!list ? (
         <CircleNotch size={22} className="mx-auto my-6 animate-spin text-accent" />
       ) : !list.length ? (
-        <div className="card rounded-2xl px-5 py-4 text-foreground/50">Không thấy app nào lâu không dùng.</div>
+        <div className="card rounded-2xl px-5 py-4 text-foreground/50">{t("Không thấy app nào lâu không dùng.")}</div>
       ) : (
         <div className="card rise flex flex-col rounded-2xl p-1.5">
           {list.map((a) => (
@@ -85,7 +90,7 @@ export default function Apps() {
               </div>
               <span className="w-24 text-right font-medium tabular-nums">{a.size ? fmt(a.size) : "—"}</span>
               <Button variant="secondary" onClick={() => remove(a)}>
-                Gỡ
+                {t("Gỡ")}
               </Button>
             </div>
           ))}

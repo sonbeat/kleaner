@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Tiến trình phụ có quyền admin: app chính giữ nguyên, chỉ hỏi UAC một lần mỗi phiên.
 
 Tiến trình phụ chỉ nhận 2 lệnh chỉ-đọc dạng JSON (quét MFT một ổ, đọc SMART), không nhận lệnh tuỳ ý.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useSyncExternalStore } from "react";
 
 const on = new Set<string>();

@@ -1,9 +1,11 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Dò bộ cài cập nhật thừa (*-updater, .nupkg, ShipIt...)."""
 
 import os
 from typing import List, Tuple
 
 from .common import IS_MAC, IS_WIN, CleanItem, dir_size
+from .i18n import tr
 
 
 def scan_app_updaters() -> Tuple[List[CleanItem], List[str]]:
@@ -49,7 +51,7 @@ def scan_app_updaters() -> Tuple[List[CleanItem], List[str]]:
                                             size=sz,
                                             category_id="app_updaters",
                                             is_dir=True,
-                                            display_name=f"{entry.name} / {sub.name} (Gói chờ cập nhật cũ)"
+                                            display_name=tr("{app} / {name} (Gói chờ cập nhật cũ)", app=entry.name, name=sub.name)
                                         ))
                         except OSError:
                             pass
@@ -82,7 +84,7 @@ def scan_app_updaters() -> Tuple[List[CleanItem], List[str]]:
                                         size=sz,
                                         category_id="app_updaters",
                                         is_dir=False,
-                                        display_name=f"{entry.name} — Gói cài đặt {sub.name}"
+                                        display_name=tr("{app} — Gói cài đặt {name}", app=entry.name, name=sub.name)
                                     ))
                                 elif sub.is_dir(follow_symlinks=False) and sub.name.lower() == "squirreltemp":
                                     sz = dir_size(sub.path)
@@ -92,7 +94,7 @@ def scan_app_updaters() -> Tuple[List[CleanItem], List[str]]:
                                             size=sz,
                                             category_id="app_updaters",
                                             is_dir=True,
-                                            display_name=f"{entry.name} — Thư mục tạm packages/{sub.name}"
+                                            display_name=tr("{app} — Thư mục tạm packages/{name}", app=entry.name, name=sub.name)
                                         ))
                         except OSError:
                             pass

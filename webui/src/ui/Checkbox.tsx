@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { Check, Minus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 

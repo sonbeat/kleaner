@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE. */
 @import "tailwindcss";
 
 @font-face {
@@ -150,3 +151,18 @@ body {
     transition: none !important;
   }
 }
+
+/* Mọi trang bắt đầu cùng độ cao, ngang mép trên logo ở thanh bên: aside p-3 (12) + pt-3 của khối logo (12).
+   macOS: dải 3 nút cửa sổ cao cố định theo điểm thật (không zoom), nên khoảng chừa tính theo --z
+   để logo và card luôn ở 50pt dưới mép trên dù cỡ giao diện là bao nhiêu (24 = aside p-3 12 + pt-3 12).
+   Full màn hình thì không còn 3 nút cửa sổ: bỏ khoảng chừa, giống Windows. */
+:root {
+  --mac-bar: 0px;
+}
+:root[data-os="mac"]:not([data-fullscreen]) {
+  --mac-bar: calc(50px / var(--z, 1) - 24px);
+}
+.page-top {
+  padding-top: calc(24px + var(--mac-bar));
+}
+

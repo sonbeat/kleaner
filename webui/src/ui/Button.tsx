@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { CircleNotch } from "@phosphor-icons/react";
 

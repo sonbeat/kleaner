@@ -1,7 +1,9 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useState } from "react";
 import { ArrowsClockwise, CircleNotch, ShieldCheck, Warning } from "@phosphor-icons/react";
 import { api, fmt, num, type Disk, type Health as H } from "./api";
 import Button from "./ui/Button";
+import { t } from "./i18n";
 
 const LEVEL = {
   ok: ["Tốt", "#34d399"],
@@ -12,18 +14,19 @@ const LEVEL = {
 
 function DiskCard({ d, h, asking, onElevate }: { d: Disk; h: H; asking: boolean; onElevate: () => void }) {
   const [text, color] = LEVEL[d.level];
-  const kind = [d.media && d.media !== "Unspecified" ? d.media : "Không rõ loại", d.bus, fmt(d.size)].filter(Boolean).join(" · ");
+  const kind = [d.media && d.media !== "Unspecified" ? d.media : t("Không rõ loại"), d.bus, fmt(d.size)].filter(Boolean).join(" · ");
   const stats: [string, string][] = [];
-  if (d.pct !== null) stats.push(["Sức khoẻ", `${d.pct}%`]);
-  if (d.temp !== null) stats.push(["Nhiệt độ" + (d.temp_max ? ` · cao nhất ${d.temp_max}°C` : ""), `${d.temp}°C`]);
-  if (d.hours !== null) stats.push(["Giờ chạy", num(d.hours)]);
-  if (d.smart) stats.push(["Lỗi đọc/ghi", String((d.read_err ?? 0) + (d.write_err ?? 0))]);
+  if (d.pct !== null) stats.push([t("Sức khoẻ"), `${d.pct}%`]);
+  if (d.temp !== null)
+    stats.push([d.temp_max ? t("Nhiệt độ · cao nhất {max}°C", { max: d.temp_max }) : t("Nhiệt độ"), `${d.temp}°C`]);
+  if (d.hours !== null) stats.push([t("Giờ chạy"), num(d.hours)]);
+  if (d.smart) stats.push([t("Lỗi đọc/ghi"), String((d.read_err ?? 0) + (d.write_err ?? 0))]);
   const note =
     h.os === "darwin"
-      ? "macOS chỉ cho biết ổ còn tốt hay đang hỏng."
+      ? t("macOS chỉ cho biết ổ còn tốt hay đang hỏng.")
       : h.admin
-        ? "Ổ này không cung cấp % sức khoẻ, nhiệt độ."
-        : "% sức khoẻ, nhiệt độ, lỗi đọc/ghi cần quyền admin.";
+        ? t("Ổ này không cung cấp % sức khoẻ, nhiệt độ.")
+        : t("% sức khoẻ, nhiệt độ, lỗi đọc/ghi cần quyền admin.");
 
   return (
     <section className="card rise rounded-3xl p-6">
@@ -33,7 +36,7 @@ function DiskCard({ d, h, asking, onElevate }: { d: Disk; h: H; asking: boolean;
           <div className="mt-1 text-sm text-foreground/50">{kind}</div>
         </div>
         <span className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-black" style={{ background: color }}>
-          {text}
+          {t(text)}
           {d.pct !== null && ` ${d.pct}%`}
         </span>
       </div>
@@ -51,7 +54,7 @@ function DiskCard({ d, h, asking, onElevate }: { d: Disk; h: H; asking: boolean;
           <span>{note}</span>
           {h.os === "win32" && !h.admin && (
             <Button variant="secondary" loading={asking} icon={<ShieldCheck size={18} weight="fill" />} onClick={onElevate}>
-              Cấp quyền admin
+              {t("Cấp quyền admin")}
             </Button>
           )}
         </div>
@@ -82,13 +85,7 @@ export default function Health() {
   useEffect(load, []);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-[15px] font-semibold">Ổ cứng</h2>
-        <Button variant="secondary" icon={<ArrowsClockwise size={18} weight="bold" />} disabled={!h} onClick={load}>
-          Làm mới
-        </Button>
-      </div>
+    <div className="page-top mx-auto flex max-w-4xl flex-col gap-5 px-8 pb-8">
       {!h ? (
         <CircleNotch size={22} className="mx-auto my-6 animate-spin text-accent" />
       ) : (
@@ -96,14 +93,21 @@ export default function Health() {
           {h.disks.map((d) => (
             <DiskCard key={d.name} d={d} h={h} asking={asking} onElevate={elevate} />
           ))}
-          {!h.disks.length && <div className="card rounded-2xl px-5 py-4 text-foreground/50">Không đọc được thông tin ổ cứng.</div>}
-          <h2 className="mt-3 px-1 text-[15px] font-semibold">Dung lượng</h2>
+          {!h.disks.length && <div className="card rounded-2xl px-5 py-4 text-foreground/50">{t("Không đọc được thông tin ổ cứng.")}</div>}
+          <div className="mt-3 flex items-center justify-between px-1">
+            <h2 className="text-[15px] font-semibold">{t("Dung lượng ổ")}</h2>
+            <Button variant="secondary" icon={<ArrowsClockwise size={18} weight="bold" />} onClick={load}>
+              {t("Làm mới")}
+            </Button>
+          </div>
           <div className="card rise flex flex-col gap-1 rounded-2xl p-2">
             {h.vols.map((v) => {
               const low = v.free < v.total * 0.1;
               return (
                 <div key={v.root} className="flex items-center gap-4 rounded-xl px-3 py-3">
-                  <span className="w-12 font-semibold">{v.root}</span>
+                  <span className="max-w-44 min-w-12 shrink-0 truncate font-semibold" title={v.root}>
+                    {v.root}
+                  </span>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/[0.06]">
                     <div
                       className={`h-full rounded-full ${low ? "bg-red-500" : "bg-accent"}`}
@@ -111,8 +115,8 @@ export default function Health() {
                     />
                   </div>
                   <span className={`w-64 text-right text-sm tabular-nums ${low ? "font-medium text-bad" : "text-foreground/55"}`}>
-                    trống {fmt(v.free)} / {fmt(v.total)}
-                    {low && ` · còn ${Math.floor((v.free * 100) / v.total)}%`}
+                    {t("trống {free} / {total}", { free: fmt(v.free), total: fmt(v.total) })}
+                    {low && t(" · còn {pct}%", { pct: Math.floor((v.free * 100) / v.total) })}
                   </span>
                 </div>
               );

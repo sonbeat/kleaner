@@ -1,8 +1,10 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { ArrowsClockwise, Broom, CheckCircle, CircleNotch, Stop } from "@phosphor-icons/react";
 import { COLORS, fmt, type Cat, type Summary } from "./api";
 import Button from "./ui/Button";
 import BigNum from "./ui/BigNum";
 import type { Mode } from "./QuickClean";
+import { t } from "./i18n";
 
 export default function Hero(p: {
   cats: Cat[];
@@ -18,7 +20,7 @@ export default function Hero(p: {
 }) {
   const found = p.cats.reduce((s, c) => s + c.size, 0);
   const count = p.cats.reduce((s, c) => s + c.count, 0);
-  const label = { scan: "Đang quét", clean: "Đang dọn", idle: "Đã chọn" }[p.mode];
+  const label = { scan: t("Đang quét"), clean: t("Đang dọn"), idle: t("Đã chọn") }[p.mode];
   const busy = p.mode !== "idle";
 
   return (
@@ -27,21 +29,21 @@ export default function Hero(p: {
         <div className="min-w-0">
           <BigNum label={label} bytes={p.mode === "scan" ? found : p.selSize} />
           <div className="mt-3 text-sm text-foreground/55 tabular-nums">
-            Tìm thấy {fmt(found)} · {count.toLocaleString("en-US")} mục
+            {t("Tìm thấy {size} · {n} mục", { size: fmt(found), n: count.toLocaleString("en-US") })}
           </div>
         </div>
         <div className="flex items-center gap-2">
           {busy ? (
             <Button variant="secondary" icon={<Stop size={18} weight="fill" />} onClick={p.onStop}>
-              Dừng
+              {t("Dừng")}
             </Button>
           ) : (
             <Button variant="secondary" icon={<ArrowsClockwise size={18} weight="bold" />} onClick={p.onScan}>
-              Quét lại
+              {t("Quét lại")}
             </Button>
           )}
           <Button icon={<Broom size={18} weight="fill" />} disabled={busy || !p.selSize} onClick={p.onClean}>
-            Dọn dẹp
+            {t("Dọn dẹp")}
           </Button>
         </div>
       </div>
@@ -80,8 +82,12 @@ export default function Hero(p: {
           <>
             <CheckCircle size={17} weight="fill" className="shrink-0 text-ok" />
             <span className="truncate text-foreground/80">
-              Đã giải phóng {fmt(p.result.freed_bytes)} · xoá {p.result.deleted_files.toLocaleString("en-US")} mục
-              {p.result.skipped_files > 0 && ` · bỏ qua ${p.result.skipped_files.toLocaleString("en-US")} mục đang dùng`}
+              {t("Đã giải phóng {size} · xoá {n} mục", {
+                size: fmt(p.result.freed_bytes),
+                n: p.result.deleted_files.toLocaleString("en-US"),
+              })}
+              {p.result.skipped_files > 0 &&
+                t(" · bỏ qua {n} mục đang dùng", { n: p.result.skipped_files.toLocaleString("en-US") })}
             </span>
           </>
         ) : (

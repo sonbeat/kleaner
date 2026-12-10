@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Tình trạng ổ cứng (SMART qua Windows Storage) và dung lượng trống từng ổ.
 Nhiệt độ, độ mòn, giờ chạy, lỗi đọc/ghi chỉ đọc được khi có quyền admin. macOS chỉ cho biết Verified/Failing."""
 
@@ -10,6 +11,7 @@ from typing import List, Optional, Tuple
 
 from .common import IS_MAC, IS_WIN, NO_WINDOW
 from .disk_scan import drives
+from .i18n import tr
 
 _PS = r"""
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -52,13 +54,13 @@ class Disk:
         """("ok" | "warn" | "bad" | "unknown", các vấn đề)."""
         issues = []
         if self.health and self.health != "Healthy":
-            issues.append(f"Windows báo: {HEALTH_VI.get(self.health, self.health)}")
+            issues.append(tr("Windows báo: {state}", state=tr(HEALTH_VI.get(self.health, self.health))))
         if self.wear is not None and self.wear >= 80:
-            issues.append(f"sức khoẻ còn {self.health_pct}%, nên sao lưu và tính thay ổ")
+            issues.append(tr("sức khoẻ còn {pct}%, nên sao lưu và tính thay ổ", pct=self.health_pct))
         if self.temp is not None and self.temp >= 70:
-            issues.append(f"nóng {self.temp}°C")
+            issues.append(tr("nóng {temp}°C", temp=self.temp))
         if (self.read_err or 0) + (self.write_err or 0) > 0:
-            issues.append(f"{(self.read_err or 0) + (self.write_err or 0)} lỗi đọc/ghi")
+            issues.append(tr("{n} lỗi đọc/ghi", n=(self.read_err or 0) + (self.write_err or 0)))
         bad = self.health == "Unhealthy" or (self.wear or 0) >= 90
         if not self.health and not issues:
             return "unknown", issues
@@ -70,7 +72,7 @@ def _mac_disks() -> List[Disk]:
         info = plistlib.loads(subprocess.run(["diskutil", "info", "-plist", "/"], capture_output=True, timeout=15).stdout)
     except Exception:
         return []
-    return [Disk(name=str(info.get("MediaName") or "Ổ hệ thống"), media="SSD" if info.get("SolidState") else "HDD",
+    return [Disk(name=str(info.get("MediaName") or tr("Ổ hệ thống")), media="SSD" if info.get("SolidState") else "HDD",
                  bus=str(info.get("BusProtocol", "")), size=int(info.get("TotalSize") or info.get("Size") or 0),
                  health={"Verified": "Healthy", "Failing": "Unhealthy"}.get(info.get("SMARTStatus", ""), ""))]
 
@@ -88,13 +90,21 @@ def disks() -> List[Disk]:
         return []
 
 
+def _mac_volume_name() -> str:
+    try:
+        info = plistlib.loads(subprocess.run(["diskutil", "info", "-plist", "/"], capture_output=True, timeout=15).stdout)
+        return str(info.get("VolumeName") or "Macintosh HD")
+    except Exception:
+        return "Macintosh HD"
+
+
 def volumes() -> List[Tuple[str, int, int]]:
-    """(ổ, tổng, trống)."""
+    """(tên ổ, tổng, trống). macOS: drives() là thư mục nhà, hiện tên ổ (Macintosh HD) cho dễ hiểu."""
     out = []
     for d in drives():
         try:
             u = shutil.disk_usage(d)
-            out.append((d, u.total, u.free))
+            out.append((_mac_volume_name() if IS_MAC else d, u.total, u.free))
         except OSError:
             pass
     return out

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Ứng dụng, Tình trạng ổ cứng, Docker, cập nhật."""
 
 import os
@@ -7,6 +8,7 @@ from dataclasses import asdict
 from core import apps, health, update
 from core.icons import icon_url
 from core.common import is_admin, open_path, IS_WIN
+from core.i18n import tr
 
 DOCKER_VHDX = os.path.expandvars(r"%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx")
 
@@ -24,7 +26,7 @@ class SystemApi:
         try:
             return {"ok": True, "msg": apps.uninstall(a), "reload": sys.platform == "darwin"}
         except Exception as e:
-            return {"ok": False, "msg": f"Không gỡ được {a.name}: {e}"}
+            return {"ok": False, "msg": tr("Không gỡ được {name}: {err}", name=a.name, err=e)}
 
     def health(self):
         admin = is_admin()
@@ -51,8 +53,18 @@ class SystemApi:
         os.startfile(os.path.join(base, "compact_docker.bat"))
 
     def update_check(self):
-        self._upd = update.latest()
-        return self._upd and self._upd["version"]
+        """None = đang mới nhất; {"error": True} = không kiểm tra được; còn lại là bản mới (seen: đã bấm Để sau)."""
+        try:
+            self._upd = update.latest(strict=True)
+        except OSError:
+            return {"error": True}
+        u = self._upd
+        return u and {"version": u["version"], "notes": u["notes"], "page": u["page"],
+                      "seen": self._pref("update_seen", None, "") == u["version"]}
+
+    def update_dismiss(self, version):
+        """Bấm "Để sau": bản này không tự hiện modal nữa, tới bản sau mới hiện."""
+        self._pref("update_seen", str(version), None)
 
     def update_install(self):
         try:

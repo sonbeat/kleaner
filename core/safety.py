@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """
 Safety Validator for Kleaner (Windows & macOS Cross-Platform)
 Đảm bảo an toàn tuyệt đối cho hệ điều hành:

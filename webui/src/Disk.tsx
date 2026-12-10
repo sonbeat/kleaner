@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useState } from "react";
 import { markBusy } from "./busy";
 import { ArrowsClockwise, CircleNotch, MagnifyingGlass, ShieldCheck, Stop, Trash, Warning, WarningCircle } from "@phosphor-icons/react";
@@ -9,6 +10,7 @@ import Checkbox from "./ui/Checkbox";
 import Select from "./ui/Select";
 import Tip from "./ui/Tip";
 import { DeepView, TreeView } from "./DiskRows";
+import { t } from "./i18n";
 
 type Mode = "deep" | "tree";
 const under = (p: string, d: string) => p === d || p.startsWith(d + "\\") || p.startsWith(d + "/");
@@ -56,18 +58,23 @@ export default function Disk({ mode }: { mode: Mode }) {
     setInfo(null);
     let f = fast && os.win;
     if (f && !os.admin) {
-      setStatus("Đang chờ cấp quyền admin...");
+      setStatus(t("Đang chờ cấp quyền admin..."));
       f = await api.elevate();
       setOs((o) => ({ ...o, admin: f }));
       if (!f) pickFast(false);
     }
-    setStatus("Đang quét...");
+    setStatus(t("Đang quét..."));
     const r = await api.disk_scan(root, f);
     setBusy("");
     markBusy(m, false);
-    if (!r) return setStatus("Đã dừng.");
+    if (!r) return setStatus(t("Đã dừng."));
     setSel({ deep: r.sel, tree: {} });
-    setStatus(`${r.stopped ? "Đã dừng" : "Xong"} trong ${Math.round(r.secs)}s · đọc được ${fmt(r.scanned)} / đã dùng ${fmt(r.used)}`);
+    const v = { s: Math.round(r.secs), read: fmt(r.scanned), used: fmt(r.used) };
+    setStatus(
+      r.stopped
+        ? t("Đã dừng trong {s}s · đọc được {read} / đã dùng {used}", v)
+        : t("Xong trong {s}s · đọc được {read} / đã dùng {used}", v),
+    );
     await reload(r.root);
     setInfo(r);
   };
@@ -96,16 +103,20 @@ export default function Disk({ mode }: { mode: Mode }) {
     const over = risks[""];
     const list = [...bad, ...eff.filter((p) => !(p in risks))];
     const ok = await confirmAction({
-      title: perm ? `Xoá vĩnh viễn ${fmt(effSize)}?` : `Chuyển ${fmt(effSize)} vào Thùng rác?`,
+      title: perm
+        ? t("Xoá vĩnh viễn {size}?", { size: fmt(effSize) })
+        : t("Chuyển {size} vào Thùng rác?", { size: fmt(effSize) }),
       danger: perm || bad.length > 0 || !!over,
-      ok: perm ? "Xoá vĩnh viễn" : "Chuyển vào Thùng rác",
+      ok: perm ? t("Xoá vĩnh viễn") : t("Chuyển vào Thùng rác"),
       require: (perm && !one) || bad.length || over ? "ok" : undefined,
       body: (
         <div className="flex flex-col gap-2 text-sm">
           {bad.length > 0 && (
             <div className="flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 font-medium text-red-500">
               <Warning size={18} weight="fill" className="shrink-0" />
-              {eff.length === 1 ? "Mục này" : `${bad.length} mục`} quan trọng, đọc kỹ trước khi xoá.
+              {eff.length === 1
+                ? t("Mục này quan trọng, đọc kỹ trước khi xoá.")
+                : t("{n} mục quan trọng, đọc kỹ trước khi xoá.", { n: bad.length })}
             </div>
           )}
           {over && (
@@ -115,10 +126,9 @@ export default function Disk({ mode }: { mode: Mode }) {
             </div>
           )}
           <p className="text-foreground/60">
-            {eff.length} mục,{" "}
             {perm
-              ? "không vào Thùng rác, không khôi phục được."
-              : "khôi phục được từ Thùng rác. Ổ chỉ trống ra khi dọn Thùng rác."}
+              ? t("{n} mục, không vào Thùng rác, không khôi phục được.", { n: eff.length })
+              : t("{n} mục, khôi phục được từ Thùng rác. Ổ chỉ trống ra khi dọn Thùng rác.", { n: eff.length })}
           </p>
           <ul className="flex flex-col gap-1.5">
             {list.slice(0, 8).map((p) => (
@@ -133,7 +143,7 @@ export default function Disk({ mode }: { mode: Mode }) {
               </li>
             ))}
           </ul>
-          {eff.length > 8 && <p className="text-foreground/45">và {eff.length - 8} mục khác</p>}
+          {eff.length > 8 && <p className="text-foreground/45">{t("và {n} mục khác", { n: eff.length - 8 })}</p>}
         </div>
       ),
     });
@@ -147,11 +157,11 @@ export default function Disk({ mode }: { mode: Mode }) {
     const keep = (m: Sel) => Object.fromEntries(Object.entries(m).filter(([p]) => !gone(p)));
     setSel((s) => ({ deep: keep(s.deep), tree: keep(s.tree) }));
     setStatus(
-      (stopped ? "Đã dừng. " : "") +
+      (stopped ? t("Đã dừng. ") : "") +
         (perm
-          ? `Đã xoá ${done.length} mục, giải phóng ${fmt(freed)}.`
-          : `Đã chuyển ${done.length} mục (${fmt(freed)}) vào Thùng rác, dọn Thùng rác để trống ổ.`) +
-        (failed.length && !stopped ? ` Còn sót ${failed.length} mục đang mở hoặc bị khoá.` : ""),
+          ? t("Đã xoá {n} mục, giải phóng {size}.", { n: done.length, size: fmt(freed) })
+          : t("Đã chuyển {n} mục ({size}) vào Thùng rác, dọn Thùng rác để trống ổ.", { n: done.length, size: fmt(freed) })) +
+        (failed.length && !stopped ? t(" Còn sót {n} mục đang mở hoặc bị khoá.", { n: failed.length }) : ""),
     );
     await reload(dir?.path ?? info!.root);
     api.drives().then(setDrives);
@@ -172,7 +182,7 @@ export default function Disk({ mode }: { mode: Mode }) {
       value={root}
       onChange={setRoot}
       disabled={!!busy}
-      options={drives.map((d) => ({ value: d.root, label: d.root, meta: `trống ${fmt(d.free)}` }))}
+      options={drives.map((d) => ({ value: d.root, label: d.root, meta: t("trống {size}", { size: fmt(d.free) }) }))}
     />
   );
   const scanBtn = (
@@ -191,14 +201,22 @@ export default function Disk({ mode }: { mode: Mode }) {
       }
       onClick={scan}
     >
-      {busy ? "Dừng" : mode === "tree" ? (info ? "Quét lại" : "Quét thư mục") : info ? "Phân tích lại" : "Bắt đầu phân tích"}
+      {busy
+        ? t("Dừng")
+        : mode === "tree"
+          ? info
+            ? t("Quét lại")
+            : t("Quét thư mục")
+          : info
+            ? t("Phân tích lại")
+            : t("Bắt đầu phân tích")}
     </Button>
   );
   const fastBox = os.win && (
     <Checkbox checked={fast} onChange={pickFast} disabled={!!busy}>
       <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-foreground/75">
-        Tăng tốc
-        <Tip text="Yêu cầu quyền Admin">
+        {t("Tăng tốc")}
+        <Tip text={t("Yêu cầu quyền Admin")}>
           <ShieldCheck size={17} weight="fill" className={fast ? "text-accent" : "text-foreground/45"} />
         </Tip>
       </span>
@@ -212,14 +230,14 @@ export default function Disk({ mode }: { mode: Mode }) {
   );
 
   return (
-    <div className={`mx-auto flex flex-col gap-5 px-8 py-8 ${mode === "tree" ? "max-w-5xl" : "max-w-4xl"}`}>
+    <div className={`page-top mx-auto flex flex-col gap-5 px-8 pb-8 ${mode === "tree" ? "max-w-5xl" : "max-w-4xl"}`}>
       {mode === "deep" ? (
         <section className="card rounded-3xl p-7">
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
-              <BigNum label={info ? "Gợi ý xoá được" : `Ổ ${root} đã dùng`} bytes={info ? can : used} />
+              <BigNum label={info ? t("Gợi ý xoá được") : t("Ổ {root} đã dùng", { root })} bytes={info ? can : used} />
               <div className="mt-3 text-sm text-foreground/55 tabular-nums">
-                {drive && `Trống ${fmt(drive.free)} / ${fmt(drive.total)}`}
+                {drive && t("Trống {free} / {total}", { free: fmt(drive.free), total: fmt(drive.total) })}
               </div>
             </div>
             <div className="flex flex-col items-end gap-3">
@@ -240,7 +258,7 @@ export default function Disk({ mode }: { mode: Mode }) {
         </section>
       ) : (
         <section className="card flex flex-col items-center gap-4 rounded-3xl px-7 py-9">
-          <div className="text-lg font-semibold">Chọn ổ để phân tích</div>
+          <div className="text-lg font-semibold">{t("Chọn ổ để phân tích")}</div>
           {pickDrive}
           {fastBox}
           {scanBtn}
@@ -271,26 +289,26 @@ export default function Disk({ mode }: { mode: Mode }) {
             <span className="flex-1 text-sm text-foreground/70">
               {eff.length ? (
                 <>
-                  Đã chọn {eff.length} mục · <b className="text-foreground">{fmt(effSize)}</b>
+                  {t("Đã chọn {n} mục", { n: eff.length })} · <b className="text-foreground">{fmt(effSize)}</b>
                 </>
               ) : (
-                "Tích vào mục muốn xoá"
+                t("Tích vào mục muốn xoá")
               )}
             </span>
             <Button variant="ghost" disabled={!eff.length} onClick={() => setSel((s) => ({ ...s, [mode]: {} }))}>
-              Bỏ chọn
+              {t("Bỏ chọn")}
             </Button>
             <Checkbox checked={perm} onChange={setPerm} disabled={!!busy}>
               <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-foreground/75">
-                Xoá vĩnh viễn
-                <Tip text="Không vào Thùng rác, không thể khôi phục">
+                {t("Xoá vĩnh viễn")}
+                <Tip text={t("Không vào Thùng rác, không thể khôi phục")}>
                   <WarningCircle size={17} weight="fill" className={perm ? "text-red-500" : "text-foreground/45"} />
                 </Tip>
               </span>
             </Checkbox>
             {busy === "delete" ? (
               <Button variant="secondary" icon={<Stop size={18} weight="fill" />} onClick={() => api.disk_cancel()}>
-                Dừng
+                {t("Dừng")}
               </Button>
             ) : (
               <Button
@@ -299,7 +317,7 @@ export default function Disk({ mode }: { mode: Mode }) {
                 icon={<Trash size={18} weight="fill" />}
                 onClick={() => del(eff, cur)}
               >
-                Xoá {eff.length ? fmt(effSize) : ""}
+                {eff.length ? t("Xoá {size}", { size: fmt(effSize) }) : t("Xoá")}
               </Button>
             )}
           </div>

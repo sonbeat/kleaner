@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Thư mục gốc cho từng luật Dọn nhanh (Windows & macOS)."""
 
 import os
@@ -6,6 +7,7 @@ import tempfile
 from typing import List
 
 from .common import IS_WIN, CleanItem, dir_size
+from .i18n import tr
 
 
 def get_capcut_junk_bases() -> List[str]:
@@ -239,8 +241,8 @@ def scan_hf_models():
                         owner = fh.readline().split("/")[0].strip()
                 except OSError:
                     owner = ""
-                name = _hf_name(owner) if owner else "Không rõ model"
+                name = _hf_name(owner) if owner else tr("Không rõ model")
                 if owner and not os.path.isdir(os.path.join(base, owner)):
-                    name += " · đã gỡ, còn sót"
+                    name += " · " + tr("đã gỡ, còn sót")
                 items.append(CleanItem(p, _once(p, seen), "huggingface_cache", False, name))
     return items, bases

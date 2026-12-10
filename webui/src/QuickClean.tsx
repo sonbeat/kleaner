@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useMemo, useState } from "react";
 import { markBusy } from "./busy";
 import { api, COLORS, fmt, listen, type Cat, type Summary } from "./api";
@@ -7,6 +8,7 @@ import Checkbox from "./ui/Checkbox";
 import Hero from "./Hero";
 import CatList from "./CatList";
 import Details from "./Details";
+import { t } from "./i18n";
 
 export type Mode = "idle" | "scan" | "clean";
 
@@ -25,11 +27,11 @@ export default function QuickClean() {
   const scan = async (keepResult = false) => {
     if (!keepResult) setResult(null);
     setMode("scan");
-    setStatus("Đang quét...");
+    setStatus(t("Đang quét..."));
     setCats((cs) => cs.map((c) => ({ ...c, done: false })));
     const stopped = await api.scan();
     setMode("idle");
-    setStatus(stopped ? "Đã dừng quét." : "");
+    setStatus(stopped ? t("Đã dừng quét.") : "");
   };
 
   useEffect(() => {
@@ -67,9 +69,9 @@ export default function QuickClean() {
 
   const clean = async () => {
     const ok = await confirmAction({
-      title: `Xoá vĩnh viễn ${fmt(selSize)}?`,
+      title: t("Xoá vĩnh viễn {size}?", { size: fmt(selSize) }),
       danger: true,
-      ok: "Xoá",
+      ok: t("Xoá"),
       body: (
         <ul className="flex flex-col gap-2 text-sm">
           {chosen.map((c) => (
@@ -85,22 +87,22 @@ export default function QuickClean() {
     if (!ok) return;
     setMode("clean");
     setRatio(0);
-    setStatus("Đang dọn...");
+    setStatus(t("Đang dọn..."));
     setResult(await api.clean(chosen.map((c) => c.id)));
     scan(true);
   };
 
   const compactDocker = async () => {
     const ok = await confirmAction({
-      title: "Thu nhỏ ổ ảo Docker?",
-      body: "Docker Desktop và WSL sẽ bị tắt trong lúc thu nhỏ.",
-      ok: "Thu nhỏ",
+      title: t("Thu nhỏ ổ ảo Docker?"),
+      body: t("Docker Desktop và WSL sẽ bị tắt trong lúc thu nhỏ."),
+      ok: t("Thu nhỏ"),
     });
     if (ok) api.docker_compact();
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-8 py-8">
+    <div className="page-top mx-auto flex max-w-4xl flex-col gap-5 px-8 pb-8">
       <Hero
         cats={cats}
         sel={sel}
@@ -115,16 +117,16 @@ export default function QuickClean() {
       />
       <div className="flex items-center justify-between px-1">
         <Checkbox checked={allOn} onChange={(v) => setSel(v ? new Set(cats.map((c) => c.id)) : new Set())}>
-          <span className="font-medium">Chọn tất cả</span>
+          <span className="font-medium">{t("Chọn tất cả")}</span>
         </Checkbox>
         <div className="flex gap-1">
           {docker && (
             <Button variant="ghost" onClick={compactDocker}>
-              Thu nhỏ Docker
+              {t("Thu nhỏ Docker")}
             </Button>
           )}
           <Button variant="ghost" onClick={() => setSel(defaults(cats))}>
-            Mặc định
+            {t("Mặc định")}
           </Button>
         </div>
       </div>

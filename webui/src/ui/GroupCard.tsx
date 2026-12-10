@@ -1,8 +1,10 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useState, type ReactNode } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { COLORS } from "../api";
 import { groupIcon } from "./icons";
 import Checkbox from "./Checkbox";
+import { t } from "../i18n";
 
 export default function GroupCard({
   group,
@@ -27,7 +29,7 @@ export default function GroupCard({
       >
         {check ? <Checkbox {...check} /> : <span className="w-5 shrink-0" />}
         <I size={22} weight="fill" className="shrink-0" style={{ color: COLORS[group] ?? "var(--accent)" }} />
-        <span className="flex-1 truncate text-[15px] font-semibold">{group}</span>
+        <span className="flex-1 truncate text-[15px] font-semibold">{t(group)}</span>
         <div className="flex items-baseline gap-2 tabular-nums">{right}</div>
         <CaretDown
           size={16}

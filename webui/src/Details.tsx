@@ -1,7 +1,9 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, useState } from "react";
 import { CircleNotch, X } from "@phosphor-icons/react";
 import { api, fmt, type Cat, type Item } from "./api";
 import Modal from "./ui/Modal";
+import { t } from "./i18n";
 
 export default function Details({ cat, onClose }: { cat: Cat; onClose: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -15,7 +17,7 @@ export default function Details({ cat, onClose }: { cat: Cat; onClose: () => voi
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-semibold tracking-tight">{cat.name}</h2>
           <div className="mt-1 text-sm text-foreground/50 tabular-nums">
-            {fmt(cat.size)} · {cat.count.toLocaleString("en-US")} mục
+            {fmt(cat.size)} · {t("{n} mục", { n: cat.count.toLocaleString("en-US") })}
           </div>
         </div>
         <button
@@ -46,7 +48,7 @@ export default function Details({ cat, onClose }: { cat: Cat; onClose: () => voi
         )}
         {items && cat.items > items.length && (
           <div className="px-2 pt-3 text-xs text-foreground/40">
-            {items.length} mục lớn nhất / {cat.items.toLocaleString("en-US")}
+            {t("{n} mục lớn nhất / {total}", { n: items.length, total: cat.items.toLocaleString("en-US") })}
           </div>
         )}
       </div>

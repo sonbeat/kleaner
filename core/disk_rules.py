@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Luật gợi ý dọn trên cây dung lượng: nhóm, xoá được không, kiểm tra an toàn trước khi xoá."""
 
 import os
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
 from .common import on_rmtree_error
+from .i18n import tr
 from .projects import in_repo as _in_repo, stale as _stale, unused as _unused
 from .disk_scan import DiskTree, scan_disk, system_drive, top_level, forget
 
@@ -70,7 +72,7 @@ _RULES = [Rule(re.compile(p, re.I), *rest) for p, *rest in [
     (r"\\library\\developer\\xcode\\archives$", "Bản archive Xcode cũ", BUILD, True, False),
     (r"\\library\\developer\\xcode\\(ios|watchos|tvos|visionos) devicesupport\\[^\\]+$",
      "Symbol debug máy thật, Xcode chép lại khi cắm máy", CACHE, True, False, None,
-     lambda p: (True, "đã có bản mới hơn") if _old_device_support(p) else (False, "bản mới nhất, nên giữ")),
+     lambda p: (True, tr("đã có bản mới hơn")) if _old_device_support(p) else (False, tr("bản mới nhất, nên giữ"))),
     (r"\\library\\developer\\coresimulator\\devices$", "Simulator iOS: dọn bằng xcrun simctl delete unavailable", VM),
     (r"\\library\\caches\\(homebrew|cocoapods|pip|yarn|go-build|jetbrains)$", _SHARED, CACHE, True, False),
     (r"docker\.raw$|\\library\\containers\\com\.docker\.docker$",
@@ -138,9 +140,9 @@ def rule_for(path: str) -> Optional[Rule]:
 
 def hint(path: str) -> str:
     if in_cloud(path):
-        return CLOUD_NOTE
+        return tr(CLOUD_NOTE)
     r = rule_for(path)
-    return r.text if r else ""
+    return tr(r.text) if r else ""
 
 
 def can_delete(path: str, manual: bool = False) -> bool:
@@ -187,7 +189,7 @@ def suggestions(tree: DiskTree, limit: int = 300) -> List[Suggestion]:
             continue
         picked.append(path)
         pick, why = r.pick(path) if r.pick else (r.default, "")
-        note = r.text + (" · " + why if why else "")
+        note = tr(r.text) + (" · " + why if why else "")
         out.append(Suggestion(path, size, r, is_file, can_delete(path), pick, note))
         if len(out) >= limit:
             break

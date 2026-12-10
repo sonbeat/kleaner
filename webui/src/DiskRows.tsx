@@ -1,9 +1,11 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { CaretRight, File, Folder, FolderOpen, LockSimple, Trash } from "@phosphor-icons/react";
 import { api, fmt, type Dir, type Group, type Row, type Sel } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
 import Tip from "./ui/Tip";
+import { t } from "./i18n";
 
 type Put = (rows: Row[], on: boolean) => void;
 type Del = (r: Row) => void;
@@ -29,7 +31,7 @@ function DiskRow({
   onToggle?: () => void;
   locks?: boolean;
 }) {
-  const note = r.note && (r.deletable || !r.path ? r.note : `Chỉ gợi ý: ${r.note}`);
+  const note = r.note && (r.deletable || !r.path ? r.note : t("Chỉ gợi ý: {note}", { note: r.note }));
   const tree = depth !== undefined;
   const pct = max ? (r.size / max) * 100 : 0;
   return (
@@ -49,7 +51,7 @@ function DiskRow({
         <Checkbox checked={r.path in sel} onChange={(v) => put([r], v)} />
       ) : locks && r.path ? (
         <span className="flex w-5 shrink-0 justify-center text-foreground/35">
-          <Tip text="Thư mục quan trọng, Kleaner không cho xoá">
+          <Tip text={t("Thư mục quan trọng, Kleaner không cho xoá")}>
             <LockSimple size={16} weight="fill" />
           </Tip>
         </span>
@@ -82,7 +84,7 @@ function DiskRow({
       {r.path ? (
         <button
           type="button"
-          title="Mở"
+          title={t("Mở")}
           onClick={(e) => {
             e.stopPropagation();
             api.open_path(r.path, !r.kids);
@@ -97,7 +99,7 @@ function DiskRow({
       {r.path && r.deletable ? (
         <button
           type="button"
-          title="Xoá"
+          title={t("Xoá")}
           onClick={(e) => {
             e.stopPropagation();
             onDel(r);
@@ -114,7 +116,7 @@ function DiskRow({
 }
 
 export function DeepView({ groups, sel, put, onDel }: { groups: Group[]; sel: Sel; put: Put; onDel: Del }) {
-  if (!groups.length) return <div className="card rounded-2xl px-5 py-4 text-foreground/50">Không còn gì để gợi ý.</div>;
+  if (!groups.length) return <div className="card rounded-2xl px-5 py-4 text-foreground/50">{t("Không còn gì để gợi ý.")}</div>;
   return (
     <div className="flex flex-col gap-3">
       {groups.map((g, i) => {
@@ -238,22 +240,22 @@ export function TreeView({
           )}
         </span>
         <div className="flex rounded-xl border border-ink/8 p-1">
-          {tab("dir", "Thư mục")}
-          {tab("big", "File lớn nhất")}
+          {tab("dir", t("Thư mục"))}
+          {tab("big", t("File lớn nhất"))}
         </div>
       </div>
       <div className="flex flex-col p-1.5">
         {view === "dir" && rows.length > 0 && (
           <div className="flex items-center gap-3 px-3 pt-1 pb-1.5 text-[13px] text-foreground/50">
-            <span className="flex-1 pl-[84px]">Tên</span>
+            <span className="flex-1 pl-[84px]">{t("Tên")}</span>
             <span className="w-20 shrink-0" />
-            <span className="w-20 shrink-0 text-right">Dung lượng</span>
-            <span className="w-12 shrink-0 text-right">% cha</span>
+            <span className="w-20 shrink-0 text-right">{t("Dung lượng")}</span>
+            <span className="w-12 shrink-0 text-right">{t("% cha")}</span>
             <span className="w-[76px] shrink-0" />
           </div>
         )}
         {rows}
-        {!rows.length && <div className="px-4 py-3 text-foreground/45">Trống.</div>}
+        {!rows.length && <div className="px-4 py-3 text-foreground/45">{t("Trống.")}</div>}
       </div>
     </div>
   );

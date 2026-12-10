@@ -1,7 +1,9 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { CaretRight, CircleNotch, Warning } from "@phosphor-icons/react";
 import { fmt, num, type Cat } from "./api";
 import Checkbox from "./ui/Checkbox";
 import GroupCard from "./ui/GroupCard";
+import { t } from "./i18n";
 
 export default function CatList(p: {
   cats: Cat[];
@@ -91,7 +93,7 @@ function Row({
         type="button"
         disabled={!c.items}
         onClick={() => onDetails(c)}
-        title="Chi tiết"
+        title={t("Chi tiết")}
         className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-foreground/50 transition-colors enabled:hover:bg-ink/8 enabled:hover:text-foreground disabled:cursor-default disabled:opacity-20"
       >
         <CaretRight size={16} weight="bold" />

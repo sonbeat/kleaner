@@ -50,6 +50,15 @@ Cần Python 3.11 và Node 22 trở lên. Sửa giao diện: `cd webui && npm ru
 - macOS: `bash build_mac.sh`. Có `SIGN_ID` và khoá API App Store Connect thì ký Developer ID + notarize. CI dùng secret `CSC_LINK` (p12 base64), `CSC_KEY_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`.
 - Ra bản mới: tăng `VERSION` trong `core/update.py`, đẩy tag `v<VERSION>`. GitHub Actions build cả hai, đăng lên Releases, app đang chạy sẽ báo có bản mới.
 
+## Đa ngôn ngữ (Tiếng Việt / English)
+
+Chữ gốc viết tiếng Việt ngay trong code, bản tiếng Anh tra theo từ điển, thiếu bản dịch thì hiện tiếng Việt.
+
+- Giao diện: bọc `t("Chữ tiếng Việt")` (từ `webui/src/i18n.ts`), có biến thì `t("Đang xoá {i}/{n}", { i, n })`. Bản dịch thêm vào `webui/src/i18n/en-app.ts` (khung app, Cài đặt) hoặc `en-pages.ts` (các trang).
+- Python: `tr("Chữ tiếng Việt", bien=...)` (từ `core/i18n.py`), bản dịch trong `core/i18n_en.py`. Chuỗi định nghĩa lúc import (tên luật, ghi chú) thì dịch lúc gửi ra giao diện.
+- Tên nhóm (`group`) là khoá màu/icon: Python gửi nguyên tiếng Việt, giao diện tự dịch khi hiển thị.
+- Đổi ngôn ngữ trong Cài đặt sẽ tải lại giao diện. Cài đặt (ngôn ngữ, sáng/tối, cỡ giao diện) lưu ở `settings.json` trong `%LOCALAPPDATA%\Kleaner` hoặc `~/Library/Application Support/Kleaner`; chưa có `lang` thì app hiện màn chào để chọn.
+
 ## Góp luật dọn
 
 Thấy rác dev mà Kleaner chưa biết? Gửi pull request (giấy phép cho phép, xem [LICENSE](../LICENSE)):

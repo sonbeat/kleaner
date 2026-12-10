@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Dọn chuyên sâu và Cây thư mục: một lần quét dùng chung."""
 
 import os
@@ -9,6 +10,7 @@ from collections import Counter
 from core import disk_rules as dr, disk_scan as ds, mft
 from core.common import format_size, is_admin, open_path
 from core.disk_risk import bin_max, risk
+from core.i18n import tr
 from .elevated import tree_from
 
 MAX_ROWS = 80
@@ -45,10 +47,11 @@ class DiskApi:
         t0 = time.time()
         helper = fast and not is_admin() and self._elev.ready
         fast = fast and (helper or mft.supported(root))
-        unit = "bản ghi MFT" if fast else "tệp"
+        unit = tr("bản ghi MFT") if fast else tr("tệp")
 
         def progress(path, n):
-            self._emit({"t": "disk", "text": f"Đang quét {n:,} {unit} · {int(time.time() - t0)}s · {_short(path)}"}, 0.15)
+            self._emit({"t": "disk", "text": tr("Đang quét {n} {unit} · {secs}s · {path}", n=f"{n:,}", unit=unit,
+                                                 secs=int(time.time() - t0), path=_short(path))}, 0.15)
 
         stop = lambda: self._stop_disk
         tree = None
@@ -91,9 +94,9 @@ class DiskApi:
                  "note": dr.hint(k), "deletable": dr.can_delete(k, manual=True)} for k in t.kids.get(path, [])[:MAX_ROWS]]
         own = t.files_here.get(path, 0)
         if own >= 1024 ** 2:
-            rows.append({"path": "", "name": "Tệp nằm trực tiếp trong thư mục này", "size": own})
+            rows.append({"path": "", "name": tr("Tệp nằm trực tiếp trong thư mục này"), "size": own})
         if path == t.root and os.path.ismount(t.root) and t.used - t.scanned > 1024 ** 3:
-            rows.append({"path": "", "name": "Không đọc được (System Volume Information, quyền admin...)",
+            rows.append({"path": "", "name": tr("Không đọc được (System Volume Information, quyền admin...)"),
                          "size": t.used - t.scanned})
         parent = "" if path == t.root else os.path.dirname(path.rstrip("\\/"))
         return {"path": path, "name": _short(path), "total": t.sizes.get(path, 0),
@@ -103,8 +106,9 @@ class DiskApi:
         files = self._tree.big_files[:MAX_ROWS]
         dup = Counter(s for s, _, _ in files)
         return [{"path": p, "name": _short(p), "size": s, "file": True, "deletable": dr.can_delete(p, manual=True),
-                 "note": ("Có thể trùng (cùng dung lượng) · " if dup[s] > 1 else "")
-                 + (dr.hint(p) or "sửa " + time.strftime("%d/%m/%Y", time.localtime(m)))} for s, p, m in files]
+                 "note": (tr("Có thể trùng (cùng dung lượng)") + " · " if dup[s] > 1 else "")
+                 + (dr.hint(p) or tr("sửa {date}", date=time.strftime("%d/%m/%Y", time.localtime(m))))}
+                for s, p, m in files]
 
     def disk_risk(self, sizes, trash):
         out, total = {}, Counter()
@@ -112,22 +116,22 @@ class DiskApi:
             t, cap = risk(p), bin_max(p) if trash else -1
             total[os.path.splitdrive(p)[0]] += s
             if 0 <= cap < s:
-                t = (t + " · " if t else "") + (f"Lớn hơn Thùng rác ({format_size(cap)}), Windows sẽ xoá vĩnh viễn"
-                                                if cap else "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn")
+                t = (t + " · " if t else "") + (tr("Lớn hơn Thùng rác ({cap}), Windows sẽ xoá vĩnh viễn", cap=format_size(cap))
+                                                if cap else tr("Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn"))
             if t:
                 out[p] = t
         for d, s in total.items():
             cap = bin_max(d + os.sep) if trash else -1
             if 0 < cap < s:
-                out[""] = (f"Tổng {format_size(s)} lớn hơn Thùng rác ổ {d} ({format_size(cap)}): Windows sẽ xoá vĩnh viễn "
-                           "phần cũ nhất trong Thùng rác cho vừa")
+                out[""] = tr("Tổng {size} lớn hơn Thùng rác ổ {drive} ({cap}): Windows sẽ xoá vĩnh viễn "
+                             "phần cũ nhất trong Thùng rác cho vừa", size=format_size(s), drive=d, cap=format_size(cap))
         return out
 
     def disk_delete(self, paths, manual, trash=False):
         self._stop_disk = False
         top = ds.top_level(paths)
         done, failed = dr.delete_paths(
-            top, lambda i, p: self._emit({"t": "disk", "text": f"Đang xoá {i + 1}/{len(top)}: {_short(p)}"}, 0.1), manual,
+            top, lambda i, p: self._emit({"t": "disk", "text": tr("Đang xoá {i}/{n}: {path}", i=i + 1, n=len(top), path=_short(p))}, 0.1), manual,
             lambda: self._stop_disk, trash)
         for p in done:
             ds.forget(self._tree, p)

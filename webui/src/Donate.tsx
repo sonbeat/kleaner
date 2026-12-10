@@ -1,6 +1,8 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useState } from "react";
 import { BowlFood, BowlSteam, Check, Coffee, Copy, ForkKnife, HandHeart, type Icon } from "@phosphor-icons/react";
 import Modal from "./ui/Modal";
+import { t } from "./i18n";
 
 const BANK = "ACB";
 const ACC = "98521";
@@ -70,7 +72,7 @@ export default function Donate() {
                   }`}
                 >
                   <I size={22} weight="fill" className={k === pick ? "text-accent" : "text-foreground/55"} />
-                  <span className="flex-1 font-medium">Tặng {g}</span>
+                  <span className="flex-1 font-medium">{t("Tặng {gift}", { gift: t(g) })}</span>
                   <span className="tabular-nums text-foreground/60">{vnd(a)}</span>
                   <span
                     className={`grid size-[18px] place-items-center rounded-full border-2 ${
@@ -91,10 +93,10 @@ export default function Donate() {
             />
           </div>
           <div className="mt-5 flex flex-col divide-y divide-ink/6 rounded-2xl border border-ink/8">
-            {row("Ngân hàng", BANK)}
-            {row("Số tài khoản", ACC, true)}
-            {row("Chủ tài khoản", OWNER)}
-            {row("Nội dung", note, true)}
+            {row(t("Ngân hàng"), BANK)}
+            {row(t("Số tài khoản"), ACC, true)}
+            {row(t("Chủ tài khoản"), OWNER)}
+            {row(t("Nội dung"), note, true)}
           </div>
         </Modal>
       )}

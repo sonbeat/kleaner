@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Icon app ra PNG data URL, chỉ dùng thư viện chuẩn (Windows: GDI, Mac: sips)."""
 
 import base64

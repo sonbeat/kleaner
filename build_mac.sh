@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 set -e
 
 echo "=== Building Kleaner.app & Kleaner-macOS.dmg for macOS ==="
@@ -42,6 +43,7 @@ if [ -n "$SIGN_ID" ]; then
 fi
 
 # Package into Kleaner-macOS.dmg
+rm -rf dmg_staging  # build trước bị ngắt có thể để sót app cũ, chép đè sẽ hỏng chữ ký
 mkdir -p dmg_staging
 cp -R "dist/Kleaner.app" dmg_staging/
 cp notices/LICENSE.txt notices/THIRD_PARTY_NOTICES.txt dmg_staging/

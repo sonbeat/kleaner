@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Cảnh báo trước khi xoá tay: thư mục quan trọng nhưng vẫn cho xoá."""
 
 import os
@@ -5,6 +6,7 @@ import re
 import sys
 
 from .disk_rules import rule_for
+from .i18n import tr
 
 _E = os.environ.get
 _n = lambda p: os.path.normcase(os.path.abspath(p))
@@ -32,21 +34,21 @@ def risk(path: str) -> str:
     n = _n(path)
     for k, t in _SPECIAL:
         if n == k or n.startswith(k + os.sep) or k.startswith(n + os.sep):
-            return t
+            return tr(t)
     if r:
-        return "Kleaner không khuyên xoá: " + r.text
+        return tr("Kleaner không khuyên xoá: {text}", text=tr(r.text))
     if os.path.basename(n) == ".git" or os.path.isdir(os.path.join(path, ".git")):
-        return "Kho mã nguồn (.git): mất code và lịch sử chưa đẩy lên"
+        return tr("Kho mã nguồn (.git): mất code và lịch sử chưa đẩy lên")
     if n.startswith(_HOME + os.sep):
         top = n[len(_HOME) + 1:].split(os.sep)[0].lower()
         if _SYNC.match(top):
-            return "Thư mục đồng bộ đám mây: xoá ở đây là xoá luôn trên mây"
+            return tr("Thư mục đồng bộ đám mây: xoá ở đây là xoá luôn trên mây")
         if top in _ME:
-            return "Dữ liệu cá nhân (tài liệu, ảnh, video…)"
+            return tr("Dữ liệu cá nhân (tài liệu, ảnh, video…)")
     elif n.startswith(_USERS + os.sep):
-        return "Dữ liệu của tài khoản khác trên máy"
+        return tr("Dữ liệu của tài khoản khác trên máy")
     if any(n.startswith(k + os.sep) for k in _APP):
-        return "Dữ liệu ứng dụng (cài đặt, tài khoản): app có thể mất dữ liệu hoặc lỗi"
+        return tr("Dữ liệu ứng dụng (cài đặt, tài khoản): app có thể mất dữ liệu hoặc lỗi")
     return ""
 
 

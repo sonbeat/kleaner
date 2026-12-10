@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """File trùng trong thư mục cá nhân: cùng dung lượng → cùng mẫu băm → cùng SHA-256 cả file.
 Chỉ xoá bản lộn xộn (nằm ngay trong Downloads/Desktop, hoặc tên kiểu "x (1)", "x - Copy"), giữ bản trong
 thư mục có tổ chức: file trùng bên trong app/project (ffmpeg.exe, model...) thì không đụng.
@@ -9,6 +10,7 @@ import hashlib
 from typing import Dict, List, Tuple
 
 from .common import CleanItem
+from .i18n import tr
 
 MIN_SIZE = 1024 ** 2
 _PERSONAL = ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", "Movies")
@@ -119,7 +121,7 @@ def find_duplicates() -> List[CleanItem]:
             keep = keepers[0]
             for p in drop:
                 items.append(CleanItem(path=p, size=size, category_id="duplicates", keep=keep,
-                                       display_name=f"{p}   ← trùng {os.path.basename(keep)}"))
+                                       display_name=tr("{path}   ← trùng {keep}", path=p, keep=os.path.basename(keep))))
     return items
 
 

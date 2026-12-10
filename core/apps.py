@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """App đã cài và app lâu không dùng (Windows: registry Uninstall + UserAssist; macOS: apps_mac)."""
 
 import os
@@ -6,6 +7,8 @@ import sys
 import time
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
+
+from .i18n import tr
 
 IS_WIN = sys.platform == "win32"
 if IS_WIN:
@@ -150,7 +153,7 @@ def uninstall(app: InstalledApp) -> str:
     if sys.platform == "darwin":
         from send2trash import send2trash
         send2trash(app.location)
-        return f"Đã chuyển {app.name} vào Thùng rác."
+        return tr("Đã chuyển {name} vào Thùng rác.", name=app.name)
     cmd = app.uninstall.strip()
     if cmd.startswith('"'):
         exe, _, args = cmd[1:].partition('"')
@@ -158,7 +161,7 @@ def uninstall(app: InstalledApp) -> str:
         i = cmd.lower().find(".exe")
         exe, args = (cmd[:i + 4], cmd[i + 4:]) if i > 0 else (cmd, "")
     os.startfile(exe, "open", args.strip())
-    return f"Đã mở trình gỡ {app.name}."
+    return tr("Đã mở trình gỡ {name}.", name=app.name)
 
 
 if __name__ == "__main__":

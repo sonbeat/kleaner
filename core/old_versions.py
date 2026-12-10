@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Dò phiên bản cũ của app (CapCut, Chrome, Edge, Zalo, Discord...), luôn giữ bản mới nhất."""
 
 import os
@@ -5,6 +6,7 @@ import re
 from typing import List, Tuple
 
 from .common import IS_MAC, IS_WIN, CleanItem, dir_size
+from .i18n import tr
 
 _VER_DIR_RE = re.compile(r'^(app-|Zalo-)?\d+\.\d+(\.\d+)*', re.IGNORECASE)
 _PLAYWRIGHT_VER_RE = re.compile(r'^([a-zA-Z_]+)-(\d+)$')
@@ -92,7 +94,7 @@ def scan_old_app_versions() -> Tuple[List[CleanItem], List[str]]:
                         size=sz,
                         category_id="app_old_versions",
                         is_dir=False,
-                        display_name=f"{app_label} — Tệp bản cũ {sub.name}"
+                        display_name=tr("{app} — Tệp bản cũ {name}", app=app_label, name=sub.name)
                     ))
                     allowed_bases.append(sub.path)
 
@@ -107,7 +109,7 @@ def scan_old_app_versions() -> Tuple[List[CleanItem], List[str]]:
                         size=sz,
                         category_id="app_old_versions",
                         is_dir=True,
-                        display_name=f"{app_label} — Bản cũ {old_name} (Giữ {newest_name})"
+                        display_name=tr("{app} — Bản cũ {old} (Giữ {new})", app=app_label, old=old_name, new=newest_name)
                     ))
                     allowed_bases.append(old_path)
         except OSError:
@@ -135,7 +137,8 @@ def scan_old_app_versions() -> Tuple[List[CleanItem], List[str]]:
                             size=sz,
                             category_id="app_old_versions",
                             is_dir=True,
-                            display_name=f"Playwright — Bản cũ {old_name} (Giữ {newest_name})"
+                            display_name=tr("{app} — Bản cũ {old} (Giữ {new})", app="Playwright", old=old_name,
+                                                        new=newest_name)
                         ))
                         allowed_bases.append(old_path)
         except OSError:

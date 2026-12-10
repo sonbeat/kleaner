@@ -1,7 +1,9 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useState, type ReactNode } from "react";
 import { Warning } from "@phosphor-icons/react";
 import Button from "./Button";
 import Modal from "./Modal";
+import { t } from "../i18n";
 
 type Opts = { title: string; body?: ReactNode; ok?: string; danger?: boolean; require?: string };
 type Open = Opts & { done: (v: boolean) => void };
@@ -36,7 +38,7 @@ export function ConfirmHost() {
       {o.body && <div className="mt-4 min-h-0 overflow-y-auto">{o.body}</div>}
       {o.require && (
         <label className="mt-5 block text-sm text-foreground/60">
-          Gõ "{o.require}" để xác nhận
+          {t('Gõ "{word}" để xác nhận', { word: o.require })}
           <input
             autoFocus
             value={typed}
@@ -48,7 +50,7 @@ export function ConfirmHost() {
       )}
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => close(false)}>
-          Huỷ
+          {t("Huỷ")}
         </Button>
         <Button
           variant={o.danger ? "danger" : "primary"}
@@ -56,7 +58,7 @@ export function ConfirmHost() {
           onClick={() => close(true)}
           autoFocus={!o.require}
         >
-          {o.ok ?? "Đồng ý"}
+          {o.ok ?? t("Đồng ý")}
         </Button>
       </div>
     </Modal>

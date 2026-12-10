@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Quét Dọn nhanh: theo từng luật, đo dung lượng, kiểm tra an toàn."""
 
 import os
@@ -11,6 +12,7 @@ from typing import Callable, List, Optional, Tuple
 
 from .common import IS_MAC, IS_WIN, NO_WINDOW, CleanItem, CleanRule, disk_bytes, format_size, is_open, open_files
 from .safety import is_safe_target
+from .i18n import tr
 from .duplicates import find_duplicates
 from .rules import RULES
 
@@ -68,7 +70,8 @@ def get_docker_scan_info() -> Tuple[int, int, List[Tuple[str, int]]]:
             if reclaim_b > 0 or (count > 0 and t != 'Images'):
                 total_size += reclaim_b
                 total_count += count
-                items.append((f"Docker {t} [Đang chiếm: {sz_str} | Có thể dọn: {reclaim_str}]", reclaim_b))
+                items.append((tr("Docker {type} [Đang chiếm: {size} | Có thể dọn: {reclaim}]", type=t, size=sz_str,
+                                 reclaim=reclaim_str), reclaim_b))
 
         return total_size, total_count, items
     except Exception:
@@ -125,7 +128,7 @@ class Scanner:
                         cat_result.total_size = max(0, rbinfo.i64Size)
                         cat_result.file_count = max(0, rbinfo.i64NumItems)
                     else:
-                        cat_result.error_message = f"Không thể lấy thông tin Thùng rác (mã {res})"
+                        cat_result.error_message = tr("Không thể lấy thông tin Thùng rác (mã {code})", code=res)
                 except Exception as e:
                     cat_result.error_message = str(e)
 
@@ -136,7 +139,7 @@ class Scanner:
                     total_sz, count, docker_items = get_docker_scan_info()
                 except DockerDown:
                     total_sz, count, docker_items = 0, 0, []
-                    cat_result.error_message = "Docker chưa chạy: mở Docker Desktop rồi quét lại"
+                    cat_result.error_message = tr("Docker chưa chạy: mở Docker Desktop rồi quét lại")
                 cat_result.total_size = total_sz
                 cat_result.file_count = count
                 for name, sz in docker_items:
@@ -183,8 +186,8 @@ class Scanner:
                     try:
                         os.listdir(base)
                     except PermissionError:
-                        cat_result.error_message = ("Cần cấp Full Disk Access cho Kleaner (Cài đặt hệ thống → Quyền riêng tư)"
-                                                    if IS_MAC else f"Không có quyền đọc {base}")
+                        cat_result.error_message = (tr("Cần cấp Full Disk Access cho Kleaner (Cài đặt hệ thống → Quyền riêng tư)")
+                                                    if IS_MAC else tr("Không có quyền đọc {path}", path=base))
                         continue
                     except OSError:
                         continue

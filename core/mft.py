@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Quét kiểu WizTree: đọc thẳng bảng MFT của ổ NTFS thay vì duyệt từng thư mục. Cần quyền admin."""
 
 import os

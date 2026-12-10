@@ -1,3 +1,4 @@
+# Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 """Gom giấy phép mọi thành phần được đóng vào bản build, ghi ra notices/.
 
 Chạy sau pip install + npm run build, trong đúng môi trường Python dùng để build:

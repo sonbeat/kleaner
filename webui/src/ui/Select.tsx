@@ -1,5 +1,8 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CaretDown, Check, MagnifyingGlass } from "@phosphor-icons/react";
+import { t } from "../i18n";
+import { zoom } from "../scale";
 
 export type Option = { value: string; label: string; meta?: string };
 
@@ -28,13 +31,19 @@ export default function Select({
   const current = options.find((o) => o.value === value);
 
   const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const below = window.innerHeight - r.bottom;
+    const b = btnRef.current;
+    const r = b?.getBoundingClientRect();
+    if (!b || !r) return;
+    // Giao diện có thể đang zoom: đổi toạ độ màn hình về đơn vị CSS bên trong #root.
+    // k = z nếu trình duyệt trả rect đã zoom, = 1 nếu chưa (tuỳ engine), nên đo thay vì đoán.
+    const k = r.width / (b.offsetWidth || r.width) || 1;
+    const vh = window.innerHeight / zoom();
+    const [top, bottom] = [r.top / k, r.bottom / k];
+    const below = vh - bottom;
     setPos({
-      left: r.left,
-      width: r.width,
-      ...(below < 300 && r.top > below ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),
+      left: r.left / k,
+      width: r.width / k,
+      ...(below < 300 && top > below ? { bottom: vh - top + 8 } : { top: bottom + 8 }),
     });
   }, []);
 
@@ -95,7 +104,7 @@ export default function Select({
                   if (e.key === "Enter" && list[0]) choose(list[0].value);
                   if (e.key === "Escape") close();
                 }}
-                placeholder="Tìm"
+                placeholder={t("Tìm")}
                 className="h-9 w-full rounded-lg border border-line bg-field pr-4 pl-9 text-sm outline-none focus:border-accent"
               />
             </div>
@@ -117,7 +126,7 @@ export default function Select({
                 </span>
               </button>
             ))}
-            {!list.length && <p className="px-3 py-3 text-center text-sm text-foreground/40">Không có kết quả</p>}
+            {!list.length && <p className="px-3 py-3 text-center text-sm text-foreground/40">{t("Không có kết quả")}</p>}
           </div>
         </div>
       )}

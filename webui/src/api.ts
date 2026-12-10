@@ -1,3 +1,4 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 export type Cat = {
   id: string;
   name: string;
@@ -38,6 +39,10 @@ export type Disk = {
 };
 export type Health = { disks: Disk[]; vols: { root: string; total: number; free: number }[]; os: string; admin: boolean };
 
+export type Prefs = { theme: "light" | "dark" | "auto"; lang: "vi" | "en"; scale: number; first: boolean; version: string; os: string };
+
+export type UpdateInfo = { version: string; notes: string; page: string; seen: boolean } | { error: true };
+
 export type Evt =
   | { t: "cat"; cat: Cat }
   | { t: "status"; text: string }
@@ -67,11 +72,14 @@ type Api = {
   app_icons(): Promise<string[]>;
   apps_uninstall(i: number): Promise<{ ok: boolean; msg: string; reload?: boolean }>;
   health(): Promise<Health>;
-  theme(value?: string): Promise<string>;
+  window_theme(): Promise<void>;
+  prefs(): Promise<Prefs>;
+  set_pref(key: "theme" | "lang" | "scale", value: string | number): Promise<Prefs>;
   open_license(): Promise<void>;
   docker(): Promise<boolean>;
   docker_compact(): Promise<void>;
-  update_check(): Promise<string | null>;
+  update_check(): Promise<UpdateInfo | null>;
+  update_dismiss(version: string): Promise<void>;
   update_install(): Promise<string | undefined>;
 };
 
