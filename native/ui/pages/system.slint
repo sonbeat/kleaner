@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Ico, Button, Modal, Card, Segmented, SegOpt, Rise } from "../kit.slint";
+import { Theme, Icons, Ico, Button, Modal, Card, Segmented, SegOpt, Select, Opt, Rise } from "../kit.slint";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { DonateBody } from "donate.slint";
 
@@ -159,12 +159,28 @@ export component SettingsPage inherits Rectangle {
                         picked(v) => { SystemState.pick-scale(v); }
                     }
                     Line { }
-                    Row {
-                        title: @tr("Ngôn ngữ");
-                        hint: @tr("Đổi ngôn ngữ sẽ tải lại giao diện");
-                        options: [{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }];
-                        value <=> SystemState.lang;
-                        picked(v) => { SystemState.pick-lang(v); }
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        padding-top: 16px;
+                        padding-bottom: 16px;
+                        spacing: 24px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: @tr("Ngôn ngữ"); color: Theme.fg; font-size: 14px; font-weight: 500; overflow: elide; }
+                            Text { text: @tr("Đổi ngôn ngữ sẽ tải lại giao diện"); color: Theme.fg-a(0.5); font-size: 14px; wrap: word-wrap; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Select {
+                                width: 220px;
+                                options: [{ value: "vi", label: "Tiếng Việt", meta: "" }, { value: "en", label: "English", meta: "" }, { value: "de", label: "Deutsch", meta: "" }, { value: "fr", label: "Français", meta: "" }, { value: "es", label: "Español", meta: "" }, { value: "pt", label: "Português", meta: "" }];
+                                value <=> SystemState.lang;
+                                changed(v) => { SystemState.pick-lang(v); }
+                            }
+                        }
                     }
                 }
             }
@@ -426,11 +442,13 @@ export component Onboarding inherits Rectangle {
                     padding-left: 4px;
                     Text { text: @tr("Ngôn ngữ"); color: Theme.fg-a(0.7); font-size: 14px; font-weight: 500; }
                 }
-                Segmented {
-                    big: true;
-                    options: [{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }];
-                    value <=> root.lang;
-                    changed => { SystemState.preview(root.lang, root.theme); }
+                Select {
+                    options: [{ value: "vi", label: "Tiếng Việt", meta: "" }, { value: "en", label: "English", meta: "" }, { value: "de", label: "Deutsch", meta: "" }, { value: "fr", label: "Français", meta: "" }, { value: "es", label: "Español", meta: "" }, { value: "pt", label: "Português", meta: "" }];
+                    value: root.lang;
+                    changed(v) => {
+                        root.lang = v;
+                        SystemState.preview(v, root.theme);
+                    }
                 }
             }
             VerticalLayout {

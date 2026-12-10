@@ -7,13 +7,17 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 pub const IS_WIN: bool = cfg!(windows);
 pub const IS_MAC: bool = cfg!(target_os = "macos");
 
-static EN: OnceLock<HashMap<String, String>> = OnceLock::new();
-static ENGLISH: AtomicBool = AtomicBool::new(false);
+include!(concat!(env!("OUT_DIR"), "/langs.rs"));
+
+/// Mã ngôn ngữ app hỗ trợ; "vi" là ngôn ngữ gốc của chuỗi
+pub const CODES: &[&str] = &["vi", "en", "de", "fr", "es", "pt"];
+static LANG: Mutex<&str> = Mutex::new("vi");
+static MAPS: OnceLock<HashMap<&'static str, HashMap<String, String>>> = OnceLock::new();
 
 thread_local! {
     static LANG_HOOKS: RefCell<Vec<Box<dyn Fn()>>> = RefCell::new(Vec::new());
@@ -21,13 +25,22 @@ thread_local! {
     static STOPPER: RefCell<Option<Box<dyn Fn()>>> = RefCell::new(None);
 }
 
-pub fn is_en() -> bool {
-    ENGLISH.load(Ordering::Relaxed)
+pub fn lang() -> &'static str {
+    *LANG.lock().unwrap()
+}
+
+pub fn is_vi() -> bool {
+    lang() == "vi"
+}
+
+pub fn valid_lang(s: &str) -> bool {
+    CODES.contains(&s)
 }
 
 pub fn set_lang(lang: &str) {
-    ENGLISH.store(lang == "en", Ordering::Relaxed);
-    let _ = slint::select_bundled_translation(if lang == "en" { "en" } else { "" });
+    let code = CODES.iter().copied().find(|c| *c == lang).unwrap_or("vi");
+    *LANG.lock().unwrap() = code;
+    let _ = slint::select_bundled_translation(if code == "vi" { "" } else { code });
     LANG_HOOKS.with(|h| h.borrow().iter().for_each(|f| f()));
 }
 
@@ -38,11 +51,11 @@ pub fn on_lang(f: impl Fn() + 'static) {
 
 /// Khoá là chuỗi tiếng Việt; tiếng Anh tra i18n/*.json
 pub fn tr(s: &str) -> String {
-    if !is_en() {
+    if is_vi() {
         return s.to_string();
     }
-    let m = EN.get_or_init(|| serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/en.json"))).unwrap_or_default());
-    m.get(s).cloned().unwrap_or_else(|| s.to_string())
+    let maps = MAPS.get_or_init(|| LANGS.iter().map(|(c, j)| (*c, serde_json::from_str(j).unwrap_or_default())).collect());
+    maps.get(lang()).and_then(|m| m.get(s)).cloned().unwrap_or_else(|| s.to_string())
 }
 
 /// tr + thay {ten} bằng giá trị

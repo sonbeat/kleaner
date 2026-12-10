@@ -63,7 +63,7 @@ pub fn init(ui: &AppWindow) {
         }
     });
     s.on_pick_lang(|v| {
-        if ["vi", "en"].contains(&v.as_str()) && read().lang != v.as_str() {
+        if util::valid_lang(v.as_str()) && read().lang != v.as_str() {
             set_pref("lang", v.as_str().into());
             util::set_lang(&v);
         }

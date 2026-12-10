@@ -65,7 +65,7 @@ fn installed_apps() -> Vec<InstalledApp> {
 
 fn ago(t: Option<f64>) -> String {
     let Some(t) = t.filter(|t| *t != 0.0) else { return tr("Chưa thấy mở") };
-    let fmt = if util::is_en() { "%d/%m/%Y" } else { "%-d/%-m/%Y" };
+    let fmt = if util::is_vi() { "%-d/%-m/%Y" } else { "%d/%m/%Y" };
     let date = chrono::DateTime::from_timestamp(t as i64, 0)
         .map(|d| d.with_timezone(&chrono::Local).format(fmt).to_string())
         .unwrap_or_default();
