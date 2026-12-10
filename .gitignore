@@ -19,3 +19,5 @@ dmg_staging/
 notices/
 .github/modernize/
 .DS_Store
+site/img/
+site/fonts/
