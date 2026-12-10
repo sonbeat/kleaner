@@ -5,7 +5,7 @@
 <h1 align="center">Kleaner</h1>
 
 <p align="center">
-  <b>Dọn dẹp giải phóng cho cái ổ cứng yếu đuối của bạn.</b><br>
+  <b>Giải phóng dung lượng ổ cứng.</b><br>
   Tải về mới nhất cho Windows và macOS.
 </p>
 
