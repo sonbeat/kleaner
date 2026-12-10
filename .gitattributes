@@ -1,0 +1,10 @@
+# Bản Python/React cũ chỉ để tham khảo, không tính vào thống kê ngôn ngữ của GitHub (app chính là rust/)
+core/** linguist-vendored
+web/** linguist-vendored
+webui/** linguist-vendored
+tools/** linguist-vendored
+main.py linguist-vendored
+*.spec linguist-vendored
+build_mac.sh linguist-vendored
+run.bat linguist-vendored
+compact_docker.bat linguist-vendored
