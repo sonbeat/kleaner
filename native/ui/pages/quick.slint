@@ -133,7 +133,7 @@ component Hero inherits Card {
         }
         Rectangle {
             property <bool> shown: root.busy || QuickState.has-result || QuickState.status != "";
-            height: shown ? 32px : 0;
+            height: shown ? 40px : 0;
             opacity: shown ? 1 : 0;
             clip: true;
             animate height, opacity { duration: 300ms; easing: ease-out; }
