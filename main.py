@@ -7,6 +7,8 @@ import json
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# bộ cài/helper mở Kleaner mới: giải nén riêng, không dùng _MEI của bản này (bị xoá khi thoát)
+os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
 
 import webview
 

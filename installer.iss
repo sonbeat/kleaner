@@ -42,5 +42,6 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: WizardSilent
+; bản cũ tự cập nhật truyền _PYI_* sang: mở app với PYINSTALLER_RESET_ENVIRONMENT để không lỗi python312.dll
+Filename: "{cmd}"; Parameters: "/c set PYINSTALLER_RESET_ENVIRONMENT=1&& start """" ""{app}\{#MyAppExeName}"""; Flags: nowait runhidden; Check: WizardSilent
 
