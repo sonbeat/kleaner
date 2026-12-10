@@ -146,6 +146,26 @@ fn set_fast(ui: &AppWindow, v: bool) {
     util::set_pref("fast", v.into());
 }
 
+fn pick_fast(ui: &AppWindow, v: bool) {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    set_fast(ui, v);
+    if !v || !IS_WIN || with(|st| st.admin) || ASKING.swap(true, SeqCst) {
+        return;
+    }
+    let w = ui.as_weak();
+    std::thread::spawn(move || {
+        let ok = elevated::start();
+        ASKING.store(false, SeqCst);
+        let _ = w.upgrade_in_event_loop(move |ui| {
+            with(|st| st.admin = ok);
+            if !ok {
+                set_fast(&ui, false);
+            }
+        });
+    });
+}
+
 fn del(ui: &AppWindow, mode: String, cur: HashMap<String, u64>, one: bool) {
     if with(|st| st.busy) != "" {
         return;
@@ -282,7 +302,7 @@ pub fn init(ui: &AppWindow) {
     let o = on.clone();
     s.on_pick_drive(move |_| o(&|ui| with(|st| st.drives_out(&ui.global::<DiskState>()))));
     let o = on.clone();
-    s.on_set_fast(move |v| o(&|ui| set_fast(ui, v)));
+    s.on_set_fast(move |v| o(&|ui| pick_fast(ui, v)));
     let o = on.clone();
     s.on_scan(move |m| o(&|ui| scan(ui, m.to_string())));
     s.on_cancel(api::cancel);
