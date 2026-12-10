@@ -120,7 +120,3 @@ const base = "https://github.com/sonbeat/kleaner/releases/latest/download/";
 if (!mobile && /Win/i.test(ua)) document.getElementById("dl").href = base + "Kleaner-Setup.exe";
 else if (!mobile && /Mac/i.test(ua)) document.getElementById("dl").href = base + "Kleaner-macOS.dmg";
 
-fetch("https://api.github.com/repos/sonbeat/kleaner/releases/latest")
-  .then((r) => r.json())
-  .then((r) => r.tag_name && (document.getElementById("ver").textContent = r.tag_name + " · "))
-  .catch(() => {});
