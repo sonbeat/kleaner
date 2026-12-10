@@ -1,9 +1,180 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Label } from "../kit.slint";
+import { Theme, Util, Ico, Spinner, Button, Card, BigNum } from "../kit.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export struct AppRow { name: string, size: float, ago: string, icon: image }
 
 export global AppsState {
+    in-out property <bool> loading: true;
+    in-out property <[AppRow]> apps;
+    in-out property <float> total;
+    in-out property <string> msg;
+    callback shown();
+    callback refresh();
+    callback uninstall(int);
+}
+
+component AppIcon inherits Rectangle {
+    in property <image> icon;
+    width: 32px;
+    height: 32px;
+    if root.icon.width == 0: Ico {
+        size: 32px;
+        source: @image-url("../icons/AppWindow-fill.svg");
+        colorize: Theme.fg-a(0.2);
+    }
+    // pop
+    if root.icon.width > 0: Image {
+        property <bool> on;
+        init => { self.on = true; }
+        width: 32px;
+        height: 32px;
+        source: root.icon;
+        image-fit: contain;
+        opacity: self.on ? 1 : 0;
+        transform-scale: self.on ? 1 : 0.4;
+        animate opacity { duration: 220ms; }
+        animate transform-scale { duration: 220ms; easing: cubic-bezier(0.34, 1.56, 0.64, 1); }
+    }
+}
+
+component AppItem inherits Rectangle {
+    in property <AppRow> a;
+    callback uninstall;
+    border-radius: 12px;
+    background: ta.has-hover ? Theme.ink-a(0.04) : transparent;
+    animate background { duration: 150ms; }
+    ta := TouchArea { }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 16px;
+        AppIcon {
+            y: (parent.height - 32px) / 2;
+            icon: root.a.icon;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.a.name;
+                color: Theme.fg;
+                font-size: 14px;
+                font-weight: 500;
+                overflow: elide;
+            }
+            Text {
+                text: root.a.ago;
+                color: Theme.fg-a(0.45);
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        Text {
+            width: 96px;
+            text: root.a.size > 0 ? Util.fmt-size(root.a.size) : "—";
+            color: Theme.fg;
+            font-size: 14px;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        Button {
+            y: (parent.height - 40px) / 2;
+            variant: "secondary";
+            text: @tr("Gỡ");
+            clicked => { root.uninstall(); }
+        }
+    }
 }
 
 export component AppsPage inherits Rectangle {
-    Label { text: @tr("Ứng dụng"); }
+    property <length> w: min(sv.visible-width, 896px);
+    changed visible => { if self.visible { AppsState.shown(); } }
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: (sv.visible-width - root.w) / 2;
+            width: root.w;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 24px;
+            padding-bottom: 32px;
+            spacing: 20px;
+            alignment: start;
+            Card {
+                border-radius: 24px;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 16px;
+                    HorizontalLayout {
+                        spacing: 24px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 12px;
+                            BigNum {
+                                label: @tr("App lâu không dùng");
+                                bytes: AppsState.total;
+                            }
+                            Text {
+                                text: AppsState.loading ? @tr("Đang đọc danh sách app...") : @tr("{0} app trên 60 ngày chưa mở", AppsState.apps.length);
+                                color: Theme.fg-a(0.55);
+                                font-size: 14px;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: end;
+                            Button {
+                                variant: "secondary";
+                                icon: @image-url("../icons/ArrowsClockwise-bold.svg");
+                                text: @tr("Làm mới");
+                                enabled: !AppsState.loading;
+                                clicked => { AppsState.refresh(); }
+                            }
+                        }
+                    }
+                    if AppsState.msg != "": Text {
+                        text: AppsState.msg;
+                        color: Theme.fg-a(0.7);
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if AppsState.loading: HorizontalLayout {
+                alignment: center;
+                padding-top: 24px;
+                Spinner { size: 22px; }
+            }
+            if !AppsState.loading && AppsState.apps.length == 0: Card {
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 16px;
+                    padding-bottom: 16px;
+                    Text {
+                        text: @tr("Không thấy app nào lâu không dùng.");
+                        color: Theme.fg-a(0.5);
+                        font-size: 14px;
+                    }
+                }
+            }
+            if !AppsState.loading && AppsState.apps.length > 0: Card {
+                property <bool> up;
+                init => { self.up = true; }
+                opacity: self.up ? 1 : 0;
+                animate opacity { duration: 300ms; easing: ease-out; }
+                VerticalLayout {
+                    padding: 6px;
+                    for a[i] in AppsState.apps: AppItem {
+                        a: a;
+                        uninstall => { AppsState.uninstall(i); }
+                    }
+                }
+            }
+        }
+    }
 }

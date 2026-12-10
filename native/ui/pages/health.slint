@@ -1,9 +1,254 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Label } from "../kit.slint";
+import { Theme, Icons, Ico, Spinner, Button, Card } from "../kit.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export struct HealthStat { value: string, label: string }
+export struct HealthDisk { name: string, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
+export struct HealthVol { root: string, used: float, text: string, low: bool }
 
 export global HealthState {
+    in-out property <bool> loading: true;
+    in-out property <[HealthDisk]> disks;
+    in-out property <[HealthVol]> vols;
+    in-out property <bool> can-elevate;
+    in-out property <bool> asking;
+    callback shown();
+    callback refresh();
+    callback elevate();
+}
+
+// card + rise
+component RiseCard inherits Card {
+    property <bool> up;
+    init => { up = true; }
+    opacity: up ? 1 : 0;
+    animate opacity { duration: 300ms; easing: ease-out; }
+}
+
+component StatBox inherits Rectangle {
+    in property <HealthStat> s;
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    border-radius: 16px;
+    background: Theme.ink-a(0.04);
+    VerticalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 4px;
+        Text {
+            text: root.s.value;
+            color: Theme.fg;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.6px;
+            overflow: elide;
+        }
+        Text {
+            text: root.s.label;
+            color: Theme.fg-a(0.5);
+            font-size: 12px;
+            overflow: elide;
+        }
+    }
+}
+
+component DiskCard inherits RiseCard {
+    in property <HealthDisk> d;
+    border-radius: 24px;
+    VerticalLayout {
+        padding: 24px;
+        HorizontalLayout {
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: root.d.name;
+                    color: Theme.fg;
+                    font-size: 17px;
+                    font-weight: 600;
+                    letter-spacing: -0.4px;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.d.kind;
+                    color: Theme.fg-a(0.5);
+                    font-size: 14px;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    height: 28px;
+                    width: badge.preferred-width + 24px;
+                    border-radius: 14px;
+                    background: root.d.tint;
+                    badge := Text {
+                        text: root.d.badge;
+                        color: #000000;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                }
+            }
+        }
+        if root.d.smart: HorizontalLayout {
+            padding-top: 20px;
+            spacing: 12px;
+            for s in root.d.stats: StatBox { s: s; }
+        }
+        if !root.d.smart: HorizontalLayout {
+            padding-top: 16px;
+            spacing: 16px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.d.note;
+                color: Theme.fg-a(0.5);
+                font-size: 14px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            if HealthState.can-elevate: Button {
+                variant: "secondary";
+                loading: HealthState.asking;
+                icon: Icons.shield-check;
+                text: @tr("Cấp quyền admin");
+                clicked => { HealthState.elevate(); }
+            }
+        }
+        if root.d.issues != "": HorizontalLayout {
+            padding-top: 16px;
+            spacing: 8px;
+            VerticalLayout {
+                padding-top: 1px;
+                alignment: start;
+                Ico {
+                    size: 18px;
+                    source: Icons.warning;
+                    colorize: root.d.tint;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.d.issues;
+                color: root.d.tint;
+                font-size: 14px;
+                font-weight: 500;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component VolRow inherits HorizontalLayout {
+    in property <HealthVol> v;
+    padding: 12px;
+    spacing: 16px;
+    Text {
+        text: root.v.root;
+        min-width: 48px;
+        max-width: 176px;
+        color: Theme.fg;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 10px;
+            border-radius: 5px;
+            background: Theme.ink-a(0.06);
+            clip: true;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.v.used;
+                border-radius: 5px;
+                background: root.v.low ? Theme.danger : Theme.accent;
+            }
+        }
+    }
+    Text {
+        width: 256px;
+        text: root.v.text;
+        color: root.v.low ? Theme.bad : Theme.fg-a(0.55);
+        font-size: 14px;
+        font-weight: root.v.low ? 500 : 400;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
 }
 
 export component HealthPage inherits Rectangle {
-    Label { text: @tr("Tình trạng"); }
+    property <length> w: min(sv.visible-width, 896px);
+    changed visible => { if self.visible { HealthState.shown(); } }
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: (sv.visible-width - root.w) / 2;
+            width: root.w;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 24px;
+            padding-bottom: 32px;
+            spacing: 20px;
+            alignment: start;
+            if HealthState.loading: HorizontalLayout {
+                alignment: center;
+                padding-top: 24px;
+                Spinner { size: 22px; }
+            }
+            if !HealthState.loading: VerticalLayout {
+                spacing: 20px;
+                for d in HealthState.disks: DiskCard { d: d; }
+                if HealthState.disks.length == 0: Card {
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        padding-top: 16px;
+                        padding-bottom: 16px;
+                        Text {
+                            text: @tr("Không đọc được thông tin ổ cứng.");
+                            color: Theme.fg-a(0.5);
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    padding-top: 12px;
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: @tr("Dung lượng ổ");
+                        color: Theme.fg;
+                        font-size: 15px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        variant: "secondary";
+                        icon: @image-url("../icons/ArrowsClockwise-bold.svg");
+                        text: @tr("Làm mới");
+                        clicked => { HealthState.refresh(); }
+                    }
+                }
+                RiseCard {
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 4px;
+                        for v in HealthState.vols: VolRow { v: v; }
+                    }
+                }
+            }
+        }
+    }
 }
