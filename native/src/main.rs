@@ -22,7 +22,7 @@ fn main() -> Result<(), slint::PlatformError> {
     apps::init(&ui);
     health::init(&ui);
     ui.run()?;
-    system::exit(&ui);
     disk::shutdown();
+    system::exit(&ui);
     Ok(())
 }

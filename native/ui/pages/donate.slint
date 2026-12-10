@@ -1,0 +1,171 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Icons, Ico } from "../kit.slint";
+
+struct Gift { name: string, amount: string, note: string, icon: image, qr: image }
+
+component GiftRow inherits Rectangle {
+    in property <Gift> gift;
+    in property <bool> on;
+    callback clicked;
+    height: 47px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: on ? Theme.accent : ta.has-hover ? Theme.ink-a(0.25) : Theme.ink-a(0.1);
+    background: on ? Theme.accent.with-alpha(0.1) : transparent;
+    animate border-color, background { duration: 150ms; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Ico { size: 22px; source: root.gift.icon; colorize: root.on ? Theme.accent : Theme.fg-a(0.55); }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("Tặng {0}", root.gift.name);
+            color: Theme.fg;
+            font-size: 14px;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text { text: root.gift.amount; color: Theme.fg-a(0.6); font-size: 14px; vertical-alignment: center; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 2px;
+                border-color: root.on ? Theme.accent : Theme.tick;
+                background: root.on ? Theme.accent : transparent;
+                if root.on: Ico { size: 11px; source: Icons.check; colorize: Theme.on-accent; }
+            }
+        }
+    }
+}
+
+component InfoRow inherits HorizontalLayout {
+    in property <string> key;
+    in property <string> value;
+    in property <bool> can-copy;
+    in property <bool> copied;
+    callback copy;
+    height: 44px;
+    padding-left: 16px;
+    padding-right: 16px;
+    spacing: 12px;
+    Text { width: 112px; text: root.key; color: Theme.fg-a(0.55); font-size: 14px; vertical-alignment: center; }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: Theme.fg;
+        font-size: 14px;
+        font-weight: 500;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.can-copy: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: cta.has-hover ? Theme.ink-a(0.05) : transparent;
+            Ico {
+                size: 16px;
+                source: root.copied ? Icons.check : @image-url("../icons/Copy-regular.svg");
+                colorize: root.copied ? Theme.ok : cta.has-hover ? Theme.fg : Theme.fg-a(0.55);
+            }
+            cta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.copy(); }
+            }
+        }
+    }
+}
+
+export component DonateBody inherits VerticalLayout {
+    property <[Gift]> gifts: [
+        { name: @tr("gói mỳ tôm"), amount: "10.000đ", note: "Tang ban goi my tom",
+          icon: @image-url("../icons/BowlSteam-fill.svg"), qr: @image-url("../donate/qr-10000.svg") },
+        { name: @tr("ly cà phê"), amount: "50.000đ", note: "Tang ban ly ca phe",
+          icon: @image-url("../icons/Coffee-fill.svg"), qr: @image-url("../donate/qr-50000.svg") },
+        { name: @tr("bát phở"), amount: "100.000đ", note: "Tang ban bat pho",
+          icon: @image-url("../icons/BowlFood-fill.svg"), qr: @image-url("../donate/qr-100000.svg") },
+        { name: @tr("bữa buffet"), amount: "500.000đ", note: "Tang ban bua buffet",
+          icon: @image-url("../icons/ForkKnife-fill.svg"), qr: @image-url("../donate/qr-500000.svg") },
+    ];
+    property <int> pick: 1;
+    property <string> copied;
+    function copy(v: string) {
+        clip.text = v;
+        clip.select-all();
+        clip.copy();
+        root.copied = v;
+        reset.running = false;
+        reset.running = true;
+    }
+    reset := Timer {
+        interval: 1200ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.copied = "";
+        }
+    }
+    Text { text: "Donate"; color: Theme.fg; font-size: 18px; font-weight: 600; letter-spacing: -0.45px; }
+    HorizontalLayout {
+        padding-top: 20px;
+        spacing: 20px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            for g[k] in root.gifts: GiftRow {
+                gift: g;
+                on: k == root.pick;
+                clicked => { root.pick = k; }
+            }
+        }
+        Rectangle {
+            width: 212px;
+            height: 212px;
+            border-radius: 16px;
+            background: #ffffff;
+            Image { width: 196px; height: 196px; source: root.gifts[root.pick].qr; }
+            clip := TextInput { visible: false; width: 0; height: 0; }
+        }
+    }
+    Rectangle { height: 20px; }
+    Rectangle {
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.ink-a(0.08);
+        VerticalLayout {
+            InfoRow { key: @tr("Ngân hàng"); value: "ACB"; }
+            Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+            InfoRow {
+                key: @tr("Số tài khoản");
+                value: "98521";
+                can-copy: true;
+                copied: root.copied == self.value;
+                copy => { root.copy(self.value); }
+            }
+            Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+            InfoRow { key: @tr("Chủ tài khoản"); value: "Bui Hong Son"; }
+            Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+            InfoRow {
+                key: @tr("Nội dung");
+                value: root.gifts[root.pick].note;
+                can-copy: true;
+                copied: root.copied == self.value;
+                copy => { root.copy(self.value); }
+            }
+        }
+    }
+}
