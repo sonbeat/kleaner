@@ -52,10 +52,10 @@ export component Button inherits Rectangle {
     border-width: variant == "secondary" ? 1px : 0;
     border-color: hover ? Theme.accent : Theme.ink-a(0.12);
     opacity: on || variant == "danger" ? 1 : 0.4;
-    drop-shadow-color: variant == "primary" && on ? #7c6dff70 : transparent;
+    drop-shadow-color: variant == "primary" && hover ? #7c6dff70 : transparent;
     drop-shadow-blur: 20px;
     drop-shadow-offset-y: 8px;
-    animate background, border-color { duration: 200ms; }
+    animate background, border-color, drop-shadow-color { duration: 200ms; }
     property <color> ink: variant == "primary" ? Theme.on-accent : variant == "danger" ? (on ? #ffffff : Theme.fg-a(0.4))
         : variant == "ghost" ? (hover ? Theme.fg : Theme.fg-a(0.7)) : Theme.fg;
     lay := HorizontalLayout {
