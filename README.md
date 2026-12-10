@@ -58,7 +58,7 @@ Kèm theo: xem thư mục nào đang ngốn ổ nhất, và kiểm tra sức kho
 | Máy | Tải về |
 |---|---|
 | Windows 10/11 | [Kleaner-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-Setup.exe) |
-| macOS 11 trở lên (chip Intel lẫn Apple) | [Kleaner-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg) |
+| macOS (Universal) | [Kleaner-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest/download/Kleaner-macOS.dmg) |
 
 Windows hiện **"Windows protected your PC"**? Bấm **More info → Run anyway**. Lý do là bộ cài chưa có chữ ký số trả phí, không phải virus.
 
