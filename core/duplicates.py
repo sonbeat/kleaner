@@ -152,8 +152,9 @@ def _selfcheck():
         cat = CategoryScanResult(next(r for r in RULES if r.id == "duplicates"))
         cat.selected, cat.items = True, found
         s = Cleaner().clean([cat])
-        assert sorted(os.listdir(os.path.join(tmp, "proj"))) == ["a.bin", "c (2).wav", "c.wav", "diff.bin", "mid (1).bin"]
-        assert s["deleted_files"] == 2 and s["skipped_files"] == 1
+        left = sorted(os.listdir(os.path.join(tmp, "proj")))
+        assert left == ["a.bin", "c (2).wav", "c.wav", "diff.bin", "mid (1).bin"], (left, s, tmp)
+        assert s["deleted_files"] == 2 and s["skipped_files"] == 1, s
     finally:
         me.bases = real
         shutil.rmtree(tmp)
