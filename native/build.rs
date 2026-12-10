@@ -56,6 +56,7 @@ fn main() {
     fs::write(dir.join("kleaner.po"), po).unwrap();
     let cfg = slint_build::CompilerConfiguration::new()
         .with_style("fluent".into())
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None)
         .with_bundled_translations(out_dir.join("i18n"));
     slint_build::compile_with_config("ui/app.slint", cfg).unwrap();
 }
