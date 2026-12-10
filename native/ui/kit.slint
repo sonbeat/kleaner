@@ -566,11 +566,12 @@ export component Select inherits Rectangle {
                                 font-size: 12px;
                                 vertical-alignment: center;
                             }
-                            if o.value == root.value: Ico {
+                            Ico {
                                 y: (parent.height - 15px) / 2;
                                 size: 15px;
                                 source: Icons.check;
                                 colorize: Theme.accent;
+                                opacity: o.value == root.value ? 1 : 0;
                             }
                         }
                     }
