@@ -281,7 +281,7 @@ export component BigNum inherits VerticalLayout {
         spacing: 8px;
         alignment: start;
         Text {
-            text: Util.size-num(round(root.shown));
+            text: Util.size-num(root.shown);
             color: Theme.fg;
             font-size: 56px;
             font-weight: 600;
@@ -291,7 +291,7 @@ export component BigNum inherits VerticalLayout {
         VerticalLayout {
             padding-bottom: 6px;
             Text {
-                text: Util.size-unit(round(root.shown));
+                text: Util.size-unit(root.shown);
                 color: Theme.fg-a(0.45);
                 font-size: 24px;
                 font-weight: 600;
@@ -522,17 +522,23 @@ export component Select inherits Rectangle {
 export component Modal inherits Rectangle {
     in property <bool> wide;
     in property <bool> closable: true;
+    in property <bool> grab-focus: true;
     callback close;
     background: Theme.overlay;
+    init => { if grab-focus { fs.focus(); } }
     TouchArea {
         clicked => { if root.closable { root.close(); } }
     }
-    FocusScope {
+    fs := FocusScope {
+        width: dlg.width;
+        height: dlg.height;
         key-pressed(e) => {
             if e.text == Key.Escape && root.closable { root.close(); return accept; }
             reject
         }
-        Rectangle {
+        dlg := Rectangle {
+            x: 0;
+            y: 0;
             width: min(root.width - 48px, root.wide ? 672px : 448px);
             height: min(box.preferred-height, root.height * 0.85);
             border-radius: 24px;

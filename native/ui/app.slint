@@ -76,6 +76,7 @@ component NavItem inherits Rectangle {
 }
 
 component ConfirmHost inherits Modal {
+    grab-focus: Confirm.require == "";
     property <bool> ready: Confirm.require == "" || Confirm.same(Confirm.typed, Confirm.require);
     close => { root.finish(false); }
     function finish(v: bool) {
