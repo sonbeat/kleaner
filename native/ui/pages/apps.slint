@@ -2,11 +2,13 @@
 import { Theme, Util, Ico, Spinner, Button, Card, BigNum, Rise } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 
-export struct AppRow { name: string, size: float, ago: string, icon: image }
+export struct AppRow { name: string, size: float, ago: string, icon: image, idx: int, unused: bool }
 
 export global AppsState {
     in-out property <bool> loading: true;
-    in-out property <[AppRow]> apps;
+    in-out property <[AppRow]> old-apps;
+    in-out property <[AppRow]> rest-apps;
+    in-out property <int> old-count;
     in-out property <float> total;
     in-out property <string> msg;
     callback shown();
@@ -122,7 +124,7 @@ export component AppsPage inherits Rectangle {
                                     bytes: AppsState.total;
                                 }
                                 Text {
-                                    text: AppsState.loading ? @tr("Đang đọc danh sách app...") : @tr("{0} app trên 60 ngày chưa mở", AppsState.apps.length);
+                                    text: AppsState.loading ? @tr("Đang đọc danh sách app...") : @tr("{0} app trên 60 ngày chưa mở", AppsState.old-count);
                                     color: Theme.fg-a(0.55);
                                     font-size: 14px;
                                 }
@@ -152,7 +154,7 @@ export component AppsPage inherits Rectangle {
                 padding-top: 24px;
                 Spinner { size: 22px; }
             }
-            if !AppsState.loading && AppsState.apps.length == 0: Card {
+            if !AppsState.loading && AppsState.old-count == 0: Card {
                 HorizontalLayout {
                     padding-left: 20px;
                     padding-right: 20px;
@@ -165,16 +167,31 @@ export component AppsPage inherits Rectangle {
                     }
                 }
             }
-            if !AppsState.loading && AppsState.apps.length > 0: Card {
+            if !AppsState.loading && AppsState.old-count > 0: Card {
                 property <bool> up;
                 init => { self.up = true; }
                 opacity: self.up ? 1 : 0;
                 animate opacity { duration: 300ms; easing: ease-out; }
                 VerticalLayout {
                     padding: 6px;
-                    for a[i] in AppsState.apps: AppItem {
+                    for a in AppsState.old-apps: AppItem {
                         a: a;
-                        uninstall => { AppsState.uninstall(i); }
+                        uninstall => { AppsState.uninstall(a.idx); }
+                    }
+                }
+            }
+            if !AppsState.loading && AppsState.rest-apps.length > 0: Text {
+                text: @tr("Các app còn lại, sắp theo dung lượng");
+                color: Theme.fg-a(0.55);
+                font-size: 14px;
+                font-weight: 500;
+            }
+            if !AppsState.loading && AppsState.rest-apps.length > 0: Card {
+                VerticalLayout {
+                    padding: 6px;
+                    for a in AppsState.rest-apps: AppItem {
+                        a: a;
+                        uninstall => { AppsState.uninstall(a.idx); }
                     }
                 }
             }

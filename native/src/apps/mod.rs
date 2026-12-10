@@ -26,6 +26,8 @@ pub struct InstalledApp {
 thread_local! {
     static APPS: RefCell<Vec<InstalledApp>> = const { RefCell::new(Vec::new()) };
     static ROWS: Rc<VecModel<AppRow>> = Rc::new(VecModel::default());
+    static ROWS_REST: Rc<VecModel<AppRow>> = Rc::new(VecModel::default());
+    static N_OLD: Cell<usize> = const { Cell::new(0) };
     static GEN: Cell<u32> = const { Cell::new(0) };
     static STARTED: Cell<bool> = const { Cell::new(false) };
 }
@@ -35,18 +37,21 @@ fn now() -> f64 {
 }
 
 /// Lâu không mở, lớn trước
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn unused_apps(apps: Vec<InstalledApp>, days: u32, now: f64) -> Vec<InstalledApp> {
-    let cutoff = now - days as f64 * 86400.0;
-    let nz = |t: Option<f64>| t.filter(|t| *t != 0.0);
-    let mut out: Vec<InstalledApp> = apps
-        .into_iter()
-        .filter(|a| match nz(a.last_used) {
-            Some(t) => t < cutoff,
-            None => nz(a.installed).is_some_and(|t| t < cutoff),
-        })
-        .collect();
+    let mut out: Vec<InstalledApp> = apps.into_iter().filter(|a| is_unused(a, days, now)).collect();
     out.sort_by_key(|a| std::cmp::Reverse(a.size));
     out
+}
+
+/// Lâu không mở: lần mở cuối cách đây hơn `days` ngày; chưa thấy mở thì xét ngày cài
+pub fn is_unused(a: &InstalledApp, days: u32, now: f64) -> bool {
+    let cutoff = now - days as f64 * 86400.0;
+    let nz = |t: Option<f64>| t.filter(|t| *t != 0.0);
+    match nz(a.last_used) {
+        Some(t) => t < cutoff,
+        None => nz(a.installed).is_some_and(|t| t < cutoff),
+    }
 }
 
 fn installed_apps() -> Vec<InstalledApp> {
@@ -68,13 +73,31 @@ fn ago(t: Option<f64>) -> String {
     trf("Mở lần cuối {date} ({days} ngày)", &[("date", &date), ("days", &days)])
 }
 
-fn row(a: &InstalledApp) -> AppRow {
-    AppRow { name: a.name.clone().into(), size: a.size as f32, ago: ago(a.last_used).into(), icon: Default::default() }
+fn row(a: &InstalledApp, idx: usize, unused: bool) -> AppRow {
+    AppRow {
+        name: a.name.clone().into(),
+        size: a.size as f32,
+        ago: ago(a.last_used).into(),
+        icon: Default::default(),
+        idx: idx as i32,
+        unused,
+    }
+}
+
+/// Sửa một dòng theo chỉ số trong danh sách đầy đủ (0..n_old là phần lâu không dùng)
+fn with_row(i: usize, f: impl FnOnce(&mut AppRow)) {
+    let n = N_OLD.get();
+    let (m, j) = if i < n { (ROWS.with(|r| r.clone()), i) } else { (ROWS_REST.with(|r| r.clone()), i - n) };
+    if let Some(mut x) = m.row_data(j) {
+        f(&mut x);
+        m.set_row_data(j, x);
+    }
 }
 
 pub fn init(ui: &AppWindow) {
     let s = ui.global::<AppsState>();
-    s.set_apps(ROWS.with(|r| r.clone()).into());
+    s.set_old_apps(ROWS.with(|r| r.clone()).into());
+    s.set_rest_apps(ROWS_REST.with(|r| r.clone()).into());
     let w = ui.as_weak();
     s.on_shown({
         let w = w.clone();
@@ -91,19 +114,22 @@ pub fn init(ui: &AppWindow) {
     s.on_uninstall(move |i| remove(&w, i as usize));
     util::on_lang(|| {
         APPS.with_borrow(|apps| {
-            ROWS.with(|r| {
-                for (i, a) in apps.iter().enumerate() {
-                    if let Some(mut x) = r.row_data(i) {
-                        x.ago = ago(a.last_used).into();
-                        r.set_row_data(i, x);
-                    }
-                }
-            })
+            for (i, a) in apps.iter().enumerate() {
+                with_row(i, |x| x.ago = ago(a.last_used).into());
+            }
         })
     });
     if ui.global::<App>().get_page() == "apps" {
         s.invoke_shown();
     }
+}
+
+/// App giải nén (Keka, The Unarchiver, BetterZip, WinRAR...): không đưa vào danh sách Ứng dụng
+pub fn is_archiver(name: &str) -> bool {
+    let n = name.to_lowercase();
+    ["keka", "the unarchiver", "unarchiver", "betterzip", "winrar", "7-zip", "7zip", "peazip", "zipeg", "stuffit", "archive utility"]
+        .iter()
+        .any(|k| n.contains(k))
 }
 
 fn load(w: &Weak<AppWindow>) {
@@ -115,22 +141,35 @@ fn load(w: &Weak<AppWindow>) {
     s.set_loading(true);
     s.set_total(0.0);
     ROWS.with(|r| r.set_vec(Vec::new()));
+    ROWS_REST.with(|r| r.set_vec(Vec::new()));
     ui.global::<App>().set_busy_apps(true);
     let w = w.clone();
     util::bg(
         || {
-            let mut v = unused_apps(installed_apps(), 60, now());
-            v.truncate(80);
-            v
+            // Toàn bộ app, sắp theo dung lượng; app lâu không dùng đưa lên đầu, phần còn lại theo sau
+            let now = now();
+            let mut all = installed_apps();
+            all.retain(|a| !is_archiver(&a.name));
+            all.sort_by_key(|a| std::cmp::Reverse(a.size));
+            let (mut old, rest): (Vec<InstalledApp>, Vec<InstalledApp>) =
+                all.into_iter().partition(|a| is_unused(a, 60, now));
+            let n_old = old.len();
+            old.extend(rest);
+            (old, n_old)
         },
-        move |apps| {
+        move |(apps, n_old)| {
             let Some(ui) = w.upgrade() else { return };
             if GEN.get() != g {
                 return;
             }
             let s = ui.global::<AppsState>();
-            s.set_total(apps.iter().map(|a| a.size).sum::<u64>() as f32);
-            ROWS.with(|r| r.set_vec(apps.iter().map(row).collect::<Vec<_>>()));
+            N_OLD.set(n_old);
+            s.set_old_count(n_old as i32);
+            s.set_total(apps[..n_old].iter().map(|a| a.size).sum::<u64>() as f32);
+            ROWS.with(|r| r.set_vec(apps[..n_old].iter().enumerate().map(|(i, a)| row(a, i, true)).collect::<Vec<_>>()));
+            ROWS_REST.with(|r| {
+                r.set_vec(apps[n_old..].iter().enumerate().map(|(j, a)| row(a, n_old + j, false)).collect::<Vec<_>>())
+            });
             s.set_loading(false);
             ui.global::<App>().set_busy_apps(false);
             let specs: Vec<(String, String)> =
@@ -142,14 +181,11 @@ fn load(w: &Weak<AppWindow>) {
                     if GEN.get() != g {
                         return;
                     }
-                    ROWS.with(|r| {
-                        for (i, raw) in raws.into_iter().enumerate() {
-                            if let (Some(raw), Some(mut x)) = (raw, r.row_data(i)) {
-                                x.icon = icons::image(raw);
-                                r.set_row_data(i, x);
-                            }
+                    for (i, raw) in raws.into_iter().enumerate() {
+                        if let Some(raw) = raw {
+                            with_row(i, |x| x.icon = icons::image(raw));
                         }
-                    });
+                    }
                 },
             );
         },

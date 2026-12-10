@@ -21,7 +21,8 @@ fn bundles(roots: &[PathBuf]) -> Vec<PathBuf> {
             let p = r.join(&n);
             if n.ends_with(".app") {
                 out.push(p);
-            } else if p.is_dir() && !n.starts_with('.') {
+            } else if std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_dir()) && !n.starts_with('.') {
+                // không theo link: /Applications/Applications trỏ lại chính /Applications sẽ làm trùng app
                 out.extend(sorted(&p).into_iter().filter(|m| m.ends_with(".app")).map(|m| p.join(m)));
             }
         }

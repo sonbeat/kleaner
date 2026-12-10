@@ -106,9 +106,9 @@ fn remove_empty(dir: &Path, bases: &[String]) {
 /// Chuyển cả lô vào Thùng rác; lô lỗi thì thử từng mục
 fn flush(pend: &mut Vec<&Item>, s: &mut Summary) {
     let ps: Vec<&str> = pend.iter().map(|it| it.path.as_str()).filter(|p| Path::new(p).exists()).collect();
-    if !ps.is_empty() && trash::delete_all(&ps).is_err() {
+    if !ps.is_empty() && crate::util::trash_all(&ps).is_err() {
         ps.iter().filter(|p| Path::new(p).exists()).for_each(|p| {
-            let _ = trash::delete(p);
+            let _ = crate::util::trash_all(&[p]);
         });
     }
     for it in pend.drain(..) {

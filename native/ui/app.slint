@@ -266,7 +266,7 @@ export component AppWindow inherits Window {
     min-height: 600px;
     property <[Nav]> navs: [
         { key: "quick", name: @tr("Dọn nhanh"), icon: Icons.broom },
-        { key: "deep", name: @tr("Dọn chuyên sâu"), icon: Icons.chart-pie },
+        { key: "deep", name: @tr("Dọn sâu"), icon: Icons.chart-pie },
         { key: "tree", name: @tr("Cây thư mục"), icon: Icons.tree },
         { key: "apps", name: @tr("Ứng dụng"), icon: Icons.squares },
         { key: "health", name: @tr("Tình trạng"), icon: Icons.drives },
@@ -276,7 +276,7 @@ export component AppWindow inherits Window {
         VerticalLayout {
             width: 240px;
             padding: 12px;
-            padding-top: 4px;
+            padding-top: 4px + Theme.mac-inset;
             spacing: 4px;
             HorizontalLayout {
                 padding-left: 12px;
@@ -324,8 +324,11 @@ export component AppWindow inherits Window {
                 }
             }
         }
-        Rectangle {
+        VerticalLayout {
             horizontal-stretch: 1;
+            Rectangle { height: Theme.mac-page-inset; }
+            Rectangle {
+            vertical-stretch: 1;
             clip: true;
             QuickPage { visible: App.page == "quick"; }
             DiskPage {
@@ -335,6 +338,7 @@ export component AppWindow inherits Window {
             AppsPage { visible: App.page == "apps"; }
             HealthPage { visible: App.page == "health"; }
             SettingsPage { visible: App.page == "settings"; }
+            }
         }
     }
     if SystemState.update-open: UpdateModal { }

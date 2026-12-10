@@ -76,7 +76,7 @@ pub fn delete_paths(
         }
         let path = Path::new(p);
         if trash {
-            let _ = trash::delete(path);
+            let _ = crate::util::trash_all(&[p.as_str()]);
         } else if path.is_dir() && !is_mount_or_link(p) {
             rmtree_top(path, stop);
         } else {

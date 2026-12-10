@@ -76,6 +76,20 @@ pub fn num_as(v: f64, r: f64) -> String {
 }
 
 /// Màn tiến trình xoá phủ cửa sổ
+/// Chuyển vào Thùng rác. macOS dùng NSFileManager thay cho Finder: không có tiếng "xoạt" lặp lại
+/// cho từng mục và không cần cấp quyền điều khiển Finder. Windows giữ cách cũ.
+pub fn trash_all(paths: &[&str]) -> Result<(), trash::Error> {
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        let mut ctx = trash::TrashContext::default();
+        ctx.set_delete_method(DeleteMethod::NsFileManager);
+        ctx.delete_all(paths)
+    }
+    #[cfg(not(target_os = "macos"))]
+    trash::delete_all(paths)
+}
+
 pub fn work_start(ui: &AppWindow, total: u64, trash: bool, stop: impl Fn() + 'static) {
     STOPPER.with(|s| *s.borrow_mut() = Some(Box::new(stop)));
     let w = ui.global::<Work>();

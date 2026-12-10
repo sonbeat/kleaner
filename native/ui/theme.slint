@@ -7,6 +7,9 @@ import "fonts/GoogleSansFlex-Bold.ttf";
 export global Theme {
     in-out property <bool> dark: true;
     in-out property <bool> mac: false;
+    // Khoảng chừa cho ba nút cửa sổ trên Mac: sidebar và nội dung trang (Rust đặt theo cỡ giao diện)
+    in-out property <length> mac-inset: 0px;
+    in-out property <length> mac-page-inset: 0px;
     out property <color> bg: dark ? #131313 : #eceef3;
     out property <color> fg: dark ? #fefefe : #18181b;
     out property <color> surface: dark ? #161616 : #ffffff;

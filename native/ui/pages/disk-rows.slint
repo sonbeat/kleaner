@@ -1,5 +1,5 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-import { Theme, Icons, Util, Ico, Tip, Card } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Tip, Card, Bubble } from "../kit.slint";
 import { ListView } from "std-widgets.slint";
 import { DiskState, DRow, DGroup } from "disk-state.slint";
 
@@ -60,8 +60,13 @@ export component TickLabel inherits Rectangle {
                 mouse-cursor: root.enabled ? pointer : default;
                 clicked => { root.toggled(!root.checked); }
             }
+            // gợi ý hiện khi rê chuột vào chữ, không có icon
+            if ta.has-hover && root.tip != "": Bubble {
+                x: (parent.width - self.width) / 2;
+                y: -self.height - 8px;
+                text: root.tip;
+            }
         }
-        Tip { y: (parent.height - 17px) / 2; text: root.tip; icon: root.icon; size: 17px; tint: root.tint; }
     }
 }
 

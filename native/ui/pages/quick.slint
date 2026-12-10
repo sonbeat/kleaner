@@ -65,6 +65,7 @@ component Hero inherits Card {
             }
             VerticalLayout {
                 alignment: end;
+                spacing: 10px;
                 HorizontalLayout {
                     spacing: 8px;
                     if root.busy: Button {
@@ -84,6 +85,18 @@ component Hero inherits Card {
                         text: @tr("Dọn dẹp");
                         enabled: !root.busy && QuickState.sel-size > 0;
                         clicked => { QuickState.clean(); }
+                    }
+                }
+                HorizontalLayout {
+                    Rectangle { horizontal-stretch: 1; }
+                    TickLabel {
+                        checked: QuickState.perm;
+                        text: @tr("Xoá vĩnh viễn");
+                        tip: @tr("Không vào Thùng rác, không thể khôi phục");
+                        icon: Icons.warning-circle;
+                        tint: QuickState.perm ? #ef4444 : Theme.fg-a(0.45);
+                        enabled: QuickState.mode == "idle";
+                        toggled(v) => { QuickState.perm = v; }
                     }
                 }
             }
@@ -445,26 +458,12 @@ export component QuickPage inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    TickLabel {
-                        checked: QuickState.perm;
-                        text: @tr("Xoá vĩnh viễn");
-                        tip: @tr("Không vào Thùng rác, không thể khôi phục");
-                        icon: Icons.warning-circle;
-                        tint: QuickState.perm ? #ef4444 : Theme.fg-a(0.45);
-                        enabled: QuickState.mode == "idle";
-                        toggled(v) => { QuickState.perm = v; }
-                    }
                     HorizontalLayout {
                         spacing: 4px;
                         if QuickState.docker: Button {
                             variant: "ghost";
                             text: @tr("Thu nhỏ Docker");
                             clicked => { QuickState.compact-docker(); }
-                        }
-                        Button {
-                            variant: "ghost";
-                            text: @tr("Mặc định");
-                            clicked => { QuickState.defaults(); }
                         }
                     }
                 }

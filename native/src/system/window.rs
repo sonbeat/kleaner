@@ -99,8 +99,156 @@ fn caption(ui: &AppWindow, dark: bool) {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn caption(ui: &AppWindow, dark: bool) {
+    mac::style(ui, dark);
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn caption(_ui: &AppWindow, _dark: bool) {}
+
+/// Sáng/tối đang áp dụng (theo cài đặt, Tự động thì theo hệ thống)
+fn current_dark() -> bool {
+    let pref = PREF.with(|p| p.borrow().clone());
+    if pref == "auto" { OS_DARK.get() } else { pref != "light" }
+}
+
+/// macOS: thanh tiêu đề trong suốt, nội dung tràn lên sát mép trên, ba nút cửa sổ hạ thấp như app Mac mới
+#[cfg(target_os = "macos")]
+mod mac {
+    use super::*;
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    use objc2_foundation::NSString;
+
+    const FULLSIZE: usize = 1 << 15; // NSWindowStyleMaskFullSizeContentView
+    const FULLSCREEN: usize = 1 << 14; // NSWindowStyleMaskFullScreen
+    const TITLE_HIDDEN: isize = 1; // NSWindowTitleHidden
+    const UNIFIED: isize = 3; // NSWindowToolbarStyleUnified
+
+    thread_local! {
+        static DONE: Cell<bool> = const { Cell::new(false) };
+        static LAST_FS: Cell<Option<bool>> = const { Cell::new(None) };
+        static TIMER: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
+    }
+
+    /// NSWindow của cửa sổ Slint (lấy từ NSView)
+    fn win(ui: &AppWindow) -> Option<*mut AnyObject> {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let RawWindowHandle::AppKit(h) = ui.window().window_handle().window_handle().ok()?.as_raw() else {
+            return None;
+        };
+        let w: *mut AnyObject = unsafe {
+            let view: &AnyObject = &*h.ns_view.as_ptr().cast::<AnyObject>();
+            msg_send![view, window]
+        };
+        (!w.is_null()).then_some(w)
+    }
+
+    fn fullscreen(w: *mut AnyObject) -> bool {
+        let m: usize = unsafe { msg_send![w, styleMask] };
+        m & FULLSCREEN != 0
+    }
+
+    /// Thanh công cụ trống kiểu unified: đẩy ba nút cửa sổ xuống và lùi vào trong
+    fn toolbar(w: *mut AnyObject) {
+        unsafe {
+            let cur: *mut AnyObject = msg_send![w, toolbar];
+            if !cur.is_null() {
+                return;
+            }
+            let id = NSString::from_str("kleaner");
+            let raw: *mut AnyObject = msg_send![class!(NSToolbar), alloc];
+            let raw: *mut AnyObject = msg_send![raw, initWithIdentifier: &*id];
+            let Some(tb) = Retained::from_raw(raw) else { return };
+            let _: () = msg_send![&*tb, setAllowsUserCustomization: false];
+            let _: () = msg_send![&*tb, setShowsBaselineSeparator: false];
+            let _: () = msg_send![w, setToolbar: &*tb];
+            let _: () = msg_send![w, setToolbarStyle: UNIFIED];
+        }
+    }
+
+    fn set_toolbar_visible(w: *mut AnyObject, on: bool) {
+        unsafe {
+            let tb: *mut AnyObject = msg_send![w, toolbar];
+            if !tb.is_null() {
+                let _: () = msg_send![tb, setVisible: on];
+            }
+        }
+    }
+
+    /// Thanh tiêu đề trong suốt, nền cửa sổ cùng màu giao diện, sáng/tối theo cài đặt
+    pub fn style(ui: &AppWindow, dark: bool) {
+        let Some(w) = win(ui) else { return };
+        let auto = PREF.with(|p| p.borrow().as_str() == "auto");
+        unsafe {
+            let m: usize = msg_send![w, styleMask];
+            let _: () = msg_send![w, setStyleMask: m | FULLSIZE];
+            let _: () = msg_send![w, setTitlebarAppearsTransparent: true];
+            let _: () = msg_send![w, setTitleVisibility: TITLE_HIDDEN];
+            let ap: *mut AnyObject = if auto {
+                std::ptr::null_mut()
+            } else {
+                let name = NSString::from_str(if dark { "NSAppearanceNameDarkAqua" } else { "NSAppearanceNameAqua" });
+                msg_send![class!(NSAppearance), appearanceNamed: &*name]
+            };
+            let _: () = msg_send![w, setAppearance: ap];
+            let (r, g, b) = if dark { (0x13, 0x13, 0x13) } else { (0xec, 0xee, 0xf3) };
+            let c: *mut AnyObject = msg_send![class!(NSColor),
+                colorWithSRGBRed: r as f64 / 255.0, green: g as f64 / 255.0, blue: b as f64 / 255.0, alpha: 1.0f64];
+            let _: () = msg_send![w, setBackgroundColor: c];
+        }
+        toolbar(w);
+    }
+
+    /// Chừa chỗ cho ba nút cửa sổ (72pt tính từ mép trên). Đơn vị logic của Slint = Z pt (Z = cỡ giao diện),
+    /// nên khoảng cách đổi theo Z. Full màn hình không có ba nút nên bỏ chỗ chừa.
+    pub fn insets(ui: &AppWindow, fs: bool) {
+        let z = ZOOM.get() as f64;
+        let (side, page) = if fs { (8.0, 0.0) } else { ((72.0 / z - 16.0).max(0.0), (72.0 / z - 24.0).max(0.0)) };
+        let t = ui.global::<Theme>();
+        t.set_mac_inset(side as f32);
+        t.set_mac_page_inset(page as f32);
+    }
+
+    /// Chạy định kỳ: khi cửa sổ đã có, áp kiểu một lần, rồi theo dõi vào/ra full màn hình
+    fn tick(ui: &AppWindow) {
+        let Some(w) = win(ui) else { return };
+        let fs = fullscreen(w);
+        if !DONE.get() || LAST_FS.get() != Some(fs) {
+            style(ui, current_dark());
+            set_toolbar_visible(w, !fs);
+            LAST_FS.set(Some(fs));
+            DONE.set(true);
+            insets(ui, fs);
+        }
+    }
+
+    pub fn start(ui: &AppWindow) {
+        let weak = ui.as_weak();
+        let timer = slint::Timer::default();
+        timer.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(100), move || {
+            if let Some(ui) = weak.upgrade() {
+                tick(&ui);
+            }
+        });
+        TIMER.with(|t| *t.borrow_mut() = Some(timer));
+    }
+
+    /// Ssau khi đổi cỡ giao diện: tính lại khoảng chừa
+    pub fn refresh(ui: &AppWindow) {
+        insets(ui, LAST_FS.get().unwrap_or(false));
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn mac_refresh(ui: &AppWindow) {
+    mac::refresh(ui);
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_refresh(_ui: &AppWindow) {}
 
 /// Tô giao diện + thanh tiêu đề theo cài đặt; Tự động thì theo hệ thống
 pub fn apply_theme(ui: &AppWindow, pref: &str) {
@@ -143,6 +291,7 @@ pub fn rescale(ui: &AppWindow, new: f32) {
     let w = ui.window();
     let (p0, pos) = (w.size(), w.position());
     apply_scale(ui);
+    mac_refresh(ui);
     if odd(ui) || p0.width == 0 {
         return;
     }
@@ -175,6 +324,8 @@ pub fn init(ui: &AppWindow, pref: &str, zoom: f32) {
     OS_DARK.set(system_dark());
     ZOOM.set(zoom);
     apply_theme(ui, pref);
+    #[cfg(target_os = "macos")]
+    mac::start(ui);
     let saved = util::prefs().get("size").and_then(Value::as_array).filter(|a| a.len() == 2).and_then(|a| Some((a[0].as_f64()?, a[1].as_f64()?)));
     let (w, h) = start_size(saved, zoom as f64, screen());
     ui.window().set_size(LogicalSize::new(w as f32, h as f32));
