@@ -12,7 +12,7 @@ import tempfile
 
 from .i18n import tr
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 REPO = "sonbeat/kleaner"
 NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 CURL = ["curl", "-fsSL", "-A", "Kleaner"]
