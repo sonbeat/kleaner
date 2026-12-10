@@ -1,0 +1,552 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Icons, Util, Opt } from "theme.slint";
+import { ListView } from "std-widgets.slint";
+export { Theme, Icons, Util, Opt }
+
+export component Ico inherits Image {
+    in property <length> size: 20px;
+    width: size;
+    height: size;
+    colorize: Theme.fg;
+    image-fit: contain;
+}
+
+export component Spinner inherits Rectangle {
+    in property <length> size: 16px;
+    in property <color> colorize: Theme.accent;
+    width: size;
+    height: size;
+    Image {
+        width: root.size;
+        height: root.size;
+        source: Icons.spinner;
+        colorize: root.colorize;
+        transform-rotation: mod(animation-tick() / 1ms, 800) / 800 * 360deg;
+    }
+}
+
+export component Label inherits Text {
+    color: Theme.fg;
+    font-size: Theme.text;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+// variant: primary | secondary | ghost | danger
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> variant: "primary";
+    in property <image> icon;
+    in property <bool> loading;
+    in property <bool> enabled: true;
+    in property <length> font-size: 14px;
+    callback clicked;
+    property <bool> on: enabled && !loading;
+    property <bool> hover: ta.has-hover && on;
+    height: 40px;
+    min-width: lay.preferred-width;
+    border-radius: 12px;
+    background: variant == "primary" ? (hover ? Theme.accent.brighter(0.12) : Theme.accent)
+        : variant == "danger" ? (!on ? Theme.ink-a(0.07) : hover ? Theme.danger-hi : Theme.danger)
+        : variant == "ghost" ? (hover ? Theme.ink-a(0.05) : transparent) : transparent;
+    border-width: variant == "secondary" ? 1px : 0;
+    border-color: hover ? Theme.accent : Theme.ink-a(0.12);
+    opacity: on || variant == "danger" ? 1 : 0.4;
+    drop-shadow-color: variant == "primary" && on ? #7c6dff70 : transparent;
+    drop-shadow-blur: 20px;
+    drop-shadow-offset-y: 8px;
+    animate background, border-color { duration: 200ms; }
+    property <color> ink: variant == "primary" ? Theme.on-accent : variant == "danger" ? (on ? #ffffff : Theme.fg-a(0.4))
+        : variant == "ghost" ? (hover ? Theme.fg : Theme.fg-a(0.7)) : Theme.fg;
+    lay := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        alignment: center;
+        if loading: Spinner { y: (parent.height - 16px) / 2; colorize: root.ink; }
+        if !loading && root.icon.width > 0: Ico { y: (parent.height - 18px) / 2; size: 18px; source: root.icon; colorize: root.ink; }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.ink;
+            font-size: root.font-size;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.on;
+        mouse-cursor: root.on ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 18px;
+    in property <color> tint: Theme.fg-a(0.55);
+    in property <color> hover-tint: Theme.fg;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: ta.has-hover && enabled ? Theme.ink-a(0.06) : transparent;
+    opacity: enabled ? 1 : 0.4;
+    Ico {
+        size: root.size;
+        source: root.icon;
+        colorize: ta.has-hover && root.enabled ? root.hover-tint : root.tint;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Checkbox inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> mixed;
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <length> font-size: 14px;
+    callback toggled(bool);
+    property <bool> on: checked || mixed;
+    min-width: lay.preferred-width;
+    min-height: 20px;
+    opacity: enabled ? 1 : 0.4;
+    lay := HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            y: (parent.height - 20px) / 2;
+            border-radius: 10px;
+            border-width: 2px;
+            border-color: root.on ? Theme.accent : ta.has-hover && root.enabled ? Theme.accent : Theme.tick;
+            background: root.on ? Theme.accent : transparent;
+            animate background, border-color { duration: 150ms; }
+            if root.checked || root.mixed: Ico {
+                size: 11px;
+                source: root.checked ? Icons.check : Icons.minus;
+                colorize: Theme.on-accent;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: Theme.fg;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    border-radius: 16px;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.card-line;
+    drop-shadow-color: Theme.card-shadow;
+    drop-shadow-blur: 40px;
+    drop-shadow-offset-y: 18px;
+}
+
+// Thẻ nhóm có tiêu đề bấm để mở/đóng; nội dung là @children
+export component GroupCard inherits Card {
+    in property <string> group;
+    in property <string> title;
+    in property <string> size-text;
+    in property <string> sub-text;
+    in property <bool> has-check;
+    in property <bool> checked;
+    in property <bool> mixed;
+    in-out property <bool> open;
+    callback toggled(bool);
+    clip: true;
+    VerticalLayout {
+        head := Rectangle {
+            height: 52px;
+            background: hta.has-hover ? Theme.ink-a(0.03) : transparent;
+            hta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open = !root.open; }
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                if root.has-check: Checkbox {
+                    checked: root.checked;
+                    mixed: root.mixed;
+                    toggled(v) => { root.toggled(v); }
+                }
+                if !root.has-check: Rectangle { width: 20px; }
+                Ico {
+                    y: (parent.height - 22px) / 2;
+                    size: 22px;
+                    source: Icons.group(root.group);
+                    colorize: Icons.color(root.group);
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.title;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.sub-text != "": Text {
+                    text: root.sub-text;
+                    color: Theme.fg-a(0.45);
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.size-text;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                Ico {
+                    y: (parent.height - 16px) / 2;
+                    size: 16px;
+                    source: Icons.caret-down;
+                    colorize: Theme.fg-a(0.45);
+                    transform-rotation: root.open ? 180deg : 0deg;
+                    animate transform-rotation { duration: 200ms; }
+                }
+            }
+        }
+        if root.open: Rectangle { height: 1px; background: Theme.ink-a(0.06); }
+        Rectangle {
+            height: root.open ? body.preferred-height : 0;
+            clip: true;
+            body := VerticalLayout {
+                padding: 6px;
+                @children
+            }
+        }
+    }
+}
+
+export component Tip inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <length> size: 16px;
+    in property <color> tint: Theme.fg-a(0.5);
+    width: size;
+    height: size;
+    Ico { size: root.size; source: root.icon; colorize: root.tint; }
+    ta := TouchArea { }
+    if ta.has-hover: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: -self.height - 8px;
+        width: tt.preferred-width + 20px;
+        height: tt.preferred-height + 12px;
+        border-radius: 8px;
+        background: Theme.bar;
+        border-width: 1px;
+        border-color: Theme.ink-a(0.1);
+        drop-shadow-color: Theme.card-shadow;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 10px;
+        tt := Text {
+            text: root.text;
+            color: Theme.fg;
+            font-size: 12px;
+        }
+    }
+}
+
+export component BigNum inherits VerticalLayout {
+    in property <string> label;
+    in property <float> bytes;
+    property <float> shown: bytes;
+    animate shown { duration: 500ms; easing: ease-out; }
+    spacing: 4px;
+    Text { text: root.label; color: Theme.fg-a(0.55); font-size: 14px; font-weight: 500; }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Text {
+            text: Util.size-num(round(root.shown));
+            color: Theme.fg;
+            font-size: 56px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            vertical-alignment: bottom;
+        }
+        VerticalLayout {
+            padding-bottom: 6px;
+            Text {
+                text: Util.size-unit(round(root.shown));
+                color: Theme.fg-a(0.45);
+                font-size: 24px;
+                font-weight: 600;
+                vertical-alignment: bottom;
+            }
+        }
+    }
+}
+
+export struct SegOpt { value: string, label: string, icon: image }
+
+export component Segmented inherits Rectangle {
+    in property <[SegOpt]> options;
+    in-out property <string> value;
+    in property <bool> big;
+    callback changed(string);
+    height: big ? 54px : 46px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.ink-a(0.08);
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 0;
+        for o in root.options: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 8px;
+            background: o.value == root.value ? Theme.nav : transparent;
+            drop-shadow-color: o.value == root.value ? Theme.nav-shadow : transparent;
+            drop-shadow-blur: 6px;
+            drop-shadow-offset-y: 2px;
+            sta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.value = o.value;
+                    root.changed(o.value);
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                if o.icon.width > 0: Ico {
+                    y: (parent.height - 18px) / 2;
+                    size: 18px;
+                    source: o.icon;
+                    colorize: o.value == root.value || sta.has-hover ? Theme.fg : Theme.fg-a(0.7);
+                }
+                Text {
+                    text: o.label;
+                    color: o.value == root.value || sta.has-hover ? Theme.fg : Theme.fg-a(0.7);
+                    font-size: root.big ? 15px : 14px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> ti.text;
+    in property <string> placeholder;
+    in property <image> icon;
+    in property <length> h: 40px;
+    callback accepted(string);
+    callback edited(string);
+    callback escape;
+    in property <bool> autofocus;
+    init => { if autofocus { ti.focus(); } }
+    height: h;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: ti.has-focus ? Theme.accent : Theme.line;
+    background: Theme.field;
+    animate border-color { duration: 150ms; }
+    if root.icon.width > 0: Ico {
+        x: 12px;
+        size: 15px;
+        source: root.icon;
+        colorize: Theme.fg-a(0.4);
+    }
+    ti := TextInput {
+        x: root.icon.width > 0 ? 36px : 14px;
+        width: root.width - self.x - 14px;
+        color: Theme.fg;
+        font-size: 14px;
+        vertical-alignment: center;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        single-line: true;
+        accepted => { root.accepted(self.text); }
+        edited => { root.edited(self.text); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.escape(); return accept; }
+            reject
+        }
+    }
+    if ti.text == "": Text {
+        x: ti.x;
+        text: root.placeholder;
+        color: Theme.fg-a(0.4);
+        font-size: 14px;
+        vertical-alignment: center;
+        height: root.height;
+    }
+}
+
+// Hơn 6 lựa chọn thì có ô tìm (Util.matches: bỏ dấu, bỏ khoảng trắng)
+export component Select inherits Rectangle {
+    in property <[Opt]> options;
+    in-out property <string> value;
+    in property <bool> enabled: true;
+    callback changed(string);
+    property <bool> searchable: options.length > 6;
+    property <string> query;
+    height: 40px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: ta.has-hover && enabled ? Theme.accent : Theme.line;
+    background: Theme.field;
+    opacity: enabled ? 1 : 0.4;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.label-of(root.value);
+            color: Theme.fg;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Ico {
+            y: (parent.height - 14px) / 2;
+            size: 14px;
+            source: Icons.caret-down;
+            colorize: Theme.fg-a(0.4);
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.query = "";
+            pop.show();
+        }
+    }
+    pure function label-of(v: string) -> string {
+        Util.label-of(root.options, v)
+    }
+    function choose(v: string) {
+        root.value = v;
+        root.changed(v);
+        pop.close();
+    }
+    pop := PopupWindow {
+        x: 0;
+        y: root.height + 8px;
+        width: max(root.width, 200px);
+        close-policy: close-on-click-outside;
+        Rectangle {
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.surface;
+            drop-shadow-color: #00000066;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 10px;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 4px;
+                if root.searchable: Field {
+                    h: 36px;
+                    icon: Icons.search;
+                    placeholder: @tr("Tìm");
+                    autofocus: true;
+                    edited(t) => { root.query = t; }
+                    escape => { pop.close(); }
+                    accepted => {
+                        if Util.first-match(root.options, root.query) != "" {
+                            root.choose(Util.first-match(root.options, root.query));
+                        }
+                    }
+                }
+                ListView {
+                    height: min(256px, root.options.length * 38px);
+                    for o in root.options: Rectangle {
+                        height: Util.matches(root.query, o.label) ? 38px : 0;
+                        visible: self.height > 0;
+                        border-radius: 8px;
+                        background: ota.has-hover ? Theme.field-hi : transparent;
+                        ota := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.choose(o.value); }
+                        }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 12px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: o.label;
+                                color: o.value == root.value ? Theme.accent : Theme.fg-a(0.75);
+                                font-size: 14px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if o.meta != "": Text {
+                                text: o.meta;
+                                color: Theme.fg-a(0.4);
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            if o.value == root.value: Ico {
+                                y: (parent.height - 15px) / 2;
+                                size: 15px;
+                                source: Icons.check;
+                                colorize: Theme.accent;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Lớp phủ + hộp thoại giữa màn hình; đặt cuối cây để nằm trên cùng
+export component Modal inherits Rectangle {
+    in property <bool> wide;
+    in property <bool> closable: true;
+    callback close;
+    background: Theme.overlay;
+    TouchArea {
+        clicked => { if root.closable { root.close(); } }
+    }
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape && root.closable { root.close(); return accept; }
+            reject
+        }
+        Rectangle {
+            width: min(root.width - 48px, root.wide ? 672px : 448px);
+            height: min(box.preferred-height, root.height * 0.85);
+            border-radius: 24px;
+            border-width: 1px;
+            border-color: Theme.ink-a(0.08);
+            background: Theme.surface;
+            drop-shadow-color: Theme.card-shadow;
+            drop-shadow-blur: 60px;
+            drop-shadow-offset-y: 30px;
+            TouchArea { }
+            box := VerticalLayout {
+                padding: 24px;
+                @children
+            }
+        }
+    }
+}

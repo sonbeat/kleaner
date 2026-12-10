@@ -1,0 +1,30 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Label, Card, Button, Modal, Icons, Ico } from "../kit.slint";
+
+export global SystemState {
+    in-out property <string> update-version;
+    in-out property <bool> update-open;
+    in-out property <bool> onboarding;
+    callback open-license();
+}
+
+export component SettingsPage inherits Rectangle {
+    Label { text: @tr("Cài đặt"); }
+}
+
+// Ô nhắc ở thanh bên khi có bản mới
+export component UpdateBadge inherits Rectangle {
+    height: 0;
+}
+
+export component DonateCard inherits Rectangle {
+    height: 0;
+}
+
+export component UpdateModal inherits Modal {
+    close => { SystemState.update-open = false; }
+}
+
+export component Onboarding inherits Rectangle {
+    background: Theme.bg;
+}

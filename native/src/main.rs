@@ -1,0 +1,28 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+slint::include_modules!();
+
+mod apps;
+mod disk;
+mod health;
+mod quick;
+mod system;
+mod util;
+
+fn main() -> Result<(), slint::PlatformError> {
+    if let Some(code) = disk::helper_mode() {
+        std::process::exit(code);
+    }
+    let ui = AppWindow::new()?;
+    util::init(&ui);
+    system::init(&ui);
+    quick::init(&ui);
+    disk::init(&ui);
+    apps::init(&ui);
+    health::init(&ui);
+    ui.run()?;
+    system::exit(&ui);
+    disk::shutdown();
+    Ok(())
+}

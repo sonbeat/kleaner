@@ -1,0 +1,11 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Label } from "../kit.slint";
+
+export global DiskState {
+}
+
+// mode: "deep" | "tree"
+export component DiskPage inherits Rectangle {
+    in property <string> mode: "deep";
+    Label { text: root.mode == "tree" ? @tr("Cây thư mục") : @tr("Dọn chuyên sâu"); }
+}

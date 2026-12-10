@@ -1,0 +1,106 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import "fonts/GoogleSansFlex-Regular.ttf";
+import "fonts/GoogleSansFlex-Medium.ttf";
+import "fonts/GoogleSansFlex-SemiBold.ttf";
+import "fonts/GoogleSansFlex-Bold.ttf";
+
+export global Theme {
+    in-out property <bool> dark: true;
+    in-out property <bool> mac: false;
+    out property <color> bg: dark ? #131313 : #eceef3;
+    out property <color> fg: dark ? #fefefe : #18181b;
+    out property <color> surface: dark ? #161616 : #ffffff;
+    out property <color> field: surface;
+    out property <color> field-hi: dark ? #232323 : #e4e6ec;
+    out property <color> accent: #7c6dff;
+    out property <color> on-accent: #000000;
+    out property <color> line: dark ? #2b2b2b : #dcdfe6;
+    out property <color> ink: dark ? #ffffff : #000000;
+    out property <color> bar: dark ? #1c1c1c : #ffffff;
+    out property <color> tick: dark ? #525252 : #c4c4c4;
+    out property <color> warn: dark ? #fcd34d : #b45309;
+    out property <color> ok: dark ? #34d399 : #059669;
+    out property <color> bad: dark ? #f87171 : #dc2626;
+    out property <color> danger: #ef4444;
+    out property <color> danger-hi: #dc2626;
+    out property <color> thumb: dark ? #2b2b2b : #c9cdd6;
+    out property <color> overlay: dark ? #00000099 : #00000040;
+    out property <color> card-bg: dark ? #ffffff09 : #ffffff;
+    out property <color> card-line: dark ? #ffffff12 : #0f172a0d;
+    out property <color> card-shadow: dark ? #000000cc : #0f172a38;
+    out property <color> nav: dark ? #ffffff12 : #ffffff;
+    out property <color> nav-shadow: dark ? transparent : #0f172a1f;
+    // foreground with alpha, like text-foreground/NN
+    pure public function fg-a(a: float) -> color { return fg.with-alpha(a); }
+    pure public function ink-a(a: float) -> color { return ink.with-alpha(a); }
+    out property <string> font: "Google Sans Flex";
+    out property <length> text: 14px;
+}
+
+export struct Opt { value: string, label: string, meta: string }
+
+// Rust implements these (src/util.rs)
+export global Util {
+    pure callback fmt-size(float) -> string;
+    pure callback size-num(float) -> string;
+    pure callback size-unit(float) -> string;
+    pure callback label-of([Opt], string) -> string;
+    pure callback first-match([Opt], string) -> string;
+    pure callback fmt-num(float) -> string;
+    pure callback matches(string, string) -> bool;
+    callback open-path(string, bool);
+}
+
+export global Icons {
+    out property <image> broom: @image-url("icons/Broom-fill.svg");
+    out property <image> chart-pie: @image-url("icons/ChartPieSlice-fill.svg");
+    out property <image> tree: @image-url("icons/TreeStructure-fill.svg");
+    out property <image> squares: @image-url("icons/SquaresFour-fill.svg");
+    out property <image> drives: @image-url("icons/HardDrives-fill.svg");
+    out property <image> gear: @image-url("icons/GearSix-fill.svg");
+    out property <image> spinner: @image-url("icons/CircleNotch-bold.svg");
+    out property <image> check: @image-url("icons/Check-bold.svg");
+    out property <image> minus: @image-url("icons/Minus-bold.svg");
+    out property <image> caret-down: @image-url("icons/CaretDown-bold.svg");
+    out property <image> caret-right: @image-url("icons/CaretRight-bold.svg");
+    out property <image> search: @image-url("icons/MagnifyingGlass-bold.svg");
+    out property <image> warning: @image-url("icons/Warning-fill.svg");
+    out property <image> warning-circle: @image-url("icons/WarningCircle-fill.svg");
+    out property <image> x: @image-url("icons/X-bold.svg");
+    out property <image> folder: @image-url("icons/Folder-fill.svg");
+    out property <image> folder-open: @image-url("icons/FolderOpen-fill.svg");
+    out property <image> trash: @image-url("icons/Trash-fill.svg");
+    out property <image> lock: @image-url("icons/LockSimple-fill.svg");
+    out property <image> shield-check: @image-url("icons/ShieldCheck-fill.svg");
+    out property <image> arrow-up-circle: @image-url("icons/ArrowCircleUp-fill.svg");
+    out property <image> check-circle: @image-url("icons/CheckCircle-fill.svg");
+    out property <image> info: @image-url("icons/Info-fill.svg");
+    pure public function group(g: string) -> image {
+        if g == "File trùng" { return @image-url("icons/Copy-fill.svg"); }
+        if g == "Bản cập nhật & Bộ cài cũ" { return @image-url("icons/Package-fill.svg"); }
+        if g == "Zalo" { return @image-url("icons/ChatCircleDots-fill.svg"); }
+        if g == "Trình duyệt" { return @image-url("icons/Globe-fill.svg"); }
+        if g == "Hệ thống Windows" || g == "Hệ thống macOS" || g == "Hệ thống" { return @image-url("icons/Desktop-fill.svg"); }
+        if g == "Lập trình & AI" || g == "Cache lập trình" { return @image-url("icons/Code-fill.svg"); }
+        if g == "Build code" { return @image-url("icons/Hammer-fill.svg"); }
+        if g == "AI & model" { return @image-url("icons/Brain-fill.svg"); }
+        if g == "Docker / máy ảo" { return @image-url("icons/Cube-fill.svg"); }
+        if g == "Tải về & bộ cài" { return @image-url("icons/DownloadSimple-fill.svg"); }
+        if g == "Video" { return @image-url("icons/FilmStrip-fill.svg"); }
+        if g == "Game" { return @image-url("icons/GameController-fill.svg"); }
+        return @image-url("icons/Folder-fill.svg");
+    }
+    pure public function color(g: string) -> color {
+        if g == "File trùng" { return #f59e0b; }
+        if g == "Zalo" { return #0068ff; }
+        if g == "Trình duyệt" { return #22d3ee; }
+        if g == "Hệ thống Windows" || g == "Hệ thống macOS" || g == "Hệ thống" { return #ec4899; }
+        if g == "Lập trình & AI" || g == "Cache lập trình" { return #34d399; }
+        if g == "Build code" { return #f97316; }
+        if g == "AI & model" { return #a78bfa; }
+        if g == "Docker / máy ảo" { return #38bdf8; }
+        if g == "Video" { return #f43f5e; }
+        if g == "Game" { return #22c55e; }
+        return #7c6dff;
+    }
+}

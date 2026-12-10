@@ -1,0 +1,227 @@
+// Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
+import { Theme, Icons, Util, Opt, Ico, Spinner, Label, Button, Modal, Field } from "kit.slint";
+import { QuickState, QuickPage } from "pages/quick.slint";
+import { DiskState, DiskPage } from "pages/disk.slint";
+import { AppsState, AppsPage } from "pages/apps.slint";
+import { HealthState, HealthPage } from "pages/health.slint";
+import { SystemState, SettingsPage, UpdateBadge, DonateCard, UpdateModal, Onboarding } from "pages/system.slint";
+
+export { Theme, Util, Opt, QuickState, DiskState, AppsState, HealthState, SystemState }
+
+// page: quick | deep | tree | apps | health | settings
+export global App {
+    in-out property <string> page: "quick";
+    in-out property <bool> busy-quick;
+    in-out property <bool> busy-deep;
+    in-out property <bool> busy-tree;
+    in-out property <bool> busy-apps;
+    in-out property <bool> busy-health;
+    pure public function is-busy(p: string) -> bool {
+        return p == "quick" ? busy-quick : p == "deep" ? busy-deep : p == "tree" ? busy-tree
+            : p == "apps" ? busy-apps : p == "health" ? busy-health : false;
+    }
+}
+
+// Hộp xác nhận thay confirm(): Rust gọi util::confirm(...)
+export global Confirm {
+    in-out property <bool> open;
+    in-out property <string> title;
+    in-out property <string> body;
+    in-out property <[string]> lines;
+    in-out property <string> ok;
+    in-out property <bool> danger;
+    in-out property <string> require;
+    in-out property <string> typed;
+    callback done(bool);
+    pure callback same(string, string) -> bool;
+}
+
+struct Nav { key: string, name: string, icon: image }
+
+component NavItem inherits Rectangle {
+    in property <Nav> nav;
+    in property <bool> busy;
+    property <bool> active: App.page == nav.key;
+    height: 42px;
+    border-radius: 12px;
+    background: active ? Theme.nav : ta.has-hover ? Theme.ink-a(0.05) : transparent;
+    drop-shadow-color: active ? Theme.nav-shadow : transparent;
+    drop-shadow-blur: 8px;
+    drop-shadow-offset-y: 2px;
+    animate background { duration: 150ms; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { App.page = root.nav.key; }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        Ico {
+            y: (parent.height - 22px) / 2;
+            size: 22px;
+            source: root.nav.icon;
+            colorize: root.active ? Theme.accent : ta.has-hover ? Theme.fg : Theme.fg-a(0.8);
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.nav.name;
+            color: root.active || ta.has-hover ? Theme.fg : Theme.fg-a(0.8);
+            font-size: 14px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        if root.busy && !root.active: Spinner { y: (parent.height - 14px) / 2; size: 14px; }
+    }
+}
+
+component ConfirmHost inherits Modal {
+    property <bool> ready: Confirm.require == "" || Confirm.same(Confirm.typed, Confirm.require);
+    close => { root.finish(false); }
+    function finish(v: bool) {
+        Confirm.open = false;
+        Confirm.done(v);
+    }
+    VerticalLayout {
+        spacing: 0;
+        HorizontalLayout {
+            spacing: 12px;
+            if Confirm.danger: Ico { size: 26px; source: Icons.warning; colorize: Theme.bad; }
+            Text {
+                horizontal-stretch: 1;
+                text: Confirm.title;
+                color: Theme.fg;
+                font-size: 18px;
+                font-weight: 600;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+        }
+        if Confirm.body != "": Rectangle { height: 16px; }
+        if Confirm.body != "": Text {
+            text: Confirm.body;
+            color: Theme.fg-a(0.7);
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+        for l in Confirm.lines: Text {
+            text: l;
+            color: Theme.fg-a(0.7);
+            font-size: 13px;
+            overflow: elide;
+        }
+        if Confirm.require != "": VerticalLayout {
+            padding-top: 20px;
+            spacing: 8px;
+            Text {
+                text: @tr("Gõ \"{0}\" để xác nhận", Confirm.require);
+                color: Theme.fg-a(0.6);
+                font-size: 14px;
+            }
+            Field {
+                text <=> Confirm.typed;
+                autofocus: true;
+                accepted => { if root.ready { root.finish(true); } }
+                escape => { root.finish(false); }
+            }
+        }
+        HorizontalLayout {
+            padding-top: 24px;
+            spacing: 8px;
+            alignment: end;
+            Button {
+                variant: "ghost";
+                text: @tr("Huỷ");
+                clicked => { root.finish(false); }
+            }
+            Button {
+                variant: Confirm.danger ? "danger" : "primary";
+                text: Confirm.ok != "" ? Confirm.ok : @tr("Đồng ý");
+                enabled: root.ready;
+                clicked => { root.finish(true); }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Kleaner";
+    icon: @image-url("logo.png");
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    default-font-size: 14px;
+    preferred-width: 1180px;
+    preferred-height: 780px;
+    min-width: 900px;
+    min-height: 600px;
+    property <[Nav]> navs: [
+        { key: "quick", name: @tr("Dọn nhanh"), icon: Icons.broom },
+        { key: "deep", name: @tr("Dọn chuyên sâu"), icon: Icons.chart-pie },
+        { key: "tree", name: @tr("Cây thư mục"), icon: Icons.tree },
+        { key: "apps", name: @tr("Ứng dụng"), icon: Icons.squares },
+        { key: "health", name: @tr("Tình trạng"), icon: Icons.drives },
+        { key: "settings", name: @tr("Cài đặt"), icon: Icons.gear },
+    ];
+    HorizontalLayout {
+        VerticalLayout {
+            width: 240px;
+            padding: 12px;
+            spacing: 4px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 20px;
+                spacing: 10px;
+                Image { source: @image-url("logo.png"); width: 28px; height: 28px; }
+                Text {
+                    text: "Kleaner";
+                    color: Theme.fg;
+                    font-size: 17px;
+                    font-weight: 600;
+                    letter-spacing: -0.3px;
+                    vertical-alignment: center;
+                }
+            }
+            for n in root.navs: NavItem {
+                nav: n;
+                busy: App.is-busy(n.key);
+            }
+            Rectangle { vertical-stretch: 1; }
+            VerticalLayout {
+                vertical-stretch: 0;
+                spacing: 12px;
+                UpdateBadge { }
+                DonateCard { }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    alignment: start;
+                    Text {
+                        text: @tr("Giấy phép sử dụng");
+                        color: lta.has-hover ? Theme.fg-a(0.8) : Theme.fg-a(0.45);
+                        font-size: 12px;
+                        lta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { SystemState.open-license(); }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            QuickPage { visible: App.page == "quick"; }
+            DiskPage {
+                visible: App.page == "deep" || App.page == "tree";
+                mode: App.page == "tree" ? "tree" : "deep";
+            }
+            AppsPage { visible: App.page == "apps"; }
+            HealthPage { visible: App.page == "health"; }
+            SettingsPage { visible: App.page == "settings"; }
+        }
+    }
+    if SystemState.update-open: UpdateModal { }
+    if Confirm.open: ConfirmHost { }
+    if SystemState.onboarding: Onboarding { }
+}
