@@ -123,7 +123,7 @@ pub fn rules() -> Vec<Rule> {
             ..r("user_temp", if IS_WIN { "Tệp tạm người dùng (%TEMP%)" } else { "Tệp tạm người dùng (System Temp)" }, sys, true,
                 Kind::Dirs(paths::user_temp))
         },
-        r("recycle_bin", "Thùng rác (Recycle Bin / Trash)", sys, true, if IS_WIN { Kind::Recycle } else { Kind::Dirs(trash) }),
+        r("recycle_bin", "Thùng rác (Recycle Bin / Trash)", sys, false, if IS_WIN { Kind::Recycle } else { Kind::Dirs(trash) }),
         Rule {
             min_age_h: age,
             ..r("windows_temp", if IS_WIN { "Tệp tạm hệ thống (Windows\\Temp)" } else { "Nhật ký ứng dụng (~/Library/Logs)" }, sys, true,
