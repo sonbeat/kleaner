@@ -68,13 +68,13 @@ Kleaner 会找出并列出这些东西。垃圾清掉，你还在用的留下。
 
 ## 安装
 
-最新版本：**v3.0.0**
+最新版本：**v3.0.1**
 
 | 下载 | 平台 | 大小 |
 |---|---|---|
-| [Kleaner-Setup-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，带安装程序 | 13 MB |
-| [Kleaner-Portable-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，免安装，直接运行 | 34 MB |
-| [Kleaner-3.0.0-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS，Intel 和 Apple Silicon | 26 MB |
+| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，带安装程序 | 13 MB |
+| [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，免安装，直接运行 | 34 MB |
+| [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS，Intel 和 Apple Silicon | 26 MB |
 
 **系统要求**
 
@@ -96,7 +96,7 @@ Windows 提示 **"Windows 已保护你的电脑"**？点击 **更多信息 → �
 
 ## 技术栈
 
-Kleaner 3.0.0 完全使用 Rust 编写。不使用 Electron，也不内置浏览器。
+Kleaner 3.0.1 完全使用 Rust 编写。不使用 Electron，也不内置浏览器。
 
 - **[Rust](https://www.rust-lang.org)：** 主要语言，因此内存和 CPU 占用都很低，后台也没有垃圾回收器在运行。
 - **[Slint 1.19](https://slint.dev)：** 界面。使用 Skia 在 CPU 上绘制（软件渲染），不需要 GPU，也不需要浏览器。
