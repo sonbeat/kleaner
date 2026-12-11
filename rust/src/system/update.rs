@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-pub const VERSION: &str = "3.0.2";
+pub const VERSION: &str = "3.0.3";
 const REPO: &str = "sonbeat/kleaner";
 const ASSET: &str = if cfg!(windows) { "-Setup.exe" } else { ".dmg" };
 #[cfg(windows)]
