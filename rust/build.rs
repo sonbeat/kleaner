@@ -35,6 +35,11 @@ fn positional(s: &str, names: &[String]) -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=i18n");
+    #[cfg(windows)]
+    {
+        println!("cargo:rerun-if-changed=icon.ico");
+        winres::WindowsResource::new().set_icon("icon.ico").compile().unwrap();
+    }
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let slint_i18n = out_dir.join("i18n");
     let mut codes: Vec<String> = Vec::new();
