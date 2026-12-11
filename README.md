@@ -68,13 +68,13 @@ Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, v�
 
 ## Cài đặt
 
-Bản mới nhất: **v3.0.0**
+Bản mới nhất: **v3.0.1**
 
 | Tải về | Hệ điều hành | Dung lượng |
 |---|---|---|
-| [Kleaner-Setup-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
-| [Kleaner-Portable-3.0.0.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, không cài, chạy thẳng | 34 MB |
-| [Kleaner-3.0.0-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel và Apple Silicon | 26 MB |
+| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
+| [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, không cài, chạy thẳng | 34 MB |
+| [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel và Apple Silicon | 26 MB |
 
 **Yêu cầu hệ thống**
 
@@ -96,7 +96,7 @@ Số đo mới có một lần trên một máy, chưa đo khi quét ổ rất l
 
 ## Stack
 
-Kleaner 3.0.0 viết hoàn toàn bằng Rust, không chạy Electron, không kèm trình duyệt.
+Kleaner 3.0.1 viết hoàn toàn bằng Rust, không chạy Electron, không kèm trình duyệt.
 
 - **[Rust](https://www.rust-lang.org):** ngôn ngữ chính, nên RAM và CPU thấp, không có bộ thu gom rác chạy nền.
 - **[Slint 1.19](https://slint.dev):** giao diện. Vẽ bằng Skia trên CPU (renderer software), không cần GPU, không kéo theo trình duyệt.
