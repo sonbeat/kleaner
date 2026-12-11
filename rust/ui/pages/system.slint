@@ -188,7 +188,7 @@ export component SettingsPage inherits Rectangle {
                 }
             }
         }
-        HorizontalLayout {
+        if !SystemState.store: HorizontalLayout {
             padding-right: 4px;
             alignment: end;
             Link {
