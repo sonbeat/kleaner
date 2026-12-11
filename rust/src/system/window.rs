@@ -84,7 +84,9 @@ fn caption(ui: &AppWindow, dark: bool) {
     use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
     use windows_sys::Win32::UI::Controls::{SetWindowThemeAttribute, WTA_NONCLIENT, WTA_OPTIONS};
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     static BLANK: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
+    static BIG: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
     let Some(h) = hwnd(ui) else { return };
     let (bg, fg) = if dark { (0x131313u32, 0xfefefeu32) } else { (0xf3eeecu32, 0x1b1818u32) };
     unsafe {
@@ -95,6 +97,8 @@ fn caption(ui: &AppWindow, dark: bool) {
         SetWindowThemeAttribute(h, WTA_NONCLIENT, (&opt as *const WTA_OPTIONS).cast(), 8);
         let blank = *BLANK.get_or_init(|| CreateIcon(std::ptr::null_mut(), 16, 16, 1, 1, [0xffu8; 32].as_ptr(), [0u8; 32].as_ptr()) as isize);
         SendMessageW(h, WM_SETICON, ICON_SMALL as usize, blank);
+        let big = *BIG.get_or_init(|| LoadImageW(GetModuleHandleW(std::ptr::null()), 1 as _, IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0) as isize);
+        SendMessageW(h, WM_SETICON, ICON_BIG as usize, big);
         SetWindowPos(h, std::ptr::null_mut(), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
     }
 }

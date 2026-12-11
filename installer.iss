@@ -25,12 +25,13 @@ SolidCompression=yes
 WizardStyle=modern
 LicenseFile=notices\LICENSE.txt
 CloseApplications=force
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "Kleaner.exe"; DestDir: "{app}"; Flags: ignoreversion
