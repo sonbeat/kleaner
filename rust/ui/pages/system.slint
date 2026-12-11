@@ -15,6 +15,7 @@ export global SystemState {
     in-out property <string> license-en;
     in-out property <string> license-lang: "vi";
     in-out property <string> version;
+    in-out property <bool> store;
     in-out property <string> theme: "dark";
     in-out property <string> lang: "vi";
     in-out property <string> scale: "0.9";
@@ -124,8 +125,8 @@ export component SettingsPage inherits Rectangle {
             spacing: 8px;
             alignment: start;
             Text { text: @tr("Phiên bản {0}", SystemState.version); color: Theme.fg-a(0.45); font-size: 14px; }
-            Text { text: "·"; color: Theme.fg-a(0.25); font-size: 14px; }
-            Link {
+            if !SystemState.store: Text { text: "·"; color: Theme.fg-a(0.25); font-size: 14px; }
+            if !SystemState.store: Link {
                 text: SystemState.check == "busy" ? @tr("Đang kiểm tra...") : @tr("Kiểm tra cập nhật");
                 enabled: SystemState.check != "busy";
                 clicked => { SystemState.check-update(); }

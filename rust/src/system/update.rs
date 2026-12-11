@@ -134,8 +134,24 @@ fn show(ui: &AppWindow, u: &Release) {
     s.set_notes(util::model(notes(&u.notes).into_iter().map(|(bullet, text)| NoteLine { bullet, text: text.into() }).collect()));
 }
 
+/// Chạy từ gói MSIX (Microsoft Store): Store tự cập nhật
+#[cfg(windows)]
+fn packaged() -> bool {
+    use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+    let mut n = 0u32;
+    unsafe { GetCurrentPackageFullName(&mut n, std::ptr::null_mut()) != 15700 }
+}
+
+#[cfg(not(windows))]
+fn packaged() -> bool {
+    false
+}
+
 /// auto = lúc mở app: bản đã bấm "Để sau" thì không tự hiện modal
 pub fn check(ui: &AppWindow, auto: bool) {
+    if ui.global::<SystemState>().get_store() {
+        return;
+    }
     if !auto {
         ui.global::<SystemState>().set_check("busy".into());
     }
@@ -170,6 +186,7 @@ pub fn check(ui: &AppWindow, auto: bool) {
 pub fn init(ui: &AppWindow) {
     let s = ui.global::<SystemState>();
     s.set_version(VERSION.into());
+    s.set_store(packaged());
     let weak = ui.as_weak();
     s.on_check_update(move || check(&weak.unwrap(), false));
     let weak = ui.as_weak();

@@ -329,7 +329,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 0;
                 spacing: 8px;
                 UpdateBadge { }
-                DonateCard { }
+                if !SystemState.store: DonateCard { }
                 HorizontalLayout {
                     padding-left: 16px;
                     alignment: start;
