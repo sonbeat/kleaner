@@ -54,6 +54,21 @@ fn near(rel: &'static [&'static str]) -> Check {
     Box::new(move |p| rel.iter().any(|r| Path::new(p).join(r).exists()))
 }
 
+/// File .exe của app đã cài (có .dll cùng thư mục, hoặc nằm trong Program Files, Windows) không phải bộ cài
+fn app_binary(p: &str) -> bool {
+    let l = p.replace('/', "\\").to_lowercase();
+    if l.contains("\\program files") || l.contains("\\windows\\") {
+        return true;
+    }
+    Path::new(p).parent().and_then(|d| std::fs::read_dir(d).ok()).is_some_and(|it| {
+        it.flatten().any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("dll")))
+    })
+}
+
+fn not_app_binary() -> Check {
+    Box::new(|p| !app_binary(p))
+}
+
 fn repo_and(rel: &'static [&'static str]) -> Check {
     let n = near(rel);
     Box::new(move |p| in_repo(p) && n(p))
@@ -101,7 +116,8 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(r"\\(pagefile|swapfile)\.sys$", "Bộ nhớ ảo của Windows", SYS, false, None, None),
         rule(r"\\appdata\\local\\capcut$", "CapCut: xoá dự án cũ trong app", MEDIA, false, None, None),
         rule(r"\\downloads\\[^\\]+$", "Nằm trong Downloads", DL, true, None, None),
-        rule(r"\.(iso|msi|exe|zip|rar|7z|dmg)$", "Bộ cài / file nén", DL, true, None, None),
+        rule(r"\.exe$", "Bộ cài / file nén", DL, true, Some(not_app_binary()), None),
+        rule(r"\.(iso|msi|zip|rar|7z|dmg)$", "Bộ cài / file nén", DL, true, None, None),
         rule(r"\.(mp4|mov|mkv|avi)$", "Video lớn", MEDIA, true, None, None),
     ]
 });
@@ -267,4 +283,24 @@ pub fn suggestions(tree: &DiskTree, limit: usize) -> Vec<Suggestion> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exe_of_installed_app_is_not_installer() {
+        let d = std::env::temp_dir().join("kl_app_exe_test");
+        let app = d.join("Discord");
+        let _ = std::fs::create_dir_all(&app);
+        std::fs::write(app.join("Discord.exe"), b"x").unwrap();
+        std::fs::write(app.join("ffmpeg.dll"), b"x").unwrap();
+        let installer = d.join("Setup.exe");
+        std::fs::write(&installer, b"x").unwrap();
+        let app_exe = app.join("Discord.exe").to_string_lossy().into_owned();
+        assert!(rule_for(&app_exe).is_none());
+        assert!(rule_for(&installer.to_string_lossy()).is_some());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }
