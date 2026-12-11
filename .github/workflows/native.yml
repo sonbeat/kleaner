@@ -1,5 +1,5 @@
 # Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-name: Kleaner 3.0.2 (Rust) — Windows & macOS
+name: Kleaner (Rust) — macOS
 
 on:
   workflow_dispatch:
@@ -8,29 +8,6 @@ on:
       - 'v3.*'
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build kleaner.exe
-        working-directory: rust
-        run: cargo build --release
-      - name: Bộ cài Windows
-        shell: pwsh
-        run: |
-          python -m pip install -q --upgrade pip
-          Copy-Item "rust\target\release\kleaner.exe" "Kleaner.exe" -Force
-          python rust\packaging\notices.py
-          choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=3.0.2 installer.iss
-          Copy-Item "Kleaner.exe" "Kleaner-Portable-3.0.2.exe" -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kleaner-Windows-Setup
-          path: |
-            Kleaner-*-Setup.exe
-            Kleaner-Portable-*.exe
-
   build-macos:
     runs-on: macos-latest
     steps:
@@ -65,7 +42,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v3.')
-    needs: [build-windows, build-macos]
+    needs: [build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,5 +51,4 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            Kleaner-Windows-Setup/*
             Kleaner-macOS-DMG/*.dmg
