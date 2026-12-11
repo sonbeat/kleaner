@@ -21,3 +21,4 @@ notices/
 .DS_Store
 site/img/
 site/fonts/
+*.msix
