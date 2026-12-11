@@ -9,7 +9,7 @@ use std::process::Command;
 
 pub const VERSION: &str = "3.0.1";
 const REPO: &str = "sonbeat/kleaner";
-const ASSET: &str = if cfg!(windows) { ".exe" } else { ".dmg" };
+const ASSET: &str = if cfg!(windows) { "-Setup.exe" } else { ".dmg" };
 #[cfg(windows)]
 const INSTALL_ARGS: &str = "/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-";
 
@@ -91,7 +91,7 @@ fn sha256(p: &Path) -> std::io::Result<String> {
 pub fn download(u: &Release, progress: impl Fn(f64)) -> Result<PathBuf, String> {
     let name = Path::new(&u.name).file_name().unwrap_or_default();
     let dest = std::env::temp_dir().join(name);
-    let mut p = curl().arg("-o").arg(&dest).arg(&u.url).spawn().map_err(|e| e.to_string())?;
+    let mut p = curl().args(["--speed-limit", "1024", "--speed-time", "30", "-o"]).arg(&dest).arg(&u.url).spawn().map_err(|e| e.to_string())?;
     let size = |d: &Path| std::fs::metadata(d).map(|m| m.len()).unwrap_or(0);
     let ok = loop {
         if let Some(s) = p.try_wait().map_err(|e| e.to_string())? {
@@ -222,7 +222,6 @@ pub fn run_pending() {
         use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
         let w = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
         let (verb, file, args) = (w("open"), w(&path.to_string_lossy()), w(INSTALL_ARGS));
-        std::thread::sleep(std::time::Duration::from_millis(1500));
         unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), args.as_ptr(), std::ptr::null(), SW_SHOWNORMAL) };
     }
     #[cfg(not(windows))]
@@ -244,7 +243,7 @@ mod tests {
     fn release() {
         let j = |tag: &str| {
             serde_json::json!({"tag_name": tag, "body": " **Mới**\n", "assets": [
-                {"name": "x.zip", "browser_download_url": "u0", "size": 1},
+                {"name": "Kleaner-Portable.exe", "browser_download_url": "u0", "size": 1},
                 {"name": format!("Kleaner{ASSET}"), "browser_download_url": "u1", "size": 5, "digest": null},
             ]})
         };

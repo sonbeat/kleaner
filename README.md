@@ -72,7 +72,7 @@ Bản mới nhất: **v3.0.1**
 
 | Tải về | Hệ điều hành | Dung lượng |
 |---|---|---|
-| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
+| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, có trình cài đặt | 13 MB |
 | [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, không cài, chạy thẳng | 34 MB |
 | [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel và Apple Silicon | 26 MB |
 

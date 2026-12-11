@@ -17,7 +17,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=.
-OutputBaseFilename=Kleaner-Setup-{#MyAppVersion}
+OutputBaseFilename=Kleaner-{#MyAppVersion}-Setup
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/fast
@@ -44,4 +44,13 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 ; bản cũ tự cập nhật truyền _PYI_* sang: mở app với PYINSTALLER_RESET_ENVIRONMENT để không lỗi python312.dll
 Filename: "{cmd}"; Parameters: "/c set PYINSTALLER_RESET_ENVIRONMENT=1&& start """" ""{app}\{#MyAppExeName}"""; Flags: nowait runhidden; Check: WizardSilent
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var R: Integer;
+begin
+  if WizardSilent then
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Result := '';
+end;
 

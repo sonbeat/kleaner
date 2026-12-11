@@ -72,7 +72,7 @@ Versão mais recente: **v3.0.1**
 
 | Download | Plataforma | Tamanho |
 |---|---|---|
-| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, com instalador | 13 MB |
+| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, com instalador | 13 MB |
 | [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, sem instalar, executa direto | 34 MB |
 | [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel e Apple Silicon | 26 MB |
 

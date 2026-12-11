@@ -72,7 +72,7 @@ Kleaner はそれらをすべて見つけて一覧にします。ゴミは消し
 
 | ダウンロード | プラットフォーム | サイズ |
 |---|---|---|
-| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストーラー付き | 13 MB |
+| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストーラー付き | 13 MB |
 | [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストール不要、そのまま起動 | 34 MB |
 | [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS、Intel と Apple Silicon | 26 MB |
 

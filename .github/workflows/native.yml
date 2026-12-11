@@ -28,7 +28,7 @@ jobs:
         with:
           name: Kleaner-Windows-Setup
           path: |
-            Kleaner-Setup-*.exe
+            Kleaner-*-Setup.exe
             Kleaner-Portable-*.exe
 
   build-macos:
