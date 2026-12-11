@@ -72,7 +72,7 @@ También muestra qué carpetas ocupan más espacio en una unidad y revisa la sal
 
 | Descarga | Plataforma | Tamaño |
 |---|---|---|
-| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, con instalador | 13 MB |
+| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, con instalador | 13 MB |
 | [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, sin instalar, se ejecuta directamente | 34 MB |
 | [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel y Apple Silicon | 26 MB |
 

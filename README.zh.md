@@ -72,7 +72,7 @@ Kleaner 会找出并列出这些东西。垃圾清掉，你还在用的留下。
 
 | 下载 | 平台 | 大小 |
 |---|---|---|
-| [Kleaner-Setup-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，带安装程序 | 13 MB |
+| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，带安装程序 | 13 MB |
 | [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows，免安装，直接运行 | 34 MB |
 | [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS，Intel 和 Apple Silicon | 26 MB |
 
