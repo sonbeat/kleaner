@@ -54,19 +54,29 @@ fn near(rel: &'static [&'static str]) -> Check {
     Box::new(move |p| rel.iter().any(|r| Path::new(p).join(r).exists()))
 }
 
-/// File .exe của app đã cài (có .dll cùng thư mục, hoặc nằm trong Program Files, Windows) không phải bộ cài
-fn app_binary(p: &str) -> bool {
-    let l = p.replace('/', "\\").to_lowercase();
-    if l.contains("\\program files") || l.contains("\\windows\\") {
-        return true;
-    }
-    Path::new(p).parent().and_then(|d| std::fs::read_dir(d).ok()).is_some_and(|it| {
-        it.flatten().any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("dll")))
-    })
+static APP_AREA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\\(appdata|program files[^\\]*|programdata|windows|library|bin|\.[^\\]+|[^\\]+\.app)\\").unwrap()
+});
+static SETUP_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)setup|install|update|x64|x86|amd64|arm64|win64|win32|\d+\.\d+").unwrap());
+
+/// Chỗ của app (AppData, Program Files, bin, thư mục ẩn .xxx, Library, .app): file lẻ ở đây là của app
+fn app_area(p: &str) -> bool {
+    APP_AREA.is_match(&p.replace('/', "\\"))
 }
 
-fn not_app_binary() -> Check {
-    Box::new(|p| !app_binary(p))
+fn outside_apps() -> Option<Check> {
+    Some(Box::new(|p| !app_area(p)))
+}
+
+/// Bộ cài: tên giống bộ cài, ngoài chỗ của app, không có .dll cùng thư mục
+fn installer() -> Option<Check> {
+    Some(Box::new(|p| {
+        !app_area(p)
+            && SETUP_NAME.is_match(&basename(p))
+            && !Path::new(p).parent().and_then(|d| std::fs::read_dir(d).ok()).is_some_and(|it| {
+                it.flatten().any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("dll")))
+            })
+    }))
 }
 
 fn repo_and(rel: &'static [&'static str]) -> Check {
@@ -103,8 +113,8 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(r"\\workspacestorage$", "Dữ liệu workspace cũ của VS Code/Cursor", CACHE, true, None, None),
         rule(r"\\\.rustup$", "Toolchain Rust: gỡ bản cũ bằng rustup toolchain uninstall", CACHE, false, None, None),
         rule(r"\\\.cache\\(huggingface|torch|whisper)$|\\ollama\\models$|\\\.lmstudio\\models$", "Model tải về, tải lại khi cần", AI, true, None, u),
-        rule(r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, true, Some(near(&["pyvenv.cfg"])), s),
-        rule(r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, true, None, u),
+        rule(r"\\\.?venv[\w\-\.]*$", "Môi trường Python, tạo lại bằng pip install", AI, true, Some(Box::new(|p: &str| !app_area(p) && Path::new(p).join("pyvenv.cfg").exists())), s),
+        rule(r"\.(pt|pth|safetensors|gguf|ckpt|onnx|engine|plan|trt)$", "File model AI", AI, true, outside_apps(), u),
         rule(r"\\appdata\\local\\docker$|docker_data\.vhdx$|ext4\.vhdx$", "Docker/WSL: tích để thu nhỏ, không xoá dữ liệu", VM, false, None, None),
         rule(r"\.(vhdx?|vmdk|vdi)$", "Ổ đĩa ảo, chỉ bỏ cùng máy ảo đó", VM, false, None, None),
         rule(r"\\system-images\\[^\\]+$", "Image Android emulator, tải lại qua SDK Manager", VM, true, None, None),
@@ -115,10 +125,10 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(r"\\hiberfil\.sys$", "Ngủ đông: tắt bằng powercfg /h off", SYS, false, None, None),
         rule(r"\\(pagefile|swapfile)\.sys$", "Bộ nhớ ảo của Windows", SYS, false, None, None),
         rule(r"\\appdata\\local\\capcut$", "CapCut: xoá dự án cũ trong app", MEDIA, false, None, None),
-        rule(r"\\downloads\\[^\\]+$", "Nằm trong Downloads", DL, true, None, None),
-        rule(r"\.exe$", "Bộ cài / file nén", DL, true, Some(not_app_binary()), None),
-        rule(r"\.(iso|msi|zip|rar|7z|dmg)$", "Bộ cài / file nén", DL, true, None, None),
-        rule(r"\.(mp4|mov|mkv|avi)$", "Video lớn", MEDIA, true, None, None),
+        rule(r"\\downloads\\[^\\]+$", "Nằm trong Downloads", DL, true, outside_apps(), None),
+        rule(r"\.exe$", "Bộ cài / file nén", DL, true, installer(), None),
+        rule(r"\.(iso|msi|zip|rar|7z|dmg)$", "Bộ cài / file nén", DL, true, outside_apps(), None),
+        rule(r"\.(mp4|mov|mkv|avi)$", "Video lớn", MEDIA, true, outside_apps(), None),
     ]
 });
 
@@ -290,17 +300,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exe_of_installed_app_is_not_installer() {
-        let d = std::env::temp_dir().join("kl_app_exe_test");
-        let app = d.join("Discord");
-        let _ = std::fs::create_dir_all(&app);
-        std::fs::write(app.join("Discord.exe"), b"x").unwrap();
-        std::fs::write(app.join("ffmpeg.dll"), b"x").unwrap();
-        let installer = d.join("Setup.exe");
-        std::fs::write(&installer, b"x").unwrap();
-        let app_exe = app.join("Discord.exe").to_string_lossy().into_owned();
-        assert!(rule_for(&app_exe).is_none());
-        assert!(rule_for(&installer.to_string_lossy()).is_some());
-        let _ = std::fs::remove_dir_all(&d);
+    fn app_files_are_not_junk() {
+        for p in [
+            r"C:\Users\u\AppData\Local\Discord\app-1.0\Discord.exe",
+            r"C:\Users\u\AppData\Local\Discord\Update.exe",
+            r"C:\Users\u\go\bin\sqlc.exe",
+            r"C:\Users\u\.local\bin\claude.exe",
+            r"D:\Tools\yt-dlp.exe",
+            r"C:\Users\u\AppData\Roaming\App\models\voice.onnx",
+            r"C:\Users\u\AppData\Local\App\downloads\pack",
+            r"C:\Users\u\AppData\Local\App\cache\intro.mp4",
+            "/Applications/Foo.app/Contents/Resources/model.onnx",
+            "/Users/u/Library/Application Support/Foo/data.zip",
+        ] {
+            assert!(rule_for(p).is_none(), "{p}");
+        }
+        for p in [r"D:\Setup\ChromeSetup.exe", r"D:\AI\models\sdxl.safetensors", r"D:\Videos\trip.mp4", "/Users/u/Downloads/Foo.dmg"] {
+            assert!(rule_for(p).is_some(), "{p}");
+        }
     }
 }
