@@ -68,13 +68,13 @@ It can also show which folders take the most space on a drive, and check drive h
 
 ## Install
 
-Latest version: **v3.0.1**
+Latest version: **v3.0.2**
 
 | Download | Platform | Size |
 |---|---|---|
-| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, with installer | 13 MB |
-| [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, no install, runs directly | 34 MB |
-| [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel and Apple Silicon | 26 MB |
+| [Kleaner-3.0.2-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, with installer | 13 MB |
+| [Kleaner-Portable-3.0.2.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, no install, runs directly | 34 MB |
+| [Kleaner-3.0.2-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel and Apple Silicon | 26 MB |
 
 **System requirements**
 
@@ -96,7 +96,7 @@ This was measured once on one machine. Not yet measured on very large drives or 
 
 ## Stack
 
-Kleaner 3.0.1 is written entirely in Rust. No Electron, no bundled browser.
+Kleaner 3.0.2 is written entirely in Rust. No Electron, no bundled browser.
 
 - **[Rust](https://www.rust-lang.org):** the main language, so RAM and CPU stay low, and there is no garbage collector running in the background.
 - **[Slint 1.19](https://slint.dev):** the UI. Drawn with Skia on the CPU (software renderer), no GPU needed, no browser.

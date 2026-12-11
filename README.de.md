@@ -68,13 +68,13 @@ Außerdem zeigt Kleaner, welche Ordner auf einem Laufwerk am meisten Platz beleg
 
 ## Installation
 
-Neueste Version: **v3.0.1**
+Neueste Version: **v3.0.2**
 
 | Download | Plattform | Größe |
 |---|---|---|
-| [Kleaner-3.0.1-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, mit Installer | 13 MB |
-| [Kleaner-Portable-3.0.1.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, ohne Installation, direkt starten | 34 MB |
-| [Kleaner-3.0.1-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel und Apple Silicon | 26 MB |
+| [Kleaner-3.0.2-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, mit Installer | 13 MB |
+| [Kleaner-Portable-3.0.2.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, ohne Installation, direkt starten | 34 MB |
+| [Kleaner-3.0.2-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel und Apple Silicon | 26 MB |
 
 **Systemanforderungen**
 
@@ -96,7 +96,7 @@ Gemessen wurde einmal auf einem Rechner. Noch nicht getestet auf sehr großen La
 
 ## Stack
 
-Kleaner 3.0.1 ist komplett in Rust geschrieben. Kein Electron, kein eingebetteter Browser.
+Kleaner 3.0.2 ist komplett in Rust geschrieben. Kein Electron, kein eingebetteter Browser.
 
 - **[Rust](https://www.rust-lang.org):** die Hauptsprache, daher bleiben RAM und CPU niedrig, und es läuft kein Garbage Collector im Hintergrund.
 - **[Slint 1.19](https://slint.dev):** die Oberfläche. Gezeichnet mit Skia auf der CPU (Software-Renderer), keine GPU nötig, kein Browser.

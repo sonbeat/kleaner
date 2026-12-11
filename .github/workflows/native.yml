@@ -1,5 +1,5 @@
 # Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
-name: Kleaner 3.0.1 (Rust) — Windows & macOS
+name: Kleaner 3.0.2 (Rust) — Windows & macOS
 
 on:
   workflow_dispatch:
@@ -22,8 +22,8 @@ jobs:
           Copy-Item "rust\target\release\kleaner.exe" "Kleaner.exe" -Force
           python rust\packaging\notices.py
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=3.0.1 installer.iss
-          Copy-Item "Kleaner.exe" "Kleaner-Portable-3.0.1.exe" -Force
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DMyAppVersion=3.0.2 installer.iss
+          Copy-Item "Kleaner.exe" "Kleaner-Portable-3.0.2.exe" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Kleaner-Windows-Setup
