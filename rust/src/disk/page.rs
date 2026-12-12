@@ -388,6 +388,7 @@ pub fn init(ui: &AppWindow) {
     let o = on.clone();
     s.on_set_view(move |v| {
         o(&|ui| {
+            with(|st| st.sel[1].clear());
             ui.global::<DiskState>().set_view(v.clone());
             render(ui);
         })

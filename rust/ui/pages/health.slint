@@ -3,7 +3,7 @@ import { Theme, Icons, Ico, Spinner, Button, Card } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct HealthStat { value: string, label: string }
-export struct HealthDisk { name: string, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
+export struct HealthDisk { name: string, key: string, ignored: bool, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
 export struct HealthVol { root: string, used: float, text: string, low: bool }
 
 export global HealthState {
@@ -15,6 +15,8 @@ export global HealthState {
     callback shown();
     callback refresh();
     callback elevate();
+    callback ignore(string);
+    callback unignore(string);
 }
 
 // card + rise
@@ -57,6 +59,7 @@ component StatBox inherits Rectangle {
 
 component DiskCard inherits RiseCard {
     in property <HealthDisk> d;
+    property <bool> active: d.issues != "";
     border-radius: 24px;
     VerticalLayout {
         padding: 24px;
@@ -120,25 +123,41 @@ component DiskCard inherits RiseCard {
                 clicked => { HealthState.elevate(); }
             }
         }
-        if root.d.issues != "": HorizontalLayout {
+        if root.active || root.d.ignored: HorizontalLayout {
             padding-top: 16px;
             spacing: 8px;
             VerticalLayout {
-                padding-top: 1px;
-                alignment: start;
+                alignment: center;
                 Ico {
                     size: 18px;
                     source: Icons.warning;
-                    colorize: root.d.tint;
+                    colorize: root.active ? root.d.tint : Theme.fg-a(0.5);
                 }
             }
             Text {
                 horizontal-stretch: 1;
-                text: root.d.issues;
-                color: root.d.tint;
+                text: root.active ? root.d.issues : @tr("Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn");
+                color: root.active ? root.d.tint : Theme.fg-a(0.5);
                 font-size: 14px;
-                font-weight: 500;
+                font-weight: root.active ? 500 : 400;
                 wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            if root.d.ignored: VerticalLayout {
+                alignment: center;
+                Button {
+                    variant: "ghost";
+                    text: @tr("Báo lại");
+                    clicked => { HealthState.unignore(root.d.key); }
+                }
+            }
+            if root.active: VerticalLayout {
+                alignment: center;
+                Button {
+                    variant: "ghost";
+                    text: @tr("Bỏ qua");
+                    clicked => { HealthState.ignore(root.d.key); }
+                }
             }
         }
     }

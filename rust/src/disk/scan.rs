@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
 pub const SEP: char = std::path::MAIN_SEPARATOR;
 pub const KEEP_MIN: u64 = 50 << 20;
 const TOP_FILES: usize = 400;
+pub const BIG_MIN: u64 = 100 << 20;
 #[cfg(windows)]
 const SKIP_ATTR: u32 = 0x400 | 0x1000 | 0x40000 | 0x400000;
 
@@ -79,14 +80,12 @@ impl Walk<'_> {
             return;
         }
         let mut h = self.heap.lock().unwrap();
-        if h.len() < TOP_FILES {
-            h.push(Reverse((sz, path.to_string_lossy().into_owned(), m)));
-        } else if h.peek().is_some_and(|x| sz > x.0.0) {
+        h.push(Reverse((sz, path.to_string_lossy().into_owned(), m)));
+        while h.len() > TOP_FILES && h.peek().is_some_and(|x| x.0.0 < BIG_MIN) {
             h.pop();
-            h.push(Reverse((sz, path.to_string_lossy().into_owned(), m)));
         }
-        if h.len() == TOP_FILES {
-            self.floor.store(h.peek().map_or(0, |x| x.0.0), Relaxed);
+        if h.len() >= TOP_FILES {
+            self.floor.store(h.peek().map_or(0, |x| x.0.0).min(BIG_MIN - 1), Relaxed);
         }
     }
 

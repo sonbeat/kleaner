@@ -21,6 +21,7 @@ component Foot inherits HorizontalLayout {
     min-height: 20px;
     if DiskState.busy != "": Spinner { y: (parent.height - 15px) / 2; size: 15px; }
     if DiskState.busy == "scan": Text {
+        width: 40px;
         text: "\{Math.round(DiskState.ratio * 100)}%";
         color: Theme.fg-a(0.85);
         font-size: 14px;
@@ -28,6 +29,7 @@ component Foot inherits HorizontalLayout {
         vertical-alignment: center;
     }
     Text {
+        horizontal-stretch: 1;
         text: DiskState.status;
         color: Theme.fg-a(0.55);
         font-size: 14px;
@@ -43,7 +45,7 @@ component ScanBtn inherits Button {
     enabled: DiskState.root != "";
     icon: busy ? @image-url("../icons/Stop-fill.svg") : DiskState.scanned ? @image-url("../icons/ArrowsClockwise-bold.svg") : Icons.search;
     text: busy ? @tr("Dừng")
-        : mode == "tree" ? (DiskState.scanned ? @tr("Quét lại") : @tr("Quét thư mục"))
+        : mode == "tree" ? (DiskState.scanned ? @tr("Quét lại") : DiskState.view == "big" ? @tr("Tìm tệp lớn") : @tr("Quét thư mục"))
         : DiskState.scanned ? @tr("Phân tích lại") : @tr("Phân tích ngay");
     clicked => { DiskState.scan(mode); }
 }
@@ -138,7 +140,7 @@ component TreeHead inherits Card {
         padding-bottom: 32px;
         spacing: 16px;
         Text {
-            text: @tr("Chọn ổ để phân tích");
+            text: DiskState.view == "big" ? @tr("Chọn ổ để tìm tệp lớn") : @tr("Chọn ổ để phân tích");
             color: Theme.fg;
             font-size: 18px;
             font-weight: 600;
@@ -242,6 +244,8 @@ component SelBar inherits Rectangle {
 // mode: "deep" | "tree"
 export component DiskPage inherits Rectangle {
     in property <string> mode: "deep";
+    in property <bool> big;
+    changed big => { DiskState.set-view(self.big ? "big" : "dir"); }
     property <length> cw: min(root.width - 64px, 832px);
     if root.mode == "deep": Rectangle {
         sv := ScrollView {

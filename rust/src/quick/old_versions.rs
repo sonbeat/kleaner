@@ -13,6 +13,11 @@ static VER_DIR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(app-|Zalo-
 static PLAYWRIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-zA-Z_]+)-(\d+)$").unwrap());
 static NUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").unwrap());
 
+/// Thư mục chung: app-x.y
+fn is_ver(name: &str, generic: bool) -> bool {
+    VER_DIR.captures(name).is_some_and(|c| c.get(1).is_some() || !generic)
+}
+
 fn ver_tuple(name: &str) -> Vec<u64> {
     NUM.find_iter(name).map(|m| m.as_str().parse().unwrap_or(u64::MAX)).collect()
 }
@@ -22,9 +27,9 @@ fn old(app: &str, path: String, old: &str, new: &str) -> Item {
     Item::new(path, size, true, trf("{app} — Bản cũ {old} (Giữ {new})", &[("app", &app), ("old", &old), ("new", &new)]))
 }
 
-fn containers() -> Vec<(String, String)> {
-    let mut c: Vec<(String, String)> = Vec::new();
-    let mut add = |label: &str, p: String| c.push((label.to_string(), p));
+fn containers() -> Vec<(String, String, bool)> {
+    let mut c: Vec<(String, String, bool)> = Vec::new();
+    let mut add = |label: &str, p: String| c.push((label.to_string(), p, false));
     if IS_WIN {
         let local = env("LOCALAPPDATA");
         let prog = env_or("ProgramFiles", "C:\\Program Files");
@@ -37,9 +42,12 @@ fn containers() -> Vec<(String, String)> {
         add("Microsoft Edge (x64)", join(&prog, &["Microsoft", "Edge", "Application"]));
         add("Google Updater", join(&prog86, &["Google", "GoogleUpdater"]));
         add("Edge Updater", join(&prog86, &["Microsoft", "EdgeUpdate"]));
+        add("Opera", join(&local, &["Programs", "Opera"]));
+        add("Opera GX", join(&local, &["Programs", "Opera GX"]));
+        add("Playwright Go", join(&local, &["ms-playwright-go"]));
         for root in [local.clone(), join(&local, &["Programs"])] {
             for (name, p) in list(&root, true) {
-                add(&name, p);
+                c.push((name, p, true));
             }
         }
     } else if IS_MAC {
@@ -59,7 +67,7 @@ fn containers() -> Vec<(String, String)> {
 pub fn scan() -> Found {
     let (mut items, mut allowed) = (Vec::new(), Vec::new());
     let mut seen = HashSet::new();
-    for (app, container) in containers() {
+    for (app, container, generic) in containers() {
         if !exists(&container) || !seen.insert(norm(&container)) {
             continue;
         }
@@ -68,7 +76,7 @@ pub fn scan() -> Found {
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
             let (name, p) = (e.file_name().to_string_lossy().into_owned(), s(&e.path()));
-            if ft.is_dir() && VER_DIR.is_match(&name) {
+            if ft.is_dir() && is_ver(&name, generic) {
                 let vt = ver_tuple(&name);
                 if !vt.is_empty() {
                     let m = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
@@ -122,6 +130,8 @@ mod tests {
         assert!(!VER_DIR.is_match("SetupMetrics"));
         assert!(!VER_DIR.is_match("v1.2"));
         assert!(ver_tuple("app-1.10.0") > ver_tuple("app-1.9.9"));
+        assert!(is_ver("app-1.2", true) && is_ver("Zalo-24.1", true) && is_ver("120.0.1", false));
+        assert!(!is_ver("4.16", true) && !is_ver("120.0.1", true));
         assert!(ver_tuple("1.2") < ver_tuple("1.2.0"));
         assert!(PLAYWRIGHT.is_match("chromium-1091") && !PLAYWRIGHT.is_match("chromium_headless_shell-1091x"));
     }

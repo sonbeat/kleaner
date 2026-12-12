@@ -55,13 +55,22 @@ fn near(rel: &'static [&'static str]) -> Check {
 }
 
 static APP_AREA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\\(appdata|program files[^\\]*|programdata|windows|library|bin|\.[^\\]+|[^\\]+\.app)\\").unwrap()
+    Regex::new(r"(?i)\\(appdata|program files[^\\]*|programdata|windows|library|bin|steamapps|epic games|riot games|xboxgames|system volume information|\$[^\\]*|\.[^\\]+|[^\\]+\.app)\\").unwrap()
 });
 static SETUP_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)setup|install|update|x64|x86|amd64|arm64|win64|win32|\d+\.\d+").unwrap());
 
 /// Chỗ của app (AppData, Program Files, bin, thư mục ẩn .xxx, Library, .app): file lẻ ở đây là của app
 fn app_area(p: &str) -> bool {
     APP_AREA.is_match(&p.replace('/', "\\"))
+}
+
+static RUNTIME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\\(node_modules|site-packages|\.?venv[^\\]*)\\|\.(dll|lib|pdb|pyd|so(\.\d+)*|dylib|sys)$").unwrap()
+});
+
+/// Tệp của người dùng
+pub fn user_file(p: &str) -> bool {
+    !app_area(p) && !RUNTIME.is_match(&p.replace('/', "\\")) && can_delete(p, true)
 }
 
 fn outside_apps() -> Option<Check> {
@@ -318,5 +327,28 @@ mod tests {
         for p in [r"D:\Setup\ChromeSetup.exe", r"D:\AI\models\sdxl.safetensors", r"D:\Videos\trip.mp4", "/Users/u/Downloads/Foo.dmg"] {
             assert!(rule_for(p).is_some(), "{p}");
         }
+    }
+
+    #[test]
+    fn user_files() {
+        for p in [
+            r"C:\pagefile.sys",
+            r"C:\$Recycle.Bin\S-1\$R1.mp4",
+            r"D:\SteamLibrary\steamapps\common\G\a.pak",
+            r"D:\Epic Games\Fortnite\FortniteGame\Content\Paks\a.pak",
+            r"C:\Users\u\AppData\Local\Docker\wsl\disk\docker_data.vhdx",
+            r"C:\Users\u\.android\avd\x.img",
+            r"C:\Users\u\KICK-AI\venv-x\Lib\site-packages\torch\lib\dnnl.lib",
+            r"D:\w\node-gpu\node_modules\ort\x64\nvinfer_10.dll",
+            r"D:\w\ort\lib\onnxruntime.pdb",
+        ] {
+            assert!(!user_file(p), "{p}");
+        }
+        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("user_file_test.bin");
+        std::fs::write(&f, b"x").unwrap();
+        assert!(user_file(&f.to_string_lossy()));
+        let _ = std::fs::remove_file(f);
     }
 }

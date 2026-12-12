@@ -69,8 +69,30 @@ pub fn capcut() -> Vec<String> {
             join(&h, &["Library", "Containers", "com.lemon.lvoverseas", "Data", "Movies", "CapCut", "User Data"]),
         ]
     };
-    let subs = ["Cache", "Download", "CEF", "Log", "ByteBench"];
-    keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, &[x]))).collect(), exists)
+    let subs: [&[&str]; 3] = [&["Cache", "prerender"], &["Cache", "agencycache"], &["Log"]];
+    keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, x))).collect(), exists)
+}
+
+// ponytail: không Auto-Save
+pub fn adobe() -> Vec<String> {
+    let common = if IS_WIN { join(&env("APPDATA"), &["Adobe", "Common"]) } else { join(&h(), &["Library", "Application Support", "Adobe", "Common"]) };
+    let mut v: Vec<String> = ["Media Cache Files", "Media Cache"].iter().map(|d| join(&common, &[d])).collect();
+    let (raw, pre) = if IS_WIN { (join(&env("LOCALAPPDATA"), &["Adobe", "CameraRaw"]), "Cache") } else { (join(&h(), &["Library", "Caches"]), "Adobe Camera Raw") };
+    v.extend(list(&raw, true).into_iter().filter(|(n, _)| n.starts_with(pre)).map(|x| x.1));
+    keep(v, is_dir)
+}
+
+/// Chừa IndexedDB
+pub fn figma() -> Vec<String> {
+    let root = if IS_WIN { join(&env("APPDATA"), &["Figma"]) } else { join(&h(), &["Library", "Application Support", "Figma"]) };
+    let mut v: Vec<String> = ["ShaderCache", "GPUPersistentCache"].iter().map(|d| join(&root, &[d])).collect();
+    for (_, prof) in list(&join(&root, &["DesktopProfile"]), true) {
+        v.extend(PROFILE_CACHES.iter().chain(&["GrShaderCache", "ShaderCache"]).map(|c| join(&prof, &[c])));
+    }
+    if !IS_WIN {
+        v.push(join(&h(), &["Library", "Caches", "com.figma.Desktop"]));
+    }
+    keep(v, is_dir)
 }
 
 pub fn ide_vsix() -> Vec<String> {
@@ -87,36 +109,60 @@ pub fn ide_vsix() -> Vec<String> {
 const PROFILE_CACHES: [&str; 6] = ["Cache", "Code Cache", "GPUCache", "DawnCache", "DawnWebGPUCache", "DawnGraphiteCache"];
 const ROOT_CACHES: [&str; 5] = ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "component_crx_cache", "extensions_crx_cache"];
 
+/// Tên hồ sơ theo thư mục
+fn profile_names(local_state: &str) -> std::collections::HashMap<String, String> {
+    let v: serde_json::Value = fs::read_to_string(local_state).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let Some(m) = v["profile"]["info_cache"].as_object() else { return Default::default() };
+    m.iter().filter_map(|(k, x)| Some((k.clone(), x["name"].as_str()?.to_string()))).collect()
+}
+
 // ponytail: chỉ thư mục cache, không bao giờ History/Cookies/Login Data/Storage
-pub fn browser() -> Vec<String> {
+pub fn browser() -> Vec<(String, String, String)> {
     let home = h();
-    let (user_data, mut bases, ff_root): (Vec<String>, Vec<String>, String) = if IS_WIN {
+    let shared = tr("dùng chung");
+    type Ud<'a> = (String, String, &'a str);
+    let (user_data, mut bases, ff_root): (Vec<Ud>, Vec<(String, String, String)>, String) = if IS_WIN {
         let local = env("LOCALAPPDATA");
-        let ud: [&[&str]; 6] = [&["Google", "Chrome"], &["Microsoft", "Edge"], &["BraveSoftware", "Brave-Browser"], &["CocCoc", "Browser"], &["Chromium"], &["Vivaldi"]];
+        let ud: [(&[&str], &str); 6] = [
+            (&["Google", "Chrome"], "Chrome"),
+            (&["Microsoft", "Edge"], "Edge"),
+            (&["BraveSoftware", "Brave-Browser"], "Brave"),
+            (&["CocCoc", "Browser"], "Cốc Cốc"),
+            (&["Chromium"], "Chromium"),
+            (&["Vivaldi"], "Vivaldi"),
+        ];
         (
-            ud.iter().map(|p| join(&join(&local, p), &["User Data"])).collect(),
-            vec![join(&local, &["Opera Software", "Opera Stable", "Cache"])],
+            ud.iter().map(|(p, n)| (join(&join(&local, p), &["User Data"]), join(&join(&local, p), &["User Data"]), *n)).collect(),
+            vec![(join(&local, &["Opera Software", "Opera Stable", "Cache"]), "opera".into(), "Opera".into())],
             join(&local, &["Mozilla", "Firefox", "Profiles"]),
         )
     } else {
         let (sup, caches) = (join(&home, &["Library", "Application Support"]), join(&home, &["Library", "Caches"]));
-        let ud: [&[&str]; 4] = [&["Google", "Chrome"], &["Microsoft Edge"], &["BraveSoftware", "Brave-Browser"], &["Chromium"]];
-        let mut v: Vec<String> = ud.iter().map(|p| join(&sup, p)).collect();
-        v.extend(ud.iter().map(|p| join(&caches, p)));
+        let ud: [(&[&str], &str); 4] =
+            [(&["Google", "Chrome"], "Chrome"), (&["Microsoft Edge"], "Edge"), (&["BraveSoftware", "Brave-Browser"], "Brave"), (&["Chromium"], "Chromium")];
+        let mut v: Vec<Ud> = ud.iter().map(|(p, n)| (join(&sup, p), join(&sup, p), *n)).collect();
+        v.extend(ud.iter().map(|(p, n)| (join(&caches, p), join(&sup, p), *n)));
         (v, Vec::new(), join(&caches, &["Firefox", "Profiles"]))
     };
-    for ud in user_data.iter().filter(|u| is_dir(u)) {
-        bases.extend(ROOT_CACHES.iter().map(|c| join(ud, &[c])));
+    for (ud, state, browser) in user_data.iter().filter(|u| is_dir(&u.0)) {
+        let names = profile_names(&join(state, &["Local State"]));
+        let root = format!("{browser} · {shared}");
+        bases.extend(ROOT_CACHES.iter().map(|c| (join(ud, &[c]), state.clone(), root.clone())));
         for (name, prof) in list(ud, true) {
             if matches!(name.as_str(), "Default" | "Guest Profile" | "System Profile") || name.starts_with("Profile ") {
-                bases.extend(PROFILE_CACHES.iter().map(|c| join(&prof, &[c])));
+                let (key, label) = (join(state, &[name.as_str()]), format!("{browser} · {}", names.get(&name).unwrap_or(&name)));
+                bases.extend(PROFILE_CACHES.iter().map(|c| (join(&prof, &[c]), key.clone(), label.clone())));
             }
         }
     }
     if is_dir(&ff_root) {
-        bases.extend(list(&ff_root, true).into_iter().map(|(_, p)| join(&p, &["cache2"])));
+        bases.extend(list(&ff_root, true).into_iter().map(|(n, p)| {
+            let label = format!("Firefox · {}", n.split_once('.').map_or(n.as_str(), |x| x.1));
+            (join(&p, &["cache2"]), p.clone(), label)
+        }));
     }
-    keep(bases, is_dir)
+    bases.retain(|b| is_dir(&b.0));
+    bases
 }
 
 pub fn user_temp() -> Vec<String> {

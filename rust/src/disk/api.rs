@@ -176,7 +176,7 @@ pub fn disk_dir(path: &str) -> Dir {
 pub fn disk_big() -> Vec<Row> {
     let c = CORE.lock().unwrap();
     let Some(t) = &c.tree else { return vec![] };
-    let files = &t.big_files[..t.big_files.len().min(MAX_ROWS)];
+    let files: Vec<_> = t.big_files.iter().take_while(|f| f.0 >= scan::BIG_MIN).filter(|f| rules::user_file(&f.1)).collect();
     let mut dup: HashMap<u64, usize> = HashMap::new();
     files.iter().for_each(|f| *dup.entry(f.0).or_default() += 1);
     files
@@ -185,7 +185,7 @@ pub fn disk_big() -> Vec<Row> {
             let pre = if dup[s] > 1 { tr("Có thể trùng (cùng dung lượng)") + " · " } else { String::new() };
             let h = rules::hint(p);
             let h = if h.is_empty() { trf("sửa {date}", &[("date", &scan::local_date(*m))]) } else { h };
-            Row { path: p.clone(), name: short(p), size: *s, deletable: rules::can_delete(p, true), note: pre + &h, kids: false }
+            Row { path: p.clone(), name: short(p), size: *s, deletable: true, note: pre + &h, kids: false }
         })
         .collect()
 }

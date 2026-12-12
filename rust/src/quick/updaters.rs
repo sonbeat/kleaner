@@ -71,6 +71,11 @@ fn scan_win(items: &mut Vec<Item>, allowed: &mut Vec<String>) {
         if matches!(n.to_lowercase().as_str(), "application data" | "packages" | "microsoft" | "temp" | "programs") {
             continue;
         }
+        let helper = join(&s(&e.path()), &["launcher-update-helper"]);
+        if is_dir(&helper) {
+            allowed.push(helper.clone());
+            subs(&n, &helper, items);
+        }
         let pkg = join(&s(&e.path()), &["packages"]);
         if !is_dir(&pkg) {
             continue;

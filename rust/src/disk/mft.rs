@@ -35,6 +35,7 @@ mod win {
     use std::fs::File;
     use std::io::{Read, Seek, SeekFrom};
     use std::sync::atomic::Ordering::Relaxed;
+    use super::super::scan::BIG_MIN;
 
     const REF: u64 = (1 << 48) - 1;
     const ROOT: usize = 5;
@@ -327,11 +328,11 @@ mod win {
             let pi = r.parent[i];
             if pi >= 0 && (pi as usize) < n && (path[pi as usize].is_some() || dir_path(&mut path, pi as usize).is_some()) {
                 own[pi as usize] += r.size[i];
-                if heap.len() < top {
+                if heap.len() < top || r.size[i] >= BIG_MIN || heap.peek().is_some_and(|x| r.size[i] > x.0.0) {
                     heap.push(Reverse((r.size[i], i)));
-                } else if heap.peek().is_some_and(|x| r.size[i] > x.0.0) {
-                    heap.pop();
-                    heap.push(Reverse((r.size[i], i)));
+                    while heap.len() > top && heap.peek().is_some_and(|x| x.0.0 < BIG_MIN) {
+                        heap.pop();
+                    }
                 }
             }
         }
