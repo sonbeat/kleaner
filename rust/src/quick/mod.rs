@@ -80,8 +80,28 @@ impl St {
 
 thread_local! {
     static ST: RefCell<St> = RefCell::default();
-    /// Chi tiết đang mở: (luật, đường dẫn từng dòng)
-    static DET: RefCell<(usize, Vec<Vec<String>>)> = RefCell::default();
+    static DET: RefCell<Det> = RefCell::default();
+}
+
+struct Row {
+    paths: Vec<String>,
+    name: String,
+    size: u64,
+    key: String,
+}
+
+/// Chi tiết đang mở
+#[derive(Default)]
+struct Det {
+    rule: usize,
+    rows: Vec<Row>,
+    shown: Vec<usize>,
+    query: String,
+}
+
+/// Khoá tìm: bỏ dấu, bỏ khoảng trắng
+fn search_key(s: &str) -> String {
+    util::plain(s).split_whitespace().collect()
 }
 
 const SKIP_KEY: &str = "quick_skip";
@@ -349,31 +369,51 @@ fn details(ui: &AppWindow, id: &str) {
         }
     }
     rows.sort_by(|a, b| b.2.cmp(&a.2));
-    rows.truncate(300);
-    let can_skip = !matches!(RULES[i].kind, Kind::Docker | Kind::Recycle);
-    let items: Vec<QItem> = ST.with_borrow(|st| {
-        rows.iter()
-            .map(|(paths, name, size)| {
-                let n = paths.len();
-                QItem {
-                    can_open: n == 1 && std::path::Path::new(&paths[0]).exists(),
-                    path: if n == 1 { paths[0].clone() } else { trf("{n} file", &[("n", &n)]) }.into(),
-                    name: name.into(),
-                    size: *size as f32,
-                    can_skip,
-                    skip: paths.iter().all(|p| st.skip.contains(p)),
-                }
-            })
-            .collect()
-    });
-    DET.with_borrow_mut(|d| *d = (i, rows.into_iter().map(|r| r.0).collect()));
+    let rows: Vec<Row> = rows
+        .into_iter()
+        .map(|(paths, name, size)| Row { key: search_key(&format!("{name}\0{}", paths[0])), paths, name, size })
+        .collect();
     let q = ui.global::<QuickState>();
+    q.set_det_max(rows.len().min(SHOW) as i32);
+    DET.with_borrow_mut(|d| *d = Det { rule: i, rows, ..Default::default() });
     q.set_det_name(tr(RULES[i].name).into());
     q.set_det_size(c.size as f32);
     q.set_det_count(c.count as f32);
-    q.set_det_total(c.items.len() as f32);
-    q.set_det_items(util::model(items));
+    drop(d);
+    show_det(ui);
     q.set_det_open(true);
+}
+
+const SHOW: usize = 300;
+
+/// Lọc theo ô tìm, hiện tối đa SHOW dòng lớn nhất
+fn show_det(ui: &AppWindow) {
+    let q = ui.global::<QuickState>();
+    DET.with_borrow_mut(|d| {
+        let k = search_key(&d.query);
+        d.shown = (0..d.rows.len()).filter(|&j| d.rows[j].key.contains(&k)).collect();
+        q.set_det_total(d.shown.len() as f32);
+        d.shown.truncate(SHOW);
+        let can_skip = !matches!(RULES[d.rule].kind, Kind::Docker | Kind::Recycle);
+        let items: Vec<QItem> = ST.with_borrow(|st| {
+            d.shown
+                .iter()
+                .map(|&j| {
+                    let r = &d.rows[j];
+                    let n = r.paths.len();
+                    QItem {
+                        can_open: n == 1 && std::path::Path::new(&r.paths[0]).exists(),
+                        path: if n == 1 { r.paths[0].clone() } else { trf("{n} file", &[("n", &n)]) }.into(),
+                        name: r.name.as_str().into(),
+                        size: r.size as f32,
+                        can_skip,
+                        skip: r.paths.iter().all(|p| st.skip.contains(p)),
+                    }
+                })
+                .collect()
+        });
+        q.set_det_items(util::model(items));
+    });
 }
 
 fn on(ui: &AppWindow, f: impl Fn(&AppWindow) + 'static) -> impl Fn() + 'static {
@@ -438,7 +478,7 @@ pub fn init(ui: &AppWindow) {
     let w = ui.as_weak();
     q.on_skip(move |row| {
         let Some(ui) = w.upgrade() else { return };
-        let Some((i, paths)) = DET.with_borrow(|d| d.1.get(row as usize).map(|p| (d.0, p.clone()))) else { return };
+        let Some(paths) = DET.with_borrow(|d| d.shown.get(row as usize).map(|&j| d.rows[j].paths.clone())) else { return };
         let list = ST.with_borrow_mut(|st| {
             if paths.iter().all(|p| st.skip.contains(p)) {
                 paths.iter().for_each(|p| _ = st.skip.remove(p));
@@ -448,8 +488,15 @@ pub fn init(ui: &AppWindow) {
             st.skip.iter().cloned().collect::<Vec<_>>()
         });
         util::set_pref(SKIP_KEY, list.into());
-        details(&ui, RULES[i].id);
+        show_det(&ui);
         refresh(&ui);
+    });
+    let w = ui.as_weak();
+    q.on_det_search(move |t| {
+        DET.with_borrow_mut(|d| d.query = t.into());
+        if let Some(ui) = w.upgrade() {
+            show_det(&ui);
+        }
     });
     util::on_lang(on(ui, refresh));
     start_scan(ui, false);

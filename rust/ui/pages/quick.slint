@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 import { ScrollView, ListView } from "std-widgets.slint";
-import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise } from "../kit.slint";
+import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise, Field } from "../kit.slint";
 import { TickLabel } from "disk-rows.slint";
 
 export struct QSub { name: string, size: float, sel: bool }
@@ -32,6 +32,7 @@ export global QuickState {
     in-out property <float> det-count;
     in-out property <float> det-total;
     in-out property <[QItem]> det-items;
+    in-out property <int> det-max;
     callback scan();
     callback stop();
     callback clean();
@@ -42,6 +43,7 @@ export global QuickState {
     callback defaults();
     callback details(string);
     callback skip(int);
+    callback det-search(string);
 }
 
 component Hero inherits Card {
@@ -423,11 +425,27 @@ component Details inherits Modal {
                 }
             }
         }
-        Rectangle { height: 20px; }
-        ListView {
+        Rectangle { height: 16px; }
+        Field {
+            icon: Icons.search;
+            placeholder: @tr("Tìm theo tên hoặc đường dẫn");
+            autofocus: true;
+            edited(t) => { QuickState.det-search(t); }
+            escape => { QuickState.det-open = false; }
+        }
+        Rectangle { height: 8px; }
+        if QuickState.det-items.length == 0: Text {
+            height: 64px;
+            text: @tr("Không có kết quả");
+            color: Theme.fg-a(0.4);
+            font-size: 14px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if QuickState.det-items.length > 0: ListView {
             vertical-stretch: 1;
             min-height: 64px;
-            preferred-height: QuickState.det-items.length * 50px;
+            preferred-height: max(QuickState.det-max, 1) * 50px;
             for it[i] in QuickState.det-items: Rectangle {
                 height: 48px;
                 border-radius: 8px;
