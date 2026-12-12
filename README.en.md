@@ -46,20 +46,21 @@ Kleaner finds and lists all of it. Junk gets cleaned up, what you still use stay
 
 It can also show which folders take the most space on a drive, and check drive health.
 
-| Junk across the whole drive | Drive health |
-|---|---|
-| <img src="docs/images/deep.png" alt="Deep clean"> | <img src="docs/images/health.png" alt="Drive health"> |
-| **Big files** | **Folder tree** |
-| <img src="docs/images/big.png" alt="Big files"> | <img src="docs/images/tree.png" alt="Folder tree"> |
+## Features
 
-## Pages
-
-- **Quick clean:** scans common junk groups in advance. Cleaning moves items to the Recycle Bin by default; you can turn on **Permanent delete**.
+- **Quick clean:** scans common junk groups in advance. Cleaning moves items to the Recycle Bin by default; you can turn on **Permanent delete**. In Details you can search single files and **Exclude** the ones to keep.
 - **Deep clean:** analyses the whole drive, suggests what can be deleted, grouped (build, cache, AI models, Docker, video...).
-- **Folder tree:** browse from the largest folders down, see the biggest files, choose what to delete.
+- **Folder tree:** browse from the largest folders down, choose what to delete.
+- **Big files:** your files from 100 MB, biggest first, choose what to delete. System and app files are left out.
 - **Apps:** all installed apps, sorted by size. Apps unused for a long time are at the top, the rest below. Archive tools (Keka, The Unarchiver, WinRAR...) are not listed.
 - **Drive health:** health of each drive and free space.
-- **Settings:** light, dark or follow the system; interface scale 80–110%; language Vietnamese / English; check for updates.
+- **Settings:** light, dark or follow the system; interface scale 80–110%; 6 languages (Tiếng Việt, English, Deutsch, Français, Español, Português); check for updates.
+
+| Junk across the whole drive | Big files |
+|---|---|
+| <img src="docs/images/deep.png" alt="Deep clean"> | <img src="docs/images/big.png" alt="Big files"> |
+| **Folder tree** | **Drive health** |
+| <img src="docs/images/tree.png" alt="Folder tree"> | <img src="docs/images/health.png" alt="Drive health"> |
 
 ## Is it safe?
 

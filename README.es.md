@@ -46,20 +46,21 @@ Kleaner encuentra y lista todo eso. Lo basura se borra, lo que todavía usas se 
 
 También muestra qué carpetas ocupan más espacio en una unidad y revisa la salud del disco.
 
-| Basura en toda la unidad | Salud del disco |
-|---|---|
-| <img src="docs/images/deep.png" alt="Limpieza profunda"> | <img src="docs/images/health.png" alt="Salud del disco"> |
-| **Archivos grandes** | **Árbol de carpetas** |
-| <img src="docs/images/big.png" alt="Archivos grandes"> | <img src="docs/images/tree.png" alt="Árbol de carpetas"> |
+## Funciones
 
-## Páginas
-
-- **Limpieza rápida:** busca de antemano los grupos de basura habituales. Por defecto, todo va a la Papelera; puedes activar **Borrar definitivamente**.
+- **Limpieza rápida:** busca de antemano los grupos de basura habituales. Por defecto, todo va a la Papelera; puedes activar **Borrar definitivamente**. En Detalles puedes buscar archivos y **Excluir** los que quieras conservar.
 - **Limpieza profunda:** analiza la unidad completa, sugiere qué se puede borrar, agrupado (builds, cachés, modelos de IA, Docker, vídeos...).
-- **Árbol de carpetas:** navega desde las carpetas más grandes hacia abajo, mira los archivos más pesados y elige qué borrar.
+- **Árbol de carpetas:** navega desde las carpetas más grandes hacia abajo y elige qué borrar.
+- **Archivos grandes:** tus archivos desde 100 MB, los más grandes primero; tú eliges qué borrar. Sin archivos del sistema ni de apps.
 - **Apps:** todas las apps, ordenadas por tamaño. Las que llevan mucho sin usarse están arriba, las demás debajo. No se listan los descompresores (Keka, The Unarchiver, WinRAR...).
 - **Salud del disco:** estado de cada unidad y espacio libre.
-- **Ajustes:** claro, oscuro o según el sistema; escala de la interfaz 80–110 %; idioma vietnamita / inglés; buscar actualizaciones.
+- **Ajustes:** claro, oscuro o según el sistema; escala de la interfaz 80–110 %; 6 idiomas (Tiếng Việt, English, Deutsch, Français, Español, Português); buscar actualizaciones.
+
+| Basura en toda la unidad | Archivos grandes |
+|---|---|
+| <img src="docs/images/deep.png" alt="Limpieza profunda"> | <img src="docs/images/big.png" alt="Archivos grandes"> |
+| **Árbol de carpetas** | **Salud del disco** |
+| <img src="docs/images/tree.png" alt="Árbol de carpetas"> | <img src="docs/images/health.png" alt="Salud del disco"> |
 
 ## ¿Es seguro?
 

@@ -46,20 +46,21 @@ O Kleaner encontra e lista tudo isso. O lixo é removido, o que você ainda usa 
 
 Também mostra quais pastas ocupam mais espaço em um disco e verifica a saúde do disco.
 
-| Lixo em todo o disco | Saúde do disco |
-|---|---|
-| <img src="docs/images/deep.png" alt="Limpeza profunda"> | <img src="docs/images/health.png" alt="Saúde do disco"> |
-| **Arquivos grandes** | **Árvore de pastas** |
-| <img src="docs/images/big.png" alt="Arquivos grandes"> | <img src="docs/images/tree.png" alt="Árvore de pastas"> |
+## Recursos
 
-## Páginas
-
-- **Limpeza rápida:** procura antecipadamente os grupos de lixo comuns. Por padrão, tudo vai para a Lixeira; você pode ativar **Excluir permanentemente**.
+- **Limpeza rápida:** procura antecipadamente os grupos de lixo comuns. Por padrão, tudo vai para a Lixeira; você pode ativar **Excluir permanentemente**. Em Detalhes, pesquise arquivos e **deixe de fora** os que quer manter.
 - **Limpeza profunda:** analisa o disco inteiro, sugere o que pode ser excluído, agrupado (builds, caches, modelos de IA, Docker, vídeos...).
-- **Árvore de pastas:** navegue das pastas maiores para as menores, veja os maiores arquivos e escolha o que excluir.
+- **Árvore de pastas:** navegue das pastas maiores para as menores e escolha o que excluir.
+- **Arquivos grandes:** seus arquivos a partir de 100 MB, os maiores primeiro; você escolhe o que excluir. Sem arquivos do sistema e de apps.
 - **Apps:** todos os apps, ordenados por tamanho. Os que não são usados há muito tempo ficam no topo, os demais embaixo. Descompactadores (Keka, The Unarchiver, WinRAR...) não aparecem na lista.
 - **Saúde do disco:** estado de cada disco e espaço livre.
-- **Configurações:** claro, escuro ou seguir o sistema; escala da interface 80–110%; idioma vietnamita / inglês; verificar atualizações.
+- **Configurações:** claro, escuro ou seguir o sistema; escala da interface 80–110%; 6 idiomas (Tiếng Việt, English, Deutsch, Français, Español, Português); verificar atualizações.
+
+| Lixo em todo o disco | Arquivos grandes |
+|---|---|
+| <img src="docs/images/deep.png" alt="Limpeza profunda"> | <img src="docs/images/big.png" alt="Arquivos grandes"> |
+| **Árvore de pastas** | **Saúde do disco** |
+| <img src="docs/images/tree.png" alt="Árvore de pastas"> | <img src="docs/images/health.png" alt="Saúde do disco"> |
 
 ## É seguro?
 

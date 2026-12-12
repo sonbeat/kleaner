@@ -46,20 +46,21 @@ Kleaner tìm và liệt kê tất cả. Thứ rác thì dọn đi, thứ còn d�
 
 Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, và kiểm tra sức khoẻ ổ cứng.
 
-| Tìm rác trên cả ổ | Sức khoẻ ổ cứng |
-|---|---|
-| <img src="docs/images/deep.png" alt="Dọn sâu"> | <img src="docs/images/health.png" alt="Tình trạng ổ cứng"> |
-| **Tệp lớn** | **Cây thư mục** |
-| <img src="docs/images/big.png" alt="Tệp lớn"> | <img src="docs/images/tree.png" alt="Cây thư mục"> |
+## Các tính năng
 
-## Các trang
-
-- **Dọn nhanh:** quét sẵn các nhóm rác phổ biến. Dọn mặc định chuyển vào Thùng rác, có thể bật **Xoá vĩnh viễn**.
+- **Dọn nhanh:** quét sẵn các nhóm rác phổ biến. Dọn mặc định chuyển vào Thùng rác, có thể bật **Xoá vĩnh viễn**. Trong Chi tiết tìm được từng tệp và **Loại trừ** tệp không muốn xoá.
 - **Dọn sâu:** phân tích cả ổ, gợi ý những gì xoá được, chia theo nhóm (build, cache, model AI, Docker, video...).
-- **Cây thư mục:** duyệt từ thư mục lớn đến nhỏ, xem file lớn nhất, tự chọn cái muốn xoá.
+- **Cây thư mục:** duyệt từ thư mục lớn đến nhỏ, tự chọn cái muốn xoá.
+- **Tệp lớn:** tệp của bạn từ 100 MB, lớn nhất xếp trên, tự chọn tệp muốn xoá. Không gồm tệp hệ thống và ứng dụng.
 - **Ứng dụng:** toàn bộ app, sắp theo dung lượng. App lâu không dùng nằm trên đầu, các app còn lại hiện bên dưới. Không liệt kê app giải nén (Keka, The Unarchiver, WinRAR...).
 - **Tình trạng:** sức khoẻ từng ổ cứng và dung lượng trống.
-- **Cài đặt:** giao diện sáng, tối hoặc tự động theo máy; cỡ giao diện 80–110%; ngôn ngữ Tiếng Việt / English; kiểm tra cập nhật.
+- **Cài đặt:** giao diện sáng, tối hoặc tự động theo máy; cỡ giao diện 80–110%; 6 ngôn ngữ (Tiếng Việt, English, Deutsch, Français, Español, Português); kiểm tra cập nhật.
+
+| Tìm rác trên cả ổ | Tệp lớn |
+|---|---|
+| <img src="docs/images/deep.png" alt="Dọn sâu"> | <img src="docs/images/big.png" alt="Tệp lớn"> |
+| **Cây thư mục** | **Sức khoẻ ổ cứng** |
+| <img src="docs/images/tree.png" alt="Cây thư mục"> | <img src="docs/images/health.png" alt="Tình trạng ổ cứng"> |
 
 ## Xoá có sợ mất gì không?
 
