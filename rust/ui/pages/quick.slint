@@ -7,7 +7,7 @@ export struct QSub { name: string, size: float, sel: bool }
 export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool, mixed: bool, subs: [QSub] }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
 export struct QSeg { group: string, size: float, on: bool, tip: string }
-export struct QItem { name: string, path: string, size: float, can-open: bool }
+export struct QItem { name: string, path: string, size: float, can-open: bool, can-skip: bool, skip: bool }
 
 // mode: idle | scan | clean
 export global QuickState {
@@ -41,6 +41,7 @@ export global QuickState {
     callback select-all(bool);
     callback defaults();
     callback details(string);
+    callback skip(int);
 }
 
 component Hero inherits Card {
@@ -427,7 +428,7 @@ component Details inherits Modal {
             vertical-stretch: 1;
             min-height: 64px;
             preferred-height: QuickState.det-items.length * 50px;
-            for it in QuickState.det-items: Rectangle {
+            for it[i] in QuickState.det-items: Rectangle {
                 height: 48px;
                 border-radius: 8px;
                 background: rta.has-hover ? Theme.ink-a(0.04) : transparent;
@@ -441,7 +442,7 @@ component Details inherits Modal {
                             alignment: center;
                             Text {
                                 text: it.name;
-                                color: Theme.fg;
+                                color: it.skip ? Theme.fg-a(0.4) : Theme.fg;
                                 font-size: 13px;
                                 font-weight: 500;
                                 overflow: elide;
@@ -460,9 +461,27 @@ component Details inherits Modal {
                             opacity: rta.has-hover ? 1 : 0;
                             clicked => { Util.open-path(it.path, true); }
                         }
+                        if it.can-skip: Rectangle {
+                            y: (parent.height - 24px) / 2;
+                            height: 24px;
+                            width: sk.preferred-width + 16px;
+                            border-radius: 12px;
+                            opacity: rta.has-hover || it.skip ? 1 : 0;
+                            background: it.skip ? Theme.accent.with-alpha(0.18) : skta.has-hover ? Theme.ink-a(0.1) : Theme.ink-a(0.05);
+                            sk := Text {
+                                text: it.skip ? @tr("Đã loại trừ") : @tr("Loại trừ");
+                                color: it.skip ? Theme.accent : Theme.fg-a(0.75);
+                                font-size: 12px;
+                                font-weight: 500;
+                            }
+                            skta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { QuickState.skip(i); }
+                            }
+                        }
                         Text {
                             text: Util.fmt-size(it.size);
-                            color: Theme.fg-a(0.8);
+                            color: it.skip ? Theme.fg-a(0.35) : Theme.fg-a(0.8);
                             font-size: 14px;
                             vertical-alignment: center;
                         }

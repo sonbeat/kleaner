@@ -285,5 +285,7 @@
   "Báo lại": "Report again",
   "Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn": "Warning ignored, will report again if it gets worse",
   "Media Cache Adobe (Premiere, After Effects tạo lại khi mở dự án)": "Adobe Media Cache (Premiere, After Effects rebuild it when opening projects)",
-  "dùng chung": "shared"
+  "dùng chung": "shared",
+  "Loại trừ": "Exclude",
+  "Đã loại trừ": "Excluded"
 }

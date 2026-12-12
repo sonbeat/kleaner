@@ -11,7 +11,7 @@ mod updaters;
 
 use crate::util::{self, Ask, fmt_num, fmt_size, tr, trf};
 use crate::{App, AppWindow, QCat, QGroup, QItem, QSeg, QSub, QuickState};
-use rules::{Rule, base_name};
+use rules::{Item, Kind, Rule, base_name};
 use scan::Cat;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
@@ -37,6 +37,8 @@ struct St {
     sel: HashSet<usize>,
     /// mục con bị bỏ chọn
     off: HashSet<(usize, String)>,
+    /// đường dẫn loại trừ, nhớ qua các lần mở
+    skip: HashSet<String>,
     done: Vec<bool>,
     groups: Vec<Group>,
 }
@@ -46,8 +48,16 @@ impl St {
         self.off.contains(&(i, name.to_string()))
     }
 
-    fn off_size(&self, i: usize, c: &Cat) -> u64 {
-        c.subs.iter().filter(|s| self.is_off(i, &s.0)).map(|s| s.1).sum()
+    fn dropped(&self, i: usize, it: &Item) -> bool {
+        self.skip.contains(&it.path) || !it.sub.is_empty() && self.is_off(i, &it.sub)
+    }
+
+    /// Dung lượng sẽ xoá: trừ mục con bỏ chọn và file loại trừ
+    fn picked(&self, i: usize, c: &Cat) -> u64 {
+        if self.skip.is_empty() && !self.off.iter().any(|o| o.0 == i) {
+            return c.size;
+        }
+        c.size.saturating_sub(c.items.iter().filter(|it| self.dropped(i, it)).map(|it| it.size).sum())
     }
 
     /// Tắt hết mục con thì bỏ chọn cả mục
@@ -70,7 +80,11 @@ impl St {
 
 thread_local! {
     static ST: RefCell<St> = RefCell::default();
+    /// Chi tiết đang mở: (luật, đường dẫn từng dòng)
+    static DET: RefCell<(usize, Vec<Vec<String>>)> = RefCell::default();
 }
+
+const SKIP_KEY: &str = "quick_skip";
 
 fn data() -> MutexGuard<'static, Vec<Cat>> {
     DATA.lock().unwrap_or_else(|e| e.into_inner())
@@ -101,7 +115,7 @@ fn refresh(ui: &AppWindow) {
             let (mut on, mut on_size, mut total, mut busy, mut part_any) = (0, 0u64, 0u64, false, false);
             for (k, &i) in g.idx.iter().enumerate() {
                 let (c, sel) = (&d[i], st.sel.contains(&i));
-                let off = if sel { st.off_size(i, c) } else { 0 };
+                let off = if sel { c.size - st.picked(i, c) } else { 0 };
                 let subs: Vec<QSub> =
                     c.subs.iter().map(|(n, s)| QSub { name: n.into(), size: *s as f32, sel: sel && !st.is_off(i, n) }).collect();
                 let part = sel && c.subs.iter().any(|s| st.is_off(i, &s.0));
@@ -238,7 +252,7 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
         ids.iter()
             .map(|&i| {
                 let mut c = d[i].clone();
-                c.items.retain(|it| !st.is_off(i, &it.sub));
+                c.items.retain(|it| !st.dropped(i, it));
                 (i, c)
             })
             .collect()
@@ -287,8 +301,9 @@ fn ask_clean(ui: &AppWindow) {
     let (ids, lines, size) = {
         let d = data();
         ST.with_borrow(|st| {
-            let picked = |i: usize| d[i].size - st.off_size(i, &d[i]);
-            let ids: Vec<usize> = (0..RULES.len()).filter(|i| st.sel.contains(i) && (d[*i].size > 0 || d[*i].count > 0)).collect();
+            let picked = |i: usize| st.picked(i, &d[i]);
+            let ids: Vec<usize> =
+                (0..RULES.len()).filter(|&i| st.sel.contains(&i) && (picked(i) > 0 || d[i].size == 0 && d[i].count > 0)).collect();
             let lines = ids.iter().map(|&i| format!("{} · {}", fmt_size(picked(i)), tr(RULES[i].name))).collect();
             let size: u64 = ids.iter().map(|&i| picked(i)).sum();
             (ids, lines, size)
@@ -318,32 +333,40 @@ fn details(ui: &AppWindow, id: &str) {
     let Some(i) = RULES.iter().position(|r| r.id == id) else { return };
     let d = data();
     let c = &d[i];
-    let (mut rows, mut at): (Vec<(String, String, u64, usize)>, HashMap<&str, usize>) = (Vec::new(), HashMap::new());
+    let (mut rows, mut at): (Vec<(Vec<String>, String, u64)>, HashMap<&str, usize>) = (Vec::new(), HashMap::new());
     for it in &c.items {
         let name = it.display();
         let key = if name != base_name(&it.path) { name } else { it.path.as_str() };
         match at.get(key) {
             Some(&k) => {
                 rows[k].2 += it.size;
-                rows[k].3 += 1;
+                rows[k].0.push(it.path.clone());
             }
             None => {
                 at.insert(key, rows.len());
-                rows.push((it.path.clone(), name.to_string(), it.size, 1));
+                rows.push((vec![it.path.clone()], name.to_string(), it.size));
             }
         }
     }
     rows.sort_by(|a, b| b.2.cmp(&a.2));
     rows.truncate(300);
-    let items: Vec<QItem> = rows
-        .into_iter()
-        .map(|(path, name, size, n)| QItem {
-            can_open: n == 1 && std::path::Path::new(&path).exists(),
-            path: if n == 1 { path } else { trf("{n} file", &[("n", &n)]) }.into(),
-            name: name.into(),
-            size: size as f32,
-        })
-        .collect();
+    let can_skip = !matches!(RULES[i].kind, Kind::Docker | Kind::Recycle);
+    let items: Vec<QItem> = ST.with_borrow(|st| {
+        rows.iter()
+            .map(|(paths, name, size)| {
+                let n = paths.len();
+                QItem {
+                    can_open: n == 1 && std::path::Path::new(&paths[0]).exists(),
+                    path: if n == 1 { paths[0].clone() } else { trf("{n} file", &[("n", &n)]) }.into(),
+                    name: name.into(),
+                    size: *size as f32,
+                    can_skip,
+                    skip: paths.iter().all(|p| st.skip.contains(p)),
+                }
+            })
+            .collect()
+    });
+    DET.with_borrow_mut(|d| *d = (i, rows.into_iter().map(|r| r.0).collect()));
     let q = ui.global::<QuickState>();
     q.set_det_name(tr(RULES[i].name).into());
     q.set_det_size(c.size as f32);
@@ -376,7 +399,8 @@ pub fn init(ui: &AppWindow) {
     }
     let rows: Vec<QGroup> = groups.iter().map(|g| QGroup { cats: ModelRc::from(g.cats.clone()), ..Default::default() }).collect();
     q.set_groups(ModelRc::new(VecModel::from(rows)));
-    ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups, ..Default::default() });
+    let skip = util::prefs().get(SKIP_KEY).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups, skip, ..Default::default() });
 
     let w = ui.as_weak();
     let pick = move |f: Box<dyn Fn(&Rule) -> bool>, v: bool| {
@@ -411,6 +435,22 @@ pub fn init(ui: &AppWindow) {
             details(&ui, &id);
         }
     });
+    let w = ui.as_weak();
+    q.on_skip(move |row| {
+        let Some(ui) = w.upgrade() else { return };
+        let Some((i, paths)) = DET.with_borrow(|d| d.1.get(row as usize).map(|p| (d.0, p.clone()))) else { return };
+        let list = ST.with_borrow_mut(|st| {
+            if paths.iter().all(|p| st.skip.contains(p)) {
+                paths.iter().for_each(|p| _ = st.skip.remove(p));
+            } else {
+                st.skip.extend(paths);
+            }
+            st.skip.iter().cloned().collect::<Vec<_>>()
+        });
+        util::set_pref(SKIP_KEY, list.into());
+        details(&ui, RULES[i].id);
+        refresh(&ui);
+    });
     util::on_lang(on(ui, refresh));
     start_scan(ui, false);
 }
@@ -430,5 +470,12 @@ mod tests {
         st.flip_sub(0, &n, "a", false);
         st.flip_sub(0, &n, "b", false);
         assert!(!st.sel.contains(&0) && st.off.is_empty());
+        let it = |p: &str, sub: &str| Item { sub: sub.into(), ..Item::new(p.into(), 10, false, String::new()) };
+        let c = Cat { size: 30, items: vec![it("x", "a"), it("y", "b"), it("z", "b")], ..Default::default() };
+        st.skip.insert("x".into());
+        st.flip_sub(0, &n, "a", true);
+        assert!(st.dropped(0, &c.items[0]) && st.dropped(0, &c.items[1]) && st.picked(0, &c) == 0);
+        st.skip.clear();
+        assert_eq!(st.picked(0, &c), 10);
     }
 }
