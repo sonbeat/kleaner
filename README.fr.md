@@ -46,20 +46,21 @@ Kleaner trouve et liste tout cela. Les déchets sont nettoyés, ce que vous util
 
 Kleaner peut aussi montrer quels dossiers occupent le plus de place sur un disque, et vérifier la santé du disque.
 
-| Déchets sur tout le disque | Santé du disque |
-|---|---|
-| <img src="docs/images/deep.png" alt="Nettoyage approfondi"> | <img src="docs/images/health.png" alt="Santé du disque"> |
-| **Gros fichiers** | **Arborescence** |
-| <img src="docs/images/big.png" alt="Gros fichiers"> | <img src="docs/images/tree.png" alt="Arborescence"> |
+## Fonctionnalités
 
-## Pages
-
-- **Nettoyage rapide :** recherche à l'avance les groupes de déchets courants. Par défaut, tout part dans la Corbeille ; vous pouvez activer **Supprimer définitivement**.
+- **Nettoyage rapide :** recherche à l'avance les groupes de déchets courants. Par défaut, tout part dans la Corbeille ; vous pouvez activer **Supprimer définitivement**. Dans Détails, cherchez un fichier et **Excluez** ceux à garder.
 - **Nettoyage approfondi :** analyse tout le disque, suggère ce qui peut être supprimé, regroupé (builds, caches, modèles d'IA, Docker, vidéos...).
-- **Arborescence :** parcourez les plus gros dossiers en descendant, voyez les plus gros fichiers, choisissez ce qu'il faut supprimer.
+- **Arborescence :** parcourez les plus gros dossiers en descendant, choisissez ce qu'il faut supprimer.
+- **Gros fichiers :** vos fichiers de plus de 100 Mo, les plus gros en premier ; vous choisissez quoi supprimer. Sans fichiers système ni d'applications.
 - **Applications :** toutes les applications, triées par taille. Celles inutilisées depuis longtemps sont en haut, les autres en dessous. Les outils d'archivage (Keka, The Unarchiver, WinRAR...) ne sont pas listés.
 - **Santé du disque :** état de chaque disque et espace libre.
-- **Paramètres :** clair, sombre ou selon le système ; échelle de l'interface 80–110 % ; langue vietnamien / anglais ; recherche de mises à jour.
+- **Paramètres :** clair, sombre ou selon le système ; échelle de l'interface 80–110 % ; 6 langues (Tiếng Việt, English, Deutsch, Français, Español, Português) ; recherche de mises à jour.
+
+| Déchets sur tout le disque | Gros fichiers |
+|---|---|
+| <img src="docs/images/deep.png" alt="Nettoyage approfondi"> | <img src="docs/images/big.png" alt="Gros fichiers"> |
+| **Arborescence** | **Santé du disque** |
+| <img src="docs/images/tree.png" alt="Arborescence"> | <img src="docs/images/health.png" alt="Santé du disque"> |
 
 ## Est-ce sûr ?
 

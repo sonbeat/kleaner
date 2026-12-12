@@ -46,20 +46,21 @@ Kleaner findet und listet all das. Müll wird entfernt, was du noch brauchst, bl
 
 Außerdem zeigt Kleaner, welche Ordner auf einem Laufwerk am meisten Platz belegen, und prüft den Zustand der Festplatte.
 
-| Müll auf dem ganzen Laufwerk | Zustand der Festplatte |
-|---|---|
-| <img src="docs/images/deep.png" alt="Tiefenreinigung"> | <img src="docs/images/health.png" alt="Zustand der Festplatte"> |
-| **Große Dateien** | **Ordnerbaum** |
-| <img src="docs/images/big.png" alt="Große Dateien"> | <img src="docs/images/tree.png" alt="Ordnerbaum"> |
+## Funktionen
 
-## Seiten
-
-- **Schnellreinigung:** sucht vorab gängige Müllgruppen. Standardmäßig wandert alles in den Papierkorb, du kannst aber **Endgültig löschen** aktivieren.
+- **Schnellreinigung:** sucht vorab gängige Müllgruppen. Standardmäßig wandert alles in den Papierkorb, du kannst aber **Endgültig löschen** aktivieren. In den Details einzelne Dateien suchen und **Ausschließen**, was bleiben soll.
 - **Tiefenreinigung:** analysiert das ganze Laufwerk, schlägt vor, was gelöscht werden kann, gruppiert (Builds, Caches, KI-Modelle, Docker, Videos...).
-- **Ordnerbaum:** von den größten Ordnern abwärts durchsuchen, die größten Dateien sehen, auswählen, was gelöscht werden soll.
+- **Ordnerbaum:** von den größten Ordnern abwärts durchsuchen, auswählen, was gelöscht werden soll.
+- **Große Dateien:** deine Dateien ab 100 MB, die größten zuerst, du wählst, was gelöscht wird. System- und App-Dateien sind ausgenommen.
 - **Apps:** alle Apps, nach Größe sortiert. Lange nicht genutzte Apps stehen oben, die übrigen darunter. Archivprogramme (Keka, The Unarchiver, WinRAR...) werden nicht aufgelistet.
 - **Zustand der Festplatte:** Zustand jedes Laufwerks und freier Speicher.
-- **Einstellungen:** hell, dunkel oder dem System folgend; Oberflächengröße 80–110 %; Sprache Vietnamesisch / Englisch; nach Updates suchen.
+- **Einstellungen:** hell, dunkel oder dem System folgend; Oberflächengröße 80–110 %; 6 Sprachen (Tiếng Việt, English, Deutsch, Français, Español, Português); nach Updates suchen.
+
+| Müll auf dem ganzen Laufwerk | Große Dateien |
+|---|---|
+| <img src="docs/images/deep.png" alt="Tiefenreinigung"> | <img src="docs/images/big.png" alt="Große Dateien"> |
+| **Ordnerbaum** | **Zustand der Festplatte** |
+| <img src="docs/images/tree.png" alt="Ordnerbaum"> | <img src="docs/images/health.png" alt="Zustand der Festplatte"> |
 
 ## Ist das sicher?
 
