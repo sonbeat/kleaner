@@ -30,14 +30,20 @@ export component Rise {
     in property <bool> show: true;
     in property <duration> delay;
     property <bool> on;
+    property <bool> settled;
     t := Timer {
         interval: max(root.delay, 1ms);
         running: false;
-        triggered => { self.running = false; root.on = true; }
+        triggered => { self.running = false; root.on = true; s.running = true; }
+    }
+    s := Timer {
+        interval: 600ms;
+        running: false;
+        triggered => { self.running = false; root.settled = true; }
     }
     init => { if root.show { t.running = true; } }
     changed show => {
-        if root.show { t.running = true; } else { t.running = false; root.on = false; }
+        if root.show { t.running = true; } else { t.running = false; s.running = false; root.on = false; root.settled = false; }
     }
     min-width: lay.min-width;
     min-height: lay.min-height;
@@ -51,7 +57,7 @@ export component Rise {
         height: root.on ? root.height : 0px;
         clip: true;
         opacity: root.on ? 1 : 0;
-        animate height { duration: root.on ? 600ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate height { duration: root.on && !root.settled ? 600ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
         animate opacity { duration: root.on ? 400ms : 0ms; easing: ease-out; }
         lay := VerticalLayout {
             y: 0;
