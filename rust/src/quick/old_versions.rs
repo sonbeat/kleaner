@@ -22,9 +22,10 @@ fn old(app: &str, path: String, old: &str, new: &str) -> Item {
     Item::new(path, size, true, trf("{app} — Bản cũ {old} (Giữ {new})", &[("app", &app), ("old", &old), ("new", &new)]))
 }
 
-fn containers() -> Vec<(String, String)> {
-    let mut c: Vec<(String, String)> = Vec::new();
-    let mut add = |label: &str, p: String| c.push((label.to_string(), p));
+/// chung: chỉ nhận app-x.y
+fn containers() -> Vec<(String, String, bool)> {
+    let mut c: Vec<(String, String, bool)> = Vec::new();
+    let mut add = |label: &str, p: String| c.push((label.to_string(), p, false));
     if IS_WIN {
         let local = env("LOCALAPPDATA");
         let prog = env_or("ProgramFiles", "C:\\Program Files");
@@ -39,7 +40,7 @@ fn containers() -> Vec<(String, String)> {
         add("Edge Updater", join(&prog86, &["Microsoft", "EdgeUpdate"]));
         for root in [local.clone(), join(&local, &["Programs"])] {
             for (name, p) in list(&root, true) {
-                add(&name, p);
+                c.push((name, p, true));
             }
         }
     } else if IS_MAC {
@@ -59,7 +60,7 @@ fn containers() -> Vec<(String, String)> {
 pub fn scan() -> Found {
     let (mut items, mut allowed) = (Vec::new(), Vec::new());
     let mut seen = HashSet::new();
-    for (app, container) in containers() {
+    for (app, container, generic) in containers() {
         if !exists(&container) || !seen.insert(norm(&container)) {
             continue;
         }
@@ -68,7 +69,8 @@ pub fn scan() -> Found {
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
             let (name, p) = (e.file_name().to_string_lossy().into_owned(), s(&e.path()));
-            if ft.is_dir() && VER_DIR.is_match(&name) {
+            let prefixed = VER_DIR.captures(&name).map(|c| c.get(1).is_some());
+            if ft.is_dir() && prefixed.is_some_and(|x| x || !generic) {
                 let vt = ver_tuple(&name);
                 if !vt.is_empty() {
                     let m = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
