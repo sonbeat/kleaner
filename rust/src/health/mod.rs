@@ -35,6 +35,17 @@ pub fn init(ui: &AppWindow) {
         let w = w.clone();
         move |key| ignore(&w, key.into())
     });
+    s.on_unignore({
+        let w = w.clone();
+        move |key| {
+            let mut m = oks();
+            m.remove(key.as_str());
+            util::set_pref(OK_KEY, m.into());
+            if let Some(ui) = w.upgrade() {
+                push(&ui);
+            }
+        }
+    });
     util::on_lang({
         let w = w.clone();
         move || {
@@ -93,13 +104,22 @@ fn oks() -> serde_json::Map<String, serde_json::Value> {
     util::prefs().get(OK_KEY).and_then(|v| v.as_object().cloned()).unwrap_or_default()
 }
 
+fn snap(m: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Disk> {
+    m.get(key).and_then(|v| serde_json::from_value(v.clone()).ok())
+}
+
 fn ignore(w: &Weak<AppWindow>, key: String) {
     let Some(ui) = w.upgrade() else { return };
-    let Some(d) = LAST.with_borrow(|l| l.as_ref().and_then(|(ds, _)| ds.iter().find(|d| d.key() == key).cloned())) else { return };
+    let found = LAST.with_borrow(|l| {
+        let ds = &l.as_ref()?.0;
+        disks::keys(ds).iter().position(|k| *k == key).map(|i| ds[i].clone())
+    });
+    let Some(d) = found else { return };
+    let old = snap(&oks(), &key).unwrap_or_default();
     let ask = util::Ask {
         title: tr("Bỏ qua cảnh báo?"),
         body: trf("Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.", &[("name", &d.name.clone().unwrap_or_default())]),
-        lines: d.verdict(&Disk::default()).1,
+        lines: d.verdict(&old).1,
         ok: tr("Bỏ qua"),
         ..Default::default()
     };
@@ -107,7 +127,7 @@ fn ignore(w: &Weak<AppWindow>, key: String) {
     util::confirm(&ui, ask, move |yes| {
         let Some(ui) = w.upgrade().filter(|_| yes) else { return };
         let mut m = oks();
-        m.insert(key, serde_json::to_value(&d).unwrap_or_default());
+        m.insert(key, serde_json::to_value(d.worst(&old)).unwrap_or_default());
         util::set_pref(OK_KEY, m.into());
         push(&ui);
     });
@@ -120,19 +140,21 @@ fn push(ui: &AppWindow) {
         let s = ui.global::<HealthState>();
         s.set_can_elevate(util::IS_WIN && !admin);
         let oks = oks();
-        let ok = |d: &Disk| oks.get(&d.key()).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
-        s.set_disks(util::model(ds.iter().map(|d| disk_row(d, admin, &ok(d))).collect()));
+        let rows = ds.iter().zip(disks::keys(ds)).map(|(d, k)| disk_row(d, admin, snap(&oks, &k), k)).collect();
+        s.set_disks(util::model(rows));
         s.set_vols(util::model(vs.iter().map(vol_row).collect()));
     });
 }
 
-fn disk_row(d: &Disk, admin: bool, ok: &Disk) -> HealthDisk {
-    let (level, issues) = d.verdict(ok);
+fn disk_row(d: &Disk, admin: bool, ok: Option<Disk>, key: String) -> HealthDisk {
+    let ignored = ok.is_some();
+    let (level, issues) = d.verdict(&ok.unwrap_or_default());
     let (text, tint) = match level {
         Level::Ok => ("Tốt", 0x34d399),
         Level::Warn => ("Cảnh báo", 0xfbbf24),
         Level::Bad => ("Nên thay ổ", 0xef4444),
         Level::Unknown => ("Không rõ", 0x6e6e6e),
+        Level::Ignored => ("Đã bỏ qua", 0xa1a1aa),
     };
     let pct = d.health_pct();
     let media = d.media.as_deref().unwrap_or("");
@@ -166,7 +188,8 @@ fn disk_row(d: &Disk, admin: bool, ok: &Disk) -> HealthDisk {
     };
     HealthDisk {
         name: d.name.clone().unwrap_or_default().into(),
-        key: d.key().into(),
+        key: key.into(),
+        ignored,
         kind: kind.join(" · ").into(),
         badge: (tr(text) + &pct.map(|p| format!(" {p}%")).unwrap_or_default()).into(),
         tint: Color::from_argb_encoded(0xff00_0000 | tint),

@@ -3,7 +3,7 @@ import { Theme, Icons, Ico, Spinner, Button, Card } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct HealthStat { value: string, label: string }
-export struct HealthDisk { name: string, key: string, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
+export struct HealthDisk { name: string, key: string, ignored: bool, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
 export struct HealthVol { root: string, used: float, text: string, low: bool }
 
 export global HealthState {
@@ -16,6 +16,7 @@ export global HealthState {
     callback refresh();
     callback elevate();
     callback ignore(string);
+    callback unignore(string);
 }
 
 // card + rise
@@ -58,6 +59,7 @@ component StatBox inherits Rectangle {
 
 component DiskCard inherits RiseCard {
     in property <HealthDisk> d;
+    property <bool> active: d.issues != "";
     border-radius: 24px;
     VerticalLayout {
         padding: 24px;
@@ -121,7 +123,7 @@ component DiskCard inherits RiseCard {
                 clicked => { HealthState.elevate(); }
             }
         }
-        if root.d.issues != "": HorizontalLayout {
+        if root.active || root.d.ignored: HorizontalLayout {
             padding-top: 16px;
             spacing: 8px;
             VerticalLayout {
@@ -129,15 +131,15 @@ component DiskCard inherits RiseCard {
                 Ico {
                     size: 18px;
                     source: Icons.warning;
-                    colorize: root.d.tint;
+                    colorize: root.active ? root.d.tint : Theme.fg-a(0.5);
                 }
             }
             Text {
                 horizontal-stretch: 1;
-                text: root.d.issues;
-                color: root.d.tint;
+                text: root.active ? root.d.issues : @tr("Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn");
+                color: root.active ? root.d.tint : Theme.fg-a(0.5);
                 font-size: 14px;
-                font-weight: 500;
+                font-weight: root.active ? 500 : 400;
                 wrap: word-wrap;
                 vertical-alignment: center;
             }
@@ -145,8 +147,10 @@ component DiskCard inherits RiseCard {
                 alignment: center;
                 Button {
                     variant: "ghost";
-                    text: @tr("Bỏ qua");
-                    clicked => { HealthState.ignore(root.d.key); }
+                    text: root.active ? @tr("Bỏ qua") : @tr("Báo lại");
+                    clicked => {
+                        if root.active { HealthState.ignore(root.d.key); } else { HealthState.unignore(root.d.key); }
+                    }
                 }
             }
         }

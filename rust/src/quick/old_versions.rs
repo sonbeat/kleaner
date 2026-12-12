@@ -13,6 +13,11 @@ static VER_DIR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(app-|Zalo-
 static PLAYWRIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-zA-Z_]+)-(\d+)$").unwrap());
 static NUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").unwrap());
 
+/// Thư mục chung: chỉ app-x.y, Zalo-x.y
+fn is_ver(name: &str, generic: bool) -> bool {
+    VER_DIR.captures(name).is_some_and(|c| c.get(1).is_some() || !generic)
+}
+
 fn ver_tuple(name: &str) -> Vec<u64> {
     NUM.find_iter(name).map(|m| m.as_str().parse().unwrap_or(u64::MAX)).collect()
 }
@@ -22,7 +27,6 @@ fn old(app: &str, path: String, old: &str, new: &str) -> Item {
     Item::new(path, size, true, trf("{app} — Bản cũ {old} (Giữ {new})", &[("app", &app), ("old", &old), ("new", &new)]))
 }
 
-/// chung: chỉ nhận app-x.y
 fn containers() -> Vec<(String, String, bool)> {
     let mut c: Vec<(String, String, bool)> = Vec::new();
     let mut add = |label: &str, p: String| c.push((label.to_string(), p, false));
@@ -38,6 +42,9 @@ fn containers() -> Vec<(String, String, bool)> {
         add("Microsoft Edge (x64)", join(&prog, &["Microsoft", "Edge", "Application"]));
         add("Google Updater", join(&prog86, &["Google", "GoogleUpdater"]));
         add("Edge Updater", join(&prog86, &["Microsoft", "EdgeUpdate"]));
+        add("Opera", join(&local, &["Programs", "Opera"]));
+        add("Opera GX", join(&local, &["Programs", "Opera GX"]));
+        add("Playwright Go", join(&local, &["ms-playwright-go"]));
         for root in [local.clone(), join(&local, &["Programs"])] {
             for (name, p) in list(&root, true) {
                 c.push((name, p, true));
@@ -69,8 +76,7 @@ pub fn scan() -> Found {
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
             let (name, p) = (e.file_name().to_string_lossy().into_owned(), s(&e.path()));
-            let prefixed = VER_DIR.captures(&name).map(|c| c.get(1).is_some());
-            if ft.is_dir() && prefixed.is_some_and(|x| x || !generic) {
+            if ft.is_dir() && is_ver(&name, generic) {
                 let vt = ver_tuple(&name);
                 if !vt.is_empty() {
                     let m = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
@@ -124,6 +130,8 @@ mod tests {
         assert!(!VER_DIR.is_match("SetupMetrics"));
         assert!(!VER_DIR.is_match("v1.2"));
         assert!(ver_tuple("app-1.10.0") > ver_tuple("app-1.9.9"));
+        assert!(is_ver("app-1.2", true) && is_ver("Zalo-24.1", true) && is_ver("120.0.1", false));
+        assert!(!is_ver("4.16", true) && !is_ver("120.0.1", true));
         assert!(ver_tuple("1.2") < ver_tuple("1.2.0"));
         assert!(PLAYWRIGHT.is_match("chromium-1091") && !PLAYWRIGHT.is_match("chromium_headless_shell-1091x"));
     }

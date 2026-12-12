@@ -280,5 +280,8 @@
   "Dọn sâu": "Deep Clean",
   "Bỏ qua": "Ignorer",
   "Bỏ qua cảnh báo?": "Ignorer l'avertissement ?",
-  "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "Les prochaines analyses ne signaleront plus ces problèmes pour {name}, sauf s'ils s'aggravent."
+  "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "Les prochaines analyses ne signaleront plus ces problèmes pour {name}, sauf s'ils s'aggravent.",
+  "Đã bỏ qua": "Ignoré",
+  "Báo lại": "Signaler à nouveau",
+  "Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn": "Avertissement ignoré, signalé à nouveau en cas d'aggravation"
 }

@@ -7,7 +7,7 @@ const PS: &str = r#"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $d = Get-PhysicalDisk | ForEach-Object {
   $r = $null; try { $r = $_ | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}
-  [pscustomobject]@{ name=$_.FriendlyName; serial=[string]$_.SerialNumber; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
+  [pscustomobject]@{ name=$_.FriendlyName; id=[string]$_.DeviceId; serial=[string]$_.SerialNumber; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
     health=[string]$_.HealthStatus; temp=$r.Temperature; temp_max=$r.TemperatureMax; wear=$r.Wear;
     hours=$r.PowerOnHours; read_err=$r.ReadErrorsTotal; write_err=$r.WriteErrorsTotal }
 }
@@ -18,6 +18,7 @@ ConvertTo-Json @($d) -Compress
 #[serde(default)]
 pub struct Disk {
     pub name: Option<String>,
+    pub id: Option<String>,
     pub serial: Option<String>,
     pub media: Option<String>,
     pub bus: Option<String>,
@@ -37,6 +38,15 @@ pub enum Level {
     Warn,
     Bad,
     Unknown,
+    Ignored,
+}
+
+fn rank(h: &str) -> u8 {
+    match h {
+        "" | "Healthy" => 0,
+        "Unhealthy" => 2,
+        _ => 1,
+    }
 }
 
 impl Disk {
@@ -57,17 +67,30 @@ impl Disk {
         self.read_err.unwrap_or(0) + self.write_err.unwrap_or(0)
     }
 
-    pub fn key(&self) -> String {
-        let s = self.serial.as_deref().map(str::trim).filter(|s| !s.is_empty());
-        s.or(self.name.as_deref()).unwrap_or("").to_string()
+    fn serial(&self) -> Option<&str> {
+        self.serial.as_deref().map(str::trim).filter(|s| !s.is_empty())
     }
 
-    /// ok: lần người dùng bấm Bỏ qua, chỉ báo lại khi nặng hơn
+    /// Mốc xấu nhất của hai lần
+    pub fn worst(&self, o: &Disk) -> Disk {
+        let mut d = self.clone();
+        if rank(o.health()) > rank(self.health()) {
+            d.health = o.health.clone();
+        }
+        (d.wear, d.temp) = (d.wear.max(o.wear), d.temp.max(o.temp));
+        (d.read_err, d.write_err) = (d.read_err.max(o.read_err), d.write_err.max(o.write_err));
+        d
+    }
+
+    /// ok: mốc đã bỏ qua
     pub fn verdict(&self, ok: &Disk) -> (Level, Vec<String>) {
         let h = self.health();
-        let mut issues = Vec::new();
-        let mut bad = false;
-        if !h.is_empty() && h != "Healthy" && ok.health() != h {
+        let (mut issues, mut bad, mut hid) = (Vec::new(), false, false);
+        let mut flag = |raw: bool, seen: bool| {
+            hid |= raw && seen;
+            raw && !seen
+        };
+        if flag(rank(h) > 0, rank(h) <= rank(ok.health())) {
             bad = h == "Unhealthy";
             let vi = match h {
                 "Warning" => "Cảnh báo",
@@ -76,21 +99,41 @@ impl Disk {
             };
             issues.push(trf("Windows báo: {state}", &[("state", &tr(vi))]));
         }
-        if self.wear.is_some_and(|w| w >= 80) && ok.wear < self.wear {
+        if flag(self.wear.is_some_and(|w| w >= 80), self.wear <= ok.wear) {
             bad |= self.wear >= Some(90);
             issues.push(trf("sức khoẻ còn {pct}%, nên sao lưu và tính thay ổ", &[("pct", &self.health_pct().unwrap_or(0))]));
         }
-        if let Some(t) = self.temp.filter(|t| *t >= 70 && !ok.temp.is_some_and(|x| x >= 70)) {
-            issues.push(trf("nóng {temp}°C", &[("temp", &t)]));
+        if let Some(t) = self.temp.filter(|t| *t >= 70) {
+            if flag(true, ok.temp.is_some_and(|x| x >= 70 && t <= x + 5)) {
+                issues.push(trf("nóng {temp}°C", &[("temp", &t)]));
+            }
         }
-        if self.errors() > ok.errors() {
+        if flag(self.errors() > 0, self.errors() <= ok.errors()) {
             issues.push(trf("{n} lỗi đọc/ghi", &[("n", &self.errors())]));
         }
-        if h.is_empty() && issues.is_empty() {
-            return (Level::Unknown, issues);
-        }
-        (if bad { Level::Bad } else if !issues.is_empty() { Level::Warn } else { Level::Ok }, issues)
+        let level = if bad {
+            Level::Bad
+        } else if !issues.is_empty() {
+            Level::Warn
+        } else if hid {
+            Level::Ignored
+        } else if h.is_empty() {
+            Level::Unknown
+        } else {
+            Level::Ok
+        };
+        (level, issues)
     }
+}
+
+/// Serial, trùng/thiếu thì tên#DeviceId
+pub fn keys(ds: &[Disk]) -> Vec<String> {
+    ds.iter()
+        .map(|d| match d.serial() {
+            Some(s) if ds.iter().filter(|x| x.serial() == Some(s)).count() == 1 => s.to_string(),
+            _ => format!("{}#{}", d.name.as_deref().unwrap_or(""), d.id.as_deref().unwrap_or("")),
+        })
+        .collect()
 }
 
 #[cfg(any(windows, test))]
@@ -141,6 +184,7 @@ pub fn disks() -> Vec<Disk> {
     let s = |k: &str| i.get(k).and_then(|v| v.as_string()).unwrap_or("").to_string();
     let n = |k: &str| i.get(k).and_then(|v| v.as_unsigned_integer()).filter(|x| *x > 0);
     let name = Some(s("MediaName")).filter(|x| !x.is_empty()).unwrap_or_else(|| tr("Ổ hệ thống"));
+    let uuid = Some(s("VolumeUUID")).filter(|x| !x.is_empty()).unwrap_or_else(|| "root".into());
     let ssd = i.get("SolidState").and_then(|v| v.as_boolean()).unwrap_or(false);
     let health = match s("SMARTStatus").as_str() {
         "Verified" => "Healthy",
@@ -149,6 +193,7 @@ pub fn disks() -> Vec<Disk> {
     };
     vec![Disk {
         name: Some(name),
+        serial: Some(uuid),
         media: Some(if ssd { "SSD" } else { "HDD" }.into()),
         bus: Some(s("BusProtocol")),
         size: Some(n("TotalSize").or(n("Size")).unwrap_or(0)),
@@ -242,12 +287,19 @@ mod tests {
     fn ignore() {
         let hot = Disk { read_err: Some(3), temp: Some(75), ..d("Warning") };
         assert_eq!(hot.verdict(&Disk::default()).0, Level::Warn);
-        assert_eq!(hot.verdict(&hot), (Level::Ok, vec![]));
+        assert_eq!(hot.verdict(&hot), (Level::Ignored, vec![]));
         assert_eq!(Disk { read_err: Some(5), temp: Some(80), ..hot.clone() }.verdict(&hot).1.len(), 1);
+        assert_eq!(Disk { temp: Some(95), ..hot.clone() }.verdict(&hot).1.len(), 1);
         assert_eq!(d("Unhealthy").verdict(&hot).0, Level::Bad);
+        assert_eq!(hot.verdict(&d("Unhealthy")).1.len(), 2);
+        let dead = Disk { wear: Some(92), ..d("Unhealthy") };
+        assert_eq!(dead.verdict(&dead).0, Level::Ignored);
         let worn = Disk { wear: Some(85), ..d("Healthy") };
         assert_eq!(Disk { wear: Some(92), ..worn.clone() }.verdict(&worn).0, Level::Bad);
-        assert_eq!(Disk { serial: Some(" ".into()), name: Some("A".into()), ..worn }.key(), "A");
+        let m = hot.worst(&worn);
+        assert!(m.health() == "Warning" && m.wear == Some(85) && m.read_err == Some(3));
+        let a = |s: &str, id: &str| Disk { serial: Some(s.into()), id: Some(id.into()), name: Some("A".into()), ..Default::default() };
+        assert_eq!(keys(&[a("X", "0"), a(" ", "1"), a("Y", "2"), a("Y", "3")]), ["X", "A#1", "A#2", "A#3"]);
     }
 
     #[test]
