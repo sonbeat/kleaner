@@ -283,5 +283,6 @@
   "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "Künftige Prüfungen melden diese Probleme bei {name} nicht mehr, außer sie werden schlimmer.",
   "Đã bỏ qua": "Ignoriert",
   "Báo lại": "Wieder melden",
-  "Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn": "Warnung ignoriert, wird erneut gemeldet, wenn es schlimmer wird"
+  "Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn": "Warnung ignoriert, wird erneut gemeldet, wenn es schlimmer wird",
+  "Media Cache Adobe (Premiere, After Effects tạo lại khi mở dự án)": "Adobe-Mediencache (Premiere, After Effects erstellen ihn beim Öffnen von Projekten neu)"
 }

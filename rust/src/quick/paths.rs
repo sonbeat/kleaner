@@ -73,6 +73,12 @@ pub fn capcut() -> Vec<String> {
     keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, &[x]))).collect(), exists)
 }
 
+// ponytail: chỉ Media Cache mặc định, không Auto-Save
+pub fn adobe() -> Vec<String> {
+    let common = if IS_WIN { join(&env("APPDATA"), &["Adobe", "Common"]) } else { join(&h(), &["Library", "Application Support", "Adobe", "Common"]) };
+    keep(["Media Cache Files", "Media Cache"].iter().map(|d| join(&common, &[d])).collect(), is_dir)
+}
+
 pub fn ide_vsix() -> Vec<String> {
     let root = if IS_WIN { env("APPDATA") } else { join(&h(), &["Library", "Application Support"]) };
     let mut v = Vec::new();
