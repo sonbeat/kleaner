@@ -3,7 +3,8 @@ import { ScrollView, ListView } from "std-widgets.slint";
 import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise } from "../kit.slint";
 import { TickLabel } from "disk-rows.slint";
 
-export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool }
+export struct QSub { name: string, size: float, sel: bool }
+export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool, mixed: bool, subs: [QSub] }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
 export struct QSeg { group: string, size: float, on: bool, tip: string }
 export struct QItem { name: string, path: string, size: float, can-open: bool }
@@ -35,6 +36,7 @@ export global QuickState {
     callback stop();
     callback clean();
     callback toggle(string, bool);
+    callback toggle-sub(string, string, bool);
     callback toggle-group(string, bool);
     callback select-all(bool);
     callback defaults();
@@ -178,74 +180,129 @@ component Hero inherits Card {
     }
 }
 
-component CatRow inherits Rectangle {
+component SubRow inherits Rectangle {
+    in property <string> id;
+    in property <QSub> s;
+    height: 40px;
+    border-radius: 12px;
+    background: sta.has-hover ? Theme.ink-a(0.04) : transparent;
+    sta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { QuickState.toggle-sub(root.id, root.s.name, !root.s.sel); }
+        HorizontalLayout {
+            padding-left: 88px;
+            padding-right: 48px;
+            spacing: 8px;
+            Checkbox {
+                horizontal-stretch: 0;
+                checked: root.s.sel;
+                toggled(v) => { QuickState.toggle-sub(root.id, root.s.name, v); }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.s.name;
+                color: Theme.fg-a(0.75);
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: Util.fmt-size(root.s.size);
+                color: root.s.sel ? Theme.fg-a(0.75) : Theme.fg-a(0.35);
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component CatRow inherits VerticalLayout {
     in property <QCat> c;
     in-out property <bool> sel;
     in property <bool> scanning;
     property <bool> empty: c.done && c.size == 0 && c.count == 0;
     property <bool> waiting: !c.done && scanning;
-    height: 48px;
-    border-radius: 12px;
-    background: ta.has-hover ? Theme.ink-a(0.04) : transparent;
-    animate background { duration: 150ms; }
-    ta := TouchArea {
-        HorizontalLayout {
-            padding-left: 52px;
-            padding-right: 8px;
-            spacing: 8px;
-            Checkbox {
-                horizontal-stretch: 0;
-                checked <=> root.sel;
-                toggled(v) => { QuickState.toggle(root.c.id, v); }
-            }
-            Text {
-                horizontal-stretch: 1;
-                text: root.c.name;
-                color: root.empty ? Theme.fg-a(0.4) : Theme.fg-a(0.85);
-                vertical-alignment: center;
-                overflow: elide;
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        root.sel = !root.sel;
-                        QuickState.toggle(root.c.id, root.sel);
+    property <bool> has-subs: c.subs.length > 1;
+    property <bool> open;
+    Rectangle {
+        height: 48px;
+        border-radius: 12px;
+        background: ta.has-hover ? Theme.ink-a(0.04) : transparent;
+        animate background { duration: 150ms; }
+        ta := TouchArea {
+            HorizontalLayout {
+                padding-left: 52px;
+                padding-right: 8px;
+                spacing: 8px;
+                Checkbox {
+                    horizontal-stretch: 0;
+                    checked <=> root.sel;
+                    mixed: root.c.mixed;
+                    toggled(v) => { QuickState.toggle(root.c.id, v); }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.c.name;
+                    color: root.empty ? Theme.fg-a(0.4) : Theme.fg-a(0.85);
+                    vertical-alignment: center;
+                    overflow: elide;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if root.has-subs {
+                                root.open = !root.open;
+                            } else {
+                                root.sel = !root.sel;
+                                QuickState.toggle(root.c.id, root.sel);
+                            }
+                        }
                     }
                 }
-            }
-            if root.c.error != "": Tip {
-                y: (parent.height - 18px) / 2;
-                size: 18px;
-                icon: Icons.warning;
-                tint: Theme.warn;
-                text: root.c.error;
-            }
-            HorizontalLayout {
-                width: 144px;
-                alignment: end;
-                spacing: 8px;
-                if root.waiting: Spinner { y: (parent.height - 16px) / 2; size: 16px; colorize: Theme.fg-a(0.35); }
-                if !root.waiting && root.c.count > 0: Text {
-                    text: Util.fmt-num(root.c.count);
-                    color: Theme.fg-a(0.35);
-                    font-size: 12px;
-                    vertical-alignment: center;
+                if root.has-subs: Ico {
+                    y: (parent.height - 16px) / 2;
+                    size: 16px;
+                    source: Icons.caret-down;
+                    colorize: Theme.fg-a(0.45);
+                    transform-rotation: root.open ? 180deg : 0deg;
                 }
-                if !root.waiting: Text {
-                    text: Util.fmt-size(root.c.size);
-                    color: root.c.size > 0 ? Theme.fg-a(0.85) : Theme.fg-a(0.3);
-                    font-weight: root.c.size > 0 ? 500 : 400;
-                    vertical-alignment: center;
+                if root.c.error != "": Tip {
+                    y: (parent.height - 18px) / 2;
+                    size: 18px;
+                    icon: Icons.warning;
+                    tint: Theme.warn;
+                    text: root.c.error;
                 }
-            }
-            IconButton {
-                y: (parent.height - 32px) / 2;
-                icon: Icons.caret-right;
-                size: 16px;
-                tint: Theme.fg-a(0.5);
-                enabled: root.c.items > 0;
-                clicked => { QuickState.details(root.c.id); }
+                HorizontalLayout {
+                    width: 144px;
+                    alignment: end;
+                    spacing: 8px;
+                    if root.waiting: Spinner { y: (parent.height - 16px) / 2; size: 16px; colorize: Theme.fg-a(0.35); }
+                    if !root.waiting && root.c.count > 0: Text {
+                        text: Util.fmt-num(root.c.count);
+                        color: Theme.fg-a(0.35);
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    if !root.waiting: Text {
+                        text: Util.fmt-size(root.c.size);
+                        color: root.c.size > 0 ? Theme.fg-a(0.85) : Theme.fg-a(0.3);
+                        font-weight: root.c.size > 0 ? 500 : 400;
+                        vertical-alignment: center;
+                    }
+                }
+                IconButton {
+                    y: (parent.height - 32px) / 2;
+                    icon: Icons.caret-right;
+                    size: 16px;
+                    tint: Theme.fg-a(0.5);
+                    enabled: root.c.items > 0;
+                    clicked => { QuickState.details(root.c.id); }
+                }
             }
         }
+    }
+    if root.open && root.has-subs: VerticalLayout {
+        for s in root.c.subs: SubRow { id: root.c.id; s: s; }
     }
 }
 
@@ -377,7 +434,7 @@ component Details inherits Modal {
                 rta := TouchArea {
                     HorizontalLayout {
                         padding-left: 8px;
-                        padding-right: 8px;
+                        padding-right: 24px;
                         spacing: 16px;
                         VerticalLayout {
                             horizontal-stretch: 1;

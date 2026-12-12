@@ -10,7 +10,7 @@ mod scan;
 mod updaters;
 
 use crate::util::{self, Ask, fmt_num, fmt_size, tr, trf};
-use crate::{App, AppWindow, QCat, QGroup, QItem, QSeg, QuickState};
+use crate::{App, AppWindow, QCat, QGroup, QItem, QSeg, QSub, QuickState};
 use rules::{Rule, base_name};
 use scan::Cat;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
@@ -35,8 +35,37 @@ struct Group {
 #[derive(Default)]
 struct St {
     sel: HashSet<usize>,
+    /// mục con bị bỏ chọn
+    off: HashSet<(usize, String)>,
     done: Vec<bool>,
     groups: Vec<Group>,
+}
+
+impl St {
+    fn is_off(&self, i: usize, name: &str) -> bool {
+        self.off.contains(&(i, name.to_string()))
+    }
+
+    fn off_size(&self, i: usize, c: &Cat) -> u64 {
+        c.subs.iter().filter(|s| self.is_off(i, &s.0)).map(|s| s.1).sum()
+    }
+
+    /// Tắt hết mục con thì bỏ chọn cả mục
+    fn flip_sub(&mut self, i: usize, names: &[String], name: &str, on: bool) {
+        if !self.sel.contains(&i) {
+            self.sel.insert(i);
+            self.off.extend(names.iter().map(|n| (i, n.clone())));
+        }
+        if on {
+            self.off.remove(&(i, name.to_string()));
+        } else {
+            self.off.insert((i, name.to_string()));
+        }
+        if names.iter().all(|n| self.is_off(i, n)) {
+            self.sel.remove(&i);
+            self.off.retain(|o| o.0 != i);
+        }
+    }
 }
 
 thread_local! {
@@ -69,10 +98,17 @@ fn refresh(ui: &AppWindow) {
         let groups = q.get_groups();
         let (mut found, mut count, mut sel_size, mut segs) = (0u64, 0u64, 0u64, Vec::new());
         for (gi, g) in st.groups.iter().enumerate() {
-            let (mut on, mut on_size, mut total, mut busy) = (0, 0u64, 0u64, false);
+            let (mut on, mut on_size, mut total, mut busy, mut part_any) = (0, 0u64, 0u64, false, false);
             for (k, &i) in g.idx.iter().enumerate() {
                 let (c, sel) = (&d[i], st.sel.contains(&i));
+                let off = if sel { st.off_size(i, c) } else { 0 };
+                let subs: Vec<QSub> =
+                    c.subs.iter().map(|(n, s)| QSub { name: n.into(), size: *s as f32, sel: sel && !st.is_off(i, n) }).collect();
+                let part = sel && c.subs.iter().any(|s| st.is_off(i, &s.0));
+                part_any |= part;
                 let row = QCat {
+                    mixed: part,
+                    subs: util::model(subs),
                     id: RULES[i].id.into(),
                     name: tr(RULES[i].name).into(),
                     size: c.size as f32,
@@ -80,7 +116,7 @@ fn refresh(ui: &AppWindow) {
                     items: c.items.len() as i32,
                     done: st.done[i],
                     error: c.error.as_str().into(),
-                    sel,
+                    sel: sel && !part,
                 };
                 if g.cats.row_data(k).as_ref() != Some(&row) {
                     g.cats.set_row_data(k, row);
@@ -91,9 +127,9 @@ fn refresh(ui: &AppWindow) {
                 busy |= scanning && !st.done[i];
                 if sel {
                     on += 1;
-                    on_size += c.size;
+                    on_size += c.size - off;
                     if c.size > 0 || c.count > 0 {
-                        sel_size += c.size;
+                        sel_size += c.size - off;
                     }
                 }
                 if c.size > 0 {
@@ -103,8 +139,8 @@ fn refresh(ui: &AppWindow) {
             let row = QGroup {
                 name: g.name.into(),
                 title: tr(g.name).into(),
-                checked: on == g.idx.len(),
-                mixed: on > 0 && on < g.idx.len(),
+                checked: on == g.idx.len() && !part_any,
+                mixed: on > 0 && (on < g.idx.len() || part_any),
                 on_size: on_size as f32,
                 total: total as f32,
                 busy,
@@ -117,13 +153,14 @@ fn refresh(ui: &AppWindow) {
         q.set_found(found as f32);
         q.set_count(count as f32);
         q.set_sel_size(sel_size as f32);
-        q.set_all_on(!RULES.is_empty() && st.sel.len() == RULES.len());
+        q.set_all_on(!RULES.is_empty() && st.sel.len() == RULES.len() && st.off.is_empty());
         q.set_segs(util::model(segs));
     });
 }
 
 fn select(ui: &AppWindow, pick: impl Fn(&Rule) -> bool, on: bool) {
     ST.with_borrow_mut(|st| {
+        st.off.retain(|o| !pick(&RULES[o.0]));
         for i in (0..RULES.len()).filter(|&i| pick(&RULES[i])) {
             if on {
                 st.sel.insert(i);
@@ -196,10 +233,16 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
     q.set_ratio(0.0);
     q.set_status(tr("Đang dọn...").into());
     STOP.store(false, Relaxed);
-    let cats: Vec<(usize, Cat)> = {
+    let cats: Vec<(usize, Cat)> = ST.with_borrow(|st| {
         let d = data();
-        ids.iter().map(|&i| (i, d[i].clone())).collect()
-    };
+        ids.iter()
+            .map(|&i| {
+                let mut c = d[i].clone();
+                c.items.retain(|it| !st.is_off(i, &it.sub));
+                (i, c)
+            })
+            .collect()
+    });
     let w = ui.as_weak();
     spawn(move || {
         let mut last = Instant::now() - Duration::from_secs(1);
@@ -243,11 +286,13 @@ fn start_clean(ui: &AppWindow, ids: Vec<usize>, size: u64) {
 fn ask_clean(ui: &AppWindow) {
     let (ids, lines, size) = {
         let d = data();
-        let sel = ST.with_borrow(|st| st.sel.clone());
-        let ids: Vec<usize> = (0..RULES.len()).filter(|i| sel.contains(i) && (d[*i].size > 0 || d[*i].count > 0)).collect();
-        let lines = ids.iter().map(|&i| format!("{} · {}", fmt_size(d[i].size), tr(RULES[i].name))).collect();
-        let size: u64 = ids.iter().map(|&i| d[i].size).sum();
-        (ids, lines, size)
+        ST.with_borrow(|st| {
+            let picked = |i: usize| d[i].size - st.off_size(i, &d[i]);
+            let ids: Vec<usize> = (0..RULES.len()).filter(|i| st.sel.contains(i) && (d[*i].size > 0 || d[*i].count > 0)).collect();
+            let lines = ids.iter().map(|&i| format!("{} · {}", fmt_size(picked(i)), tr(RULES[i].name))).collect();
+            let size: u64 = ids.iter().map(|&i| picked(i)).sum();
+            (ids, lines, size)
+        })
     };
     if ids.is_empty() {
         return;
@@ -331,7 +376,7 @@ pub fn init(ui: &AppWindow) {
     }
     let rows: Vec<QGroup> = groups.iter().map(|g| QGroup { cats: ModelRc::from(g.cats.clone()), ..Default::default() }).collect();
     q.set_groups(ModelRc::new(VecModel::from(rows)));
-    ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups });
+    ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups, ..Default::default() });
 
     let w = ui.as_weak();
     let pick = move |f: Box<dyn Fn(&Rule) -> bool>, v: bool| {
@@ -341,6 +386,15 @@ pub fn init(ui: &AppWindow) {
     };
     let p = pick.clone();
     q.on_toggle(move |id, v| p(Box::new(move |r| r.id == id.as_str()), v));
+    let w = ui.as_weak();
+    q.on_toggle_sub(move |id, name, v| {
+        let Some(i) = RULES.iter().position(|r| r.id == id.as_str()) else { return };
+        let names: Vec<String> = data()[i].subs.iter().map(|s| s.0.clone()).collect();
+        ST.with_borrow_mut(|st| st.flip_sub(i, &names, &name, v));
+        if let Some(ui) = w.upgrade() {
+            refresh(&ui);
+        }
+    });
     let p = pick.clone();
     q.on_toggle_group(move |g, v| p(Box::new(move |r| r.group == g.as_str()), v));
     q.on_select_all(move |v| pick(Box::new(|_| true), v));
@@ -359,4 +413,22 @@ pub fn init(ui: &AppWindow) {
     });
     util::on_lang(on(ui, refresh));
     start_scan(ui, false);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subs() {
+        let n: Vec<String> = ["a", "b"].map(String::from).to_vec();
+        let mut st = St::default();
+        st.flip_sub(0, &n, "a", true);
+        assert!(st.sel.contains(&0) && !st.is_off(0, "a") && st.is_off(0, "b"));
+        st.flip_sub(0, &n, "b", true);
+        assert!(st.off.is_empty());
+        st.flip_sub(0, &n, "a", false);
+        st.flip_sub(0, &n, "b", false);
+        assert!(!st.sel.contains(&0) && st.off.is_empty());
+    }
 }

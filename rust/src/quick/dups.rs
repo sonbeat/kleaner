@@ -148,7 +148,7 @@ pub fn find(bases: &[PathBuf]) -> Vec<Item> {
                 };
                 for p in drop {
                     let name = trf("{path}   ← trùng {keep}", &[("path", p), ("keep", &base_name(&keep))]);
-                    items.push(Item { path: p.clone(), size, is_dir: false, name, keep: keep.clone() });
+                    items.push(Item { keep: keep.clone(), ..Item::new(p.clone(), size, false, name) });
                 }
             }
         }

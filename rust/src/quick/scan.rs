@@ -17,6 +17,8 @@ pub struct Cat {
     pub items: Vec<Item>,
     pub bases: Vec<String>,
     pub error: String,
+    /// (nhãn, dung lượng)
+    pub subs: Vec<(String, u64)>,
 }
 
 impl Cat {
@@ -51,7 +53,7 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    fn dir(&self, base: &str, c: &mut Cat, status: &mut dyn FnMut()) {
+    fn dir(&self, base: &str, sub: &str, c: &mut Cat, status: &mut dyn FnMut()) {
         let roots = [base.to_string()];
         let mut stack = vec![PathBuf::from(base)];
         while let Some(d) = stack.pop() {
@@ -86,7 +88,7 @@ impl Walk<'_> {
                 let size = disk_bytes(&md);
                 c.size += size;
                 c.count += 1;
-                c.items.push(Item::new(ps.into_owned(), size, false, String::new()));
+                c.items.push(Item { sub: sub.into(), ..Item::new(ps.into_owned(), size, false, String::new()) });
                 if c.count % 40 == 0 {
                     status();
                 }
@@ -133,9 +135,9 @@ pub fn scan(rules: &[Rule], stop: &AtomicBool, status: &mut dyn FnMut(usize), do
                     Err(e) => c.error = e.to_string(),
                 }
             }
-            Kind::Dirs(f) => {
+            Kind::Dirs(_) | Kind::Subs(_) => {
                 let w = Walk { rule, stop, opened: &opened, now: SystemTime::now() };
-                for base in f() {
+                for (base, sub) in rule.labeled() {
                     if stop.load(Relaxed) {
                         break;
                     }
@@ -154,7 +156,14 @@ pub fn scan(rules: &[Rule], stop: &AtomicBool, status: &mut dyn FnMut(usize), do
                         Err(_) => continue,
                         Ok(_) => {}
                     }
-                    w.dir(&base, &mut c, &mut || status(i));
+                    let before = c.size;
+                    w.dir(&base, &sub, &mut c, &mut || status(i));
+                    let add = c.size - before;
+                    match c.subs.iter_mut().find(|s| s.0 == sub) {
+                        Some(s) => s.1 += add,
+                        None if !sub.is_empty() => c.subs.push((sub, add)),
+                        None => {}
+                    }
                 }
             }
         }
