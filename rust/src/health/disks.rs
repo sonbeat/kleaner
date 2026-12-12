@@ -44,8 +44,9 @@ pub enum Level {
 fn rank(h: &str) -> u8 {
     match h {
         "" | "Healthy" => 0,
-        "Unhealthy" => 2,
-        _ => 1,
+        "Unknown" => 1,
+        "Unhealthy" => 3,
+        _ => 2,
     }
 }
 
@@ -126,7 +127,7 @@ impl Disk {
     }
 }
 
-/// Serial, trùng/thiếu thì tên#DeviceId
+/// Serial, hoặc tên#DeviceId
 pub fn keys(ds: &[Disk]) -> Vec<String> {
     ds.iter()
         .map(|d| match d.serial() {

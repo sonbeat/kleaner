@@ -149,6 +149,7 @@ fn push(ui: &AppWindow) {
 fn disk_row(d: &Disk, admin: bool, ok: Option<Disk>, key: String) -> HealthDisk {
     let ignored = ok.is_some();
     let (level, issues) = d.verdict(&ok.unwrap_or_default());
+    let ignored = ignored && (matches!(level, Level::Ignored) || !issues.is_empty());
     let (text, tint) = match level {
         Level::Ok => ("Tốt", 0x34d399),
         Level::Warn => ("Cảnh báo", 0xfbbf24),

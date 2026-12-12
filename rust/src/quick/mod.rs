@@ -37,7 +37,7 @@ struct St {
     sel: HashSet<usize>,
     /// mục con bị bỏ chọn
     off: HashSet<(usize, String)>,
-    /// đường dẫn loại trừ, nhớ qua các lần mở
+    /// File loại trừ, có lưu
     skip: HashSet<String>,
     done: Vec<bool>,
     groups: Vec<Group>,
@@ -52,15 +52,17 @@ impl St {
         self.skip.contains(&it.path) || !it.sub.is_empty() && self.is_off(i, &it.sub)
     }
 
-    /// Dung lượng sẽ xoá: trừ mục con bỏ chọn và file loại trừ
+    /// Dung lượng sẽ xoá
     fn picked(&self, i: usize, c: &Cat) -> u64 {
-        if self.skip.is_empty() && !self.off.iter().any(|o| o.0 == i) {
+        let off: HashSet<&str> = self.off.iter().filter(|o| o.0 == i).map(|o| o.1.as_str()).collect();
+        if self.skip.is_empty() && off.is_empty() {
             return c.size;
         }
-        c.size.saturating_sub(c.items.iter().filter(|it| self.dropped(i, it)).map(|it| it.size).sum())
+        let gone = |it: &&Item| self.skip.contains(&it.path) || !it.sub.is_empty() && off.contains(it.sub.as_str());
+        c.size.saturating_sub(c.items.iter().filter(gone).map(|it| it.size).sum())
     }
 
-    /// Tắt hết mục con thì bỏ chọn cả mục
+    /// Hết mục con thì bỏ cả mục
     fn flip_sub(&mut self, i: usize, names: &[String], name: &str, on: bool) {
         if !self.sel.contains(&i) {
             self.sel.insert(i);
@@ -99,14 +101,14 @@ struct Det {
     query: String,
 }
 
-/// Khoá tìm: bỏ dấu, bỏ khoảng trắng
+/// Bỏ dấu, bỏ khoảng trắng
 fn search_key(s: &str) -> String {
     util::plain(s).split_whitespace().collect()
 }
 
 const SKIP_KEY: &str = "quick_skip";
 
-/// Tên ngắn đã dịch, bỏ phần trong ngoặc
+/// Tên ngắn đã dịch
 fn title(i: usize) -> String {
     split_note(&tr(RULES[i].name)).0
 }
@@ -142,12 +144,16 @@ fn refresh(ui: &AppWindow) {
                 let (c, sel) = (&d[i], st.sel.contains(&i));
                 let off = if sel { c.size - st.picked(i, c) } else { 0 };
                 let subs: Vec<QSub> =
-                    c.subs.iter().map(|(n, s)| QSub { name: n.into(), size: *s as f32, sel: sel && !st.is_off(i, n) }).collect();
+                    c.subs.iter().map(|(k, n, s)| QSub { key: k.into(), name: n.into(), size: *s as f32, sel: sel && !st.is_off(i, k) }).collect();
                 let part = sel && c.subs.iter().any(|s| st.is_off(i, &s.0));
                 part_any |= part;
+                let subs = match g.cats.row_data(k) {
+                    Some(o) if o.subs.iter().eq(subs.iter().cloned()) => o.subs,
+                    _ => util::model(subs),
+                };
                 let row = QCat {
                     mixed: part,
-                    subs: util::model(subs),
+                    subs,
                     id: RULES[i].id.into(),
                     name: title(i).into(),
                     note: split_note(&tr(RULES[i].name)).1.into(),
@@ -377,7 +383,7 @@ fn details(ui: &AppWindow, id: &str) {
     rows.sort_by(|a, b| b.2.cmp(&a.2));
     let rows: Vec<Row> = rows
         .into_iter()
-        .map(|(paths, name, size)| Row { key: search_key(&format!("{name}\0{}", paths[0])), paths, name, size })
+        .map(|(paths, name, size)| Row { key: search_key(&format!("{name}\0{}", paths.join("\0"))), paths, name, size })
         .collect();
     let q = ui.global::<QuickState>();
     q.set_det_max(rows.len().min(SHOW) as i32);
@@ -392,7 +398,7 @@ fn details(ui: &AppWindow, id: &str) {
 
 const SHOW: usize = 300;
 
-/// Lọc theo ô tìm, hiện tối đa SHOW dòng lớn nhất
+/// Lọc theo ô tìm
 fn show_det(ui: &AppWindow) {
     let q = ui.global::<QuickState>();
     DET.with_borrow_mut(|d| {
@@ -445,7 +451,8 @@ pub fn init(ui: &AppWindow) {
     }
     let rows: Vec<QGroup> = groups.iter().map(|g| QGroup { cats: ModelRc::from(g.cats.clone()), ..Default::default() }).collect();
     q.set_groups(ModelRc::new(VecModel::from(rows)));
-    let skip = util::prefs().get(SKIP_KEY).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    let mut skip: HashSet<String> = util::prefs().get(SKIP_KEY).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    skip.retain(|p| paths::exists(p));
     ST.with_borrow_mut(|st| *st = St { sel: defaults(), done: vec![false; RULES.len()], groups, skip, ..Default::default() });
 
     let w = ui.as_weak();
@@ -469,7 +476,10 @@ pub fn init(ui: &AppWindow) {
     q.on_toggle_group(move |g, v| p(Box::new(move |r| r.group == g.as_str()), v));
     q.on_select_all(move |v| pick(Box::new(|_| true), v));
     q.on_defaults(on(ui, |ui| {
-        ST.with_borrow_mut(|st| st.sel = defaults());
+        ST.with_borrow_mut(|st| {
+            st.sel = defaults();
+            st.off.clear();
+        });
         refresh(ui);
     }));
     q.on_scan(on(ui, |ui| start_scan(ui, false)));

@@ -18,7 +18,7 @@ pub struct Cat {
     pub bases: Vec<String>,
     pub error: String,
     /// (nhãn, dung lượng)
-    pub subs: Vec<(String, u64)>,
+    pub subs: Vec<(String, String, u64)>,
 }
 
 impl Cat {
@@ -137,7 +137,7 @@ pub fn scan(rules: &[Rule], stop: &AtomicBool, status: &mut dyn FnMut(usize), do
             }
             Kind::Dirs(_) | Kind::Subs(_) => {
                 let w = Walk { rule, stop, opened: &opened, now: SystemTime::now() };
-                for (base, sub) in rule.labeled() {
+                for (base, sub, label) in rule.labeled() {
                     if stop.load(Relaxed) {
                         break;
                     }
@@ -160,8 +160,8 @@ pub fn scan(rules: &[Rule], stop: &AtomicBool, status: &mut dyn FnMut(usize), do
                     w.dir(&base, &sub, &mut c, &mut || status(i));
                     let add = c.size - before;
                     match c.subs.iter_mut().find(|s| s.0 == sub) {
-                        Some(s) => s.1 += add,
-                        None if !sub.is_empty() => c.subs.push((sub, add)),
+                        Some(s) => s.2 += add,
+                        None if !sub.is_empty() => c.subs.push((sub, label, add)),
                         None => {}
                     }
                 }

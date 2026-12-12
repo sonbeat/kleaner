@@ -176,7 +176,7 @@ pub fn disk_dir(path: &str) -> Dir {
 pub fn disk_big() -> Vec<Row> {
     let c = CORE.lock().unwrap();
     let Some(t) = &c.tree else { return vec![] };
-    let files: Vec<_> = t.big_files.iter().take_while(|f| f.0 >= 100 * MB).filter(|f| rules::user_file(&f.1)).collect();
+    let files: Vec<_> = t.big_files.iter().take_while(|f| f.0 >= scan::BIG_MIN).filter(|f| rules::user_file(&f.1)).collect();
     let mut dup: HashMap<u64, usize> = HashMap::new();
     files.iter().for_each(|f| *dup.entry(f.0).or_default() += 1);
     files

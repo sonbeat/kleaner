@@ -364,7 +364,7 @@ export component AppWindow inherits Window {
             QuickPage { visible: App.page == "quick"; }
             DiskPage {
                 visible: App.page == "deep" || App.page == "tree" || App.page == "big";
-                mode: App.page == "deep" ? "deep" : "tree";
+                mode: App.page == "tree" || App.page == "big" ? "tree" : "deep";
                 big: App.page == "big";
             }
             AppsPage { visible: App.page == "apps"; }

@@ -198,7 +198,9 @@ pub fn clean(rules: &[Rule], cats: &[(usize, Cat)], stop: &AtomicBool, to_trash:
         }
         flush(&mut pend, &mut s);
         if !custom {
-            bases.iter().for_each(|b| remove_empty(Path::new(b), &bases));
+            let keys: HashSet<&str> = c.items.iter().map(|it| it.sub.as_str()).collect();
+            let picked = rule.labeled().into_iter().filter(|b| b.1.is_empty() || keys.contains(b.1.as_str()));
+            picked.for_each(|b| remove_empty(Path::new(&b.0), &bases));
         }
     }
     let dup_bases = dups::bases();

@@ -13,7 +13,7 @@ static VER_DIR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(app-|Zalo-
 static PLAYWRIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-zA-Z_]+)-(\d+)$").unwrap());
 static NUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").unwrap());
 
-/// Thư mục chung: chỉ app-x.y, Zalo-x.y
+/// Thư mục chung: app-x.y
 fn is_ver(name: &str, generic: bool) -> bool {
     VER_DIR.captures(name).is_some_and(|c| c.get(1).is_some() || !generic)
 }

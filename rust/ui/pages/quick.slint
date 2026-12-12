@@ -3,7 +3,7 @@ import { ScrollView, ListView } from "std-widgets.slint";
 import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, Tip, Bubble, BigNum, Modal, Rise, Field } from "../kit.slint";
 import { TickLabel } from "disk-rows.slint";
 
-export struct QSub { name: string, size: float, sel: bool }
+export struct QSub { key: string, name: string, size: float, sel: bool }
 export struct QCat { id: string, name: string, note: string, size: float, count: float, items: int, done: bool, error: string, sel: bool, mixed: bool, subs: [QSub] }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
 export struct QSeg { group: string, size: float, on: bool, tip: string }
@@ -191,7 +191,7 @@ component SubRow inherits Rectangle {
     background: sta.has-hover ? Theme.ink-a(0.04) : transparent;
     sta := TouchArea {
         mouse-cursor: pointer;
-        clicked => { QuickState.toggle-sub(root.id, root.s.name, !root.s.sel); }
+        clicked => { QuickState.toggle-sub(root.id, root.s.key, !root.s.sel); }
         HorizontalLayout {
             padding-left: 88px;
             padding-right: 48px;
@@ -199,7 +199,7 @@ component SubRow inherits Rectangle {
             Checkbox {
                 horizontal-stretch: 0;
                 checked: root.s.sel;
-                toggled(v) => { QuickState.toggle-sub(root.id, root.s.name, v); }
+                toggled(v) => { QuickState.toggle-sub(root.id, root.s.key, v); }
             }
             Text {
                 horizontal-stretch: 1;

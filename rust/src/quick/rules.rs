@@ -28,8 +28,8 @@ pub type Found = io::Result<(Vec<Item>, Vec<String>)>;
 
 pub enum Kind {
     Dirs(fn() -> Vec<String>),
-    /// (thư mục, nhãn mục con)
-    Subs(fn() -> Vec<(String, String)>),
+    /// (thư mục, khoá, nhãn)
+    Subs(fn() -> Vec<(String, String, String)>),
     Custom(fn() -> Found),
     Recycle,
     Docker,
@@ -46,7 +46,7 @@ pub struct Rule {
     pub min_age_h: u64,
 }
 
-/// "Tên (chú thích)" → (tên, Chú thích)
+/// Tách "Tên (chú thích)"
 pub fn split_note(s: &str) -> (String, String) {
     match s.strip_suffix(')').and_then(|x| x.rsplit_once(" (")) {
         Some((a, b)) => {
@@ -154,9 +154,9 @@ pub fn rules() -> Vec<Rule> {
 }
 
 impl Rule {
-    pub fn labeled(&self) -> Vec<(String, String)> {
+    pub fn labeled(&self) -> Vec<(String, String, String)> {
         match self.kind {
-            Kind::Dirs(f) => f().into_iter().map(|b| (b, String::new())).collect(),
+            Kind::Dirs(f) => f().into_iter().map(|b| (b, String::new(), String::new())).collect(),
             Kind::Subs(f) => f(),
             _ => Vec::new(),
         }

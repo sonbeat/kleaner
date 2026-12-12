@@ -143,14 +143,20 @@ component DiskCard inherits RiseCard {
                 wrap: word-wrap;
                 vertical-alignment: center;
             }
-            VerticalLayout {
+            if root.d.ignored: VerticalLayout {
                 alignment: center;
                 Button {
                     variant: "ghost";
-                    text: root.active ? @tr("Bỏ qua") : @tr("Báo lại");
-                    clicked => {
-                        if root.active { HealthState.ignore(root.d.key); } else { HealthState.unignore(root.d.key); }
-                    }
+                    text: @tr("Báo lại");
+                    clicked => { HealthState.unignore(root.d.key); }
+                }
+            }
+            if root.active: VerticalLayout {
+                alignment: center;
+                Button {
+                    variant: "ghost";
+                    text: @tr("Bỏ qua");
+                    clicked => { HealthState.ignore(root.d.key); }
                 }
             }
         }

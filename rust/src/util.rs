@@ -225,7 +225,8 @@ pub fn open_path(path: &str, select: bool) {
     #[cfg(windows)]
     {
         if select {
-            let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.replace('/', "\\"))).spawn();
+            use std::os::windows::process::CommandExt;
+            let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.replace('/', "\\"))).spawn();
         } else {
             shell("open", path, "");
         }
