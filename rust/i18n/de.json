@@ -71,7 +71,6 @@
   "Dữ liệu rác Docker (build cache, container đã tắt, volume không tên)": "Docker-Müll (Build-Cache, beendete Container, namenlose Volumes)",
   "Dữ liệu workspace cũ của VS Code/Cursor": "Alte Workspace-Daten von VS Code/Cursor",
   "Dữ liệu ứng dụng (cài đặt, tài khoản): app có thể mất dữ liệu hoặc lỗi": "App-Daten (Einstellungen, Konten): die App kann Daten verlieren oder kaputtgehen",
-  "File lớn nhất": "Größte Dateien",
   "File model AI": "KI-Modelldatei",
   "File trùng": "Doppelte Dateien",
   "File trùng trong Downloads, Desktop (giữ bản trong thư mục khác)": "Doppelte Dateien in Downloads und Desktop (die Kopie an anderer Stelle bleibt)",
@@ -157,7 +156,6 @@
   "Thu nhỏ ổ ảo Docker?": "Docker-Virtualdatenträger verkleinern?",
   "Thùng rác (Recycle Bin / Trash)": "Papierkorb",
   "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn": "Papierkorb ist auf diesem Laufwerk deaktiviert, wird endgültig gelöscht",
-  "Thư mục": "Ordner",
   "Thư mục quan trọng, Kleaner không cho xoá": "Wichtiger Ordner, Kleaner löscht ihn nicht",
   "Thư mục đồng bộ đám mây: xoá ở đây là xoá luôn trên mây": "Cloud-Ordner: Löschen hier löscht auch in der Cloud",
   "Thư viện npm, npm install lại khi cần": "npm-Pakete, bei Bedarf erneut mit npm install installieren",
@@ -290,5 +288,10 @@
   "Tìm theo tên hoặc đường dẫn": "Nach Name oder Pfad suchen",
   "Cache Adobe (Premiere, After Effects, Photoshop tạo lại khi cần)": "Adobe-Cache (Premiere, After Effects, Photoshop erstellen ihn bei Bedarf neu)",
   "Cache Figma (giữ file, đăng nhập)": "Figma-Cache (Dateien und Anmeldung bleiben)",
-  "Media": "Medien"
+  "Media": "Medien",
+  "Tệp lớn": "Große Dateien",
+  "Tìm tệp lớn": "Große Dateien suchen",
+  "Chọn ổ để tìm tệp lớn": "Laufwerk wählen, um große Dateien zu finden",
+  "Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.": "Dateien ab 100 MB, größte zuerst. Wähle selbst, was gelöscht wird.",
+  "Không có tệp nào từ 100 MB.": "Keine Dateien ab 100 MB."
 }

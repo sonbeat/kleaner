@@ -8,7 +8,7 @@ import { SystemState, SettingsPage, UpdateBadge, DonateCard, UpdateModal, Licens
 
 export { Theme, Util, Opt, QuickState, DiskState, AppsState, HealthState, SystemState }
 
-// page: quick | deep | tree | apps | health | settings
+// page: quick | deep | tree | big | apps | health | settings
 export global App {
     in-out property <string> page: "quick";
     in-out property <bool> busy-quick;
@@ -17,7 +17,7 @@ export global App {
     in-out property <bool> busy-apps;
     in-out property <bool> busy-health;
     pure public function is-busy(p: string) -> bool {
-        return p == "quick" ? busy-quick : p == "deep" ? busy-deep : p == "tree" ? busy-tree
+        return p == "quick" ? busy-quick : p == "deep" ? busy-deep : p == "tree" || p == "big" ? busy-tree
             : p == "apps" ? busy-apps : p == "health" ? busy-health : false;
     }
 }
@@ -290,6 +290,7 @@ export component AppWindow inherits Window {
         { key: "quick", name: @tr("Dọn nhanh"), icon: Icons.broom },
         { key: "deep", name: @tr("Dọn sâu"), icon: Icons.chart-pie },
         { key: "tree", name: @tr("Cây thư mục"), icon: Icons.tree },
+        { key: "big", name: @tr("Tệp lớn"), icon: Icons.file },
         { key: "apps", name: @tr("Ứng dụng"), icon: Icons.squares },
         { key: "health", name: @tr("Tình trạng"), icon: Icons.drives },
         { key: "settings", name: @tr("Cài đặt"), icon: Icons.gear },
@@ -362,8 +363,9 @@ export component AppWindow inherits Window {
             clip: true;
             QuickPage { visible: App.page == "quick"; }
             DiskPage {
-                visible: App.page == "deep" || App.page == "tree";
-                mode: App.page == "tree" ? "tree" : "deep";
+                visible: App.page == "deep" || App.page == "tree" || App.page == "big";
+                mode: App.page == "deep" ? "deep" : "tree";
+                big: App.page == "big";
             }
             AppsPage { visible: App.page == "apps"; }
             HealthPage { visible: App.page == "health"; }

@@ -289,27 +289,6 @@ export component DiskGroup inherits Card {
     }
 }
 
-component Tab inherits Rectangle {
-    in property <string> value;
-    in property <string> text;
-    property <bool> on: DiskState.view == value;
-    height: 32px;
-    width: t.preferred-width + 28px;
-    border-radius: 8px;
-    background: on ? Theme.ink-a(0.1) : transparent;
-    animate background { duration: 150ms; }
-    t := Text {
-        text: root.text;
-        color: root.on || ta.has-hover ? Theme.fg : Theme.fg-a(0.55);
-        font-size: 14px;
-        font-weight: 500;
-    }
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { DiskState.set-view(root.value); }
-    }
-}
-
 export component TreeCard inherits Card {
     property <bool> dir: DiskState.view == "dir";
     property <bool> has: DiskState.rows.length > 0;
@@ -339,20 +318,14 @@ export component TreeCard inherits Card {
                     font-weight: 600;
                     vertical-alignment: center;
                 }
-                Rectangle { horizontal-stretch: 1; }
-            }
-            Rectangle {
-                y: 10px;
-                height: 40px;
-                width: tabs.preferred-width;
-                border-radius: 12px;
-                border-width: 1px;
-                border-color: Theme.ink-a(0.08);
-                tabs := HorizontalLayout {
-                    padding: 5px;
-                    Tab { value: "dir"; text: @tr("Thư mục"); }
-                    Tab { value: "big"; text: @tr("File lớn nhất"); }
+                if !root.dir: Text {
+                    text: @tr("Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.");
+                    color: Theme.fg-a(0.7);
+                    font-size: 15px;
+                    overflow: elide;
+                    vertical-alignment: center;
                 }
+                Rectangle { horizontal-stretch: 1; }
             }
         }
         Rectangle { height: 1px; background: Theme.ink-a(0.08); }
@@ -379,7 +352,7 @@ export component TreeCard inherits Card {
                 padding-left: 16px;
                 padding-top: 16px;
                 padding-bottom: 16px;
-                Text { text: @tr("Trống."); color: Theme.fg-a(0.45); font-size: 14px; height: 22px; vertical-alignment: center; }
+                Text { text: root.dir ? @tr("Trống.") : @tr("Không có tệp nào từ 100 MB."); color: Theme.fg-a(0.45); font-size: 14px; height: 22px; vertical-alignment: center; }
             }
             ListView {
                 vertical-stretch: 1;

@@ -71,7 +71,6 @@
   "Dữ liệu rác Docker (build cache, container đã tắt, volume không tên)": "Déchets Docker (cache de build, conteneurs arrêtés, volumes sans nom)",
   "Dữ liệu workspace cũ của VS Code/Cursor": "Anciennes données d'espace de travail VS Code/Cursor",
   "Dữ liệu ứng dụng (cài đặt, tài khoản): app có thể mất dữ liệu hoặc lỗi": "Données de l'application (réglages, comptes) : l'application peut perdre des données ou dysfonctionner",
-  "File lớn nhất": "Plus gros fichiers",
   "File model AI": "Fichier de modèle d'IA",
   "File trùng": "Fichiers en double",
   "File trùng trong Downloads, Desktop (giữ bản trong thư mục khác)": "Fichiers en double dans Téléchargements et Bureau (la copie ailleurs est conservée)",
@@ -157,7 +156,6 @@
   "Thu nhỏ ổ ảo Docker?": "Compacter le disque virtuel Docker ?",
   "Thùng rác (Recycle Bin / Trash)": "Corbeille",
   "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn": "La corbeille est désactivée sur ce disque, suppression définitive",
-  "Thư mục": "Dossiers",
   "Thư mục quan trọng, Kleaner không cho xoá": "Dossier important, Kleaner ne le supprimera pas",
   "Thư mục đồng bộ đám mây: xoá ở đây là xoá luôn trên mây": "Dossier synchronisé dans le cloud : supprimer ici supprime aussi dans le cloud",
   "Thư viện npm, npm install lại khi cần": "Paquets npm, relancez npm install si nécessaire",
@@ -290,5 +288,10 @@
   "Tìm theo tên hoặc đường dẫn": "Rechercher par nom ou chemin",
   "Cache Adobe (Premiere, After Effects, Photoshop tạo lại khi cần)": "Cache Adobe (Premiere, After Effects, Photoshop le recréent au besoin)",
   "Cache Figma (giữ file, đăng nhập)": "Cache Figma (fichiers et connexion conservés)",
-  "Media": "Médias"
+  "Media": "Médias",
+  "Tệp lớn": "Gros fichiers",
+  "Tìm tệp lớn": "Trouver les gros fichiers",
+  "Chọn ổ để tìm tệp lớn": "Choisissez un disque pour trouver les gros fichiers",
+  "Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.": "Fichiers de 100 Mo ou plus, les plus gros en premier. Choisissez vous-même quoi supprimer.",
+  "Không có tệp nào từ 100 MB.": "Aucun fichier de 100 Mo ou plus."
 }

@@ -71,7 +71,6 @@
   "Dữ liệu rác Docker (build cache, container đã tắt, volume không tên)": "Basura de Docker (caché de compilación, contenedores detenidos, volúmenes sin nombre)",
   "Dữ liệu workspace cũ của VS Code/Cursor": "Datos antiguos del espacio de trabajo de VS Code/Cursor",
   "Dữ liệu ứng dụng (cài đặt, tài khoản): app có thể mất dữ liệu hoặc lỗi": "Datos de la app (ajustes, cuentas): la app puede perder datos o fallar",
-  "File lớn nhất": "Archivos más grandes",
   "File model AI": "Archivo de modelo de IA",
   "File trùng": "Archivos duplicados",
   "File trùng trong Downloads, Desktop (giữ bản trong thư mục khác)": "Archivos duplicados en Descargas y Escritorio (la copia se conserva en otro lugar)",
@@ -157,7 +156,6 @@
   "Thu nhỏ ổ ảo Docker?": "¿Compactar el disco virtual de Docker?",
   "Thùng rác (Recycle Bin / Trash)": "Papelera",
   "Thùng rác ổ này đang tắt, sẽ xoá vĩnh viễn": "La Papelera está desactivada en esta unidad, se borrará definitivamente",
-  "Thư mục": "Carpetas",
   "Thư mục quan trọng, Kleaner không cho xoá": "Carpeta importante, Kleaner no la borrará",
   "Thư mục đồng bộ đám mây: xoá ở đây là xoá luôn trên mây": "Carpeta sincronizada en la nube: borrar aquí también borra en la nube",
   "Thư viện npm, npm install lại khi cần": "Paquetes de npm, vuelve a ejecutar npm install si hace falta",
@@ -290,5 +288,10 @@
   "Tìm theo tên hoặc đường dẫn": "Buscar por nombre o ruta",
   "Cache Adobe (Premiere, After Effects, Photoshop tạo lại khi cần)": "Caché de Adobe (Premiere, After Effects y Photoshop la regeneran cuando hace falta)",
   "Cache Figma (giữ file, đăng nhập)": "Caché de Figma (conserva archivos e inicio de sesión)",
-  "Media": "Multimedia"
+  "Media": "Multimedia",
+  "Tệp lớn": "Archivos grandes",
+  "Tìm tệp lớn": "Buscar archivos grandes",
+  "Chọn ổ để tìm tệp lớn": "Elige una unidad para buscar archivos grandes",
+  "Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.": "Archivos de 100 MB o más, los más grandes primero. Elige tú qué borrar.",
+  "Không có tệp nào từ 100 MB.": "No hay archivos de 100 MB o más."
 }
