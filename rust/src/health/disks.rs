@@ -7,7 +7,7 @@ const PS: &str = r#"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $d = Get-PhysicalDisk | ForEach-Object {
   $r = $null; try { $r = $_ | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}
-  [pscustomobject]@{ name=$_.FriendlyName; id=[string]$_.DeviceId; serial=[string]$_.SerialNumber; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
+  [pscustomobject]@{ name=$_.FriendlyName; id=[string]$(if ($_.UniqueId) { $_.UniqueId } else { $_.DeviceId }); serial=[string]$_.SerialNumber; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
     health=[string]$_.HealthStatus; temp=$r.Temperature; temp_max=$r.TemperatureMax; wear=$r.Wear;
     hours=$r.PowerOnHours; read_err=$r.ReadErrorsTotal; write_err=$r.WriteErrorsTotal }
 }
@@ -72,6 +72,11 @@ impl Disk {
         self.serial.as_deref().map(str::trim).filter(|s| !s.is_empty())
     }
 
+    /// Mốc có phải của ổ này
+    pub fn same(&self, o: &Disk) -> bool {
+        o.size == self.size && o.bus == self.bus && o.hours.zip(self.hours).is_none_or(|(a, b)| a <= b)
+    }
+
     /// Mốc xấu nhất của hai lần
     pub fn worst(&self, o: &Disk) -> Disk {
         let mut d = self.clone();
@@ -127,7 +132,7 @@ impl Disk {
     }
 }
 
-/// Serial, hoặc tên#DeviceId
+/// Serial, hoặc tên#UniqueId
 pub fn keys(ds: &[Disk]) -> Vec<String> {
     ds.iter()
         .map(|d| match d.serial() {
@@ -301,6 +306,10 @@ mod tests {
         assert!(m.health() == "Warning" && m.wear == Some(85) && m.read_err == Some(3));
         let a = |s: &str, id: &str| Disk { serial: Some(s.into()), id: Some(id.into()), name: Some("A".into()), ..Default::default() };
         assert_eq!(keys(&[a("X", "0"), a(" ", "1"), a("Y", "2"), a("Y", "3")]), ["X", "A#1", "A#2", "A#3"]);
+        assert!(!d("Warning").verdict(&d("Unknown")).1.is_empty());
+        let o = Disk { size: Some(1), hours: Some(10), ..d("Healthy") };
+        assert!(Disk { hours: Some(12), ..o.clone() }.same(&o));
+        assert!(!Disk { hours: Some(5), ..o.clone() }.same(&o) && !Disk { size: Some(2), ..o.clone() }.same(&o));
     }
 
     #[test]

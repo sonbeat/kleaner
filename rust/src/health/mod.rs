@@ -104,8 +104,8 @@ fn oks() -> serde_json::Map<String, serde_json::Value> {
     util::prefs().get(OK_KEY).and_then(|v| v.as_object().cloned()).unwrap_or_default()
 }
 
-fn snap(m: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Disk> {
-    m.get(key).and_then(|v| serde_json::from_value(v.clone()).ok())
+fn snap(m: &serde_json::Map<String, serde_json::Value>, key: &str, d: &Disk) -> Option<Disk> {
+    m.get(key).and_then(|v| serde_json::from_value::<Disk>(v.clone()).ok()).filter(|o| d.same(o))
 }
 
 fn ignore(w: &Weak<AppWindow>, key: String) {
@@ -115,7 +115,7 @@ fn ignore(w: &Weak<AppWindow>, key: String) {
         disks::keys(ds).iter().position(|k| *k == key).map(|i| ds[i].clone())
     });
     let Some(d) = found else { return };
-    let old = snap(&oks(), &key).unwrap_or_default();
+    let old = snap(&oks(), &key, &d).unwrap_or_default();
     let ask = util::Ask {
         title: tr("Bỏ qua cảnh báo?"),
         body: trf("Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.", &[("name", &d.name.clone().unwrap_or_default())]),
@@ -140,7 +140,7 @@ fn push(ui: &AppWindow) {
         let s = ui.global::<HealthState>();
         s.set_can_elevate(util::IS_WIN && !admin);
         let oks = oks();
-        let rows = ds.iter().zip(disks::keys(ds)).map(|(d, k)| disk_row(d, admin, snap(&oks, &k), k)).collect();
+        let rows = ds.iter().zip(disks::keys(ds)).map(|(d, k)| disk_row(d, admin, snap(&oks, &k, d), k)).collect();
         s.set_disks(util::model(rows));
         s.set_vols(util::model(vs.iter().map(vol_row).collect()));
     });
