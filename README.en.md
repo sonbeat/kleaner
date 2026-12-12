@@ -49,6 +49,8 @@ It can also show which folders take the most space on a drive, and check drive h
 | Junk across the whole drive | Drive health |
 |---|---|
 | <img src="docs/images/deep.png" alt="Deep clean"> | <img src="docs/images/health.png" alt="Drive health"> |
+| **Big files** | **Folder tree** |
+| <img src="docs/images/big.png" alt="Big files"> | <img src="docs/images/tree.png" alt="Folder tree"> |
 
 ## Pages
 

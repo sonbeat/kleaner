@@ -49,6 +49,8 @@ Kleaner peut aussi montrer quels dossiers occupent le plus de place sur un disqu
 | Déchets sur tout le disque | Santé du disque |
 |---|---|
 | <img src="docs/images/deep.png" alt="Nettoyage approfondi"> | <img src="docs/images/health.png" alt="Santé du disque"> |
+| **Gros fichiers** | **Arborescence** |
+| <img src="docs/images/big.png" alt="Gros fichiers"> | <img src="docs/images/tree.png" alt="Arborescence"> |
 
 ## Pages
 

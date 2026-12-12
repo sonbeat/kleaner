@@ -49,6 +49,8 @@ Ngoài ra còn xem được thư mục nào đang chiếm nhiều ổ nhất, v�
 | Tìm rác trên cả ổ | Sức khoẻ ổ cứng |
 |---|---|
 | <img src="docs/images/deep.png" alt="Dọn sâu"> | <img src="docs/images/health.png" alt="Tình trạng ổ cứng"> |
+| **Tệp lớn** | **Cây thư mục** |
+| <img src="docs/images/big.png" alt="Tệp lớn"> | <img src="docs/images/tree.png" alt="Cây thư mục"> |
 
 ## Các trang
 

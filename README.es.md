@@ -49,6 +49,8 @@ También muestra qué carpetas ocupan más espacio en una unidad y revisa la sal
 | Basura en toda la unidad | Salud del disco |
 |---|---|
 | <img src="docs/images/deep.png" alt="Limpieza profunda"> | <img src="docs/images/health.png" alt="Salud del disco"> |
+| **Archivos grandes** | **Árbol de carpetas** |
+| <img src="docs/images/big.png" alt="Archivos grandes"> | <img src="docs/images/tree.png" alt="Árbol de carpetas"> |
 
 ## Páginas
 
