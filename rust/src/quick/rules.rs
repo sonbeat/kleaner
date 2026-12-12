@@ -114,7 +114,7 @@ pub fn rules() -> Vec<Rule> {
             Kind::Custom(updaters::scan)),
         r("ide_vsix_cache", "Bộ cài Extension cũ (.vsix & CachedData)", "Bản cập nhật & Bộ cài cũ", true, Kind::Dirs(paths::ide_vsix)),
         r("browser_cache", "Cache trình duyệt (giữ lịch sử, cookie, đăng nhập)", "Trình duyệt", true, Kind::Dirs(paths::browser)),
-        r("capcut_junk", "Bộ đệm & tài nguyên tải thừa CapCut", "Video", true, Kind::Dirs(paths::capcut)),
+        Rule { min_age_h: 30 * 24, ..r("capcut_junk", "Cache video CapCut quá 30 ngày (dự án cũ; giữ hiệu ứng, bộ lọc)", "Video", true, Kind::Dirs(paths::capcut)) },
         r("adobe_media_cache", "Media Cache Adobe (Premiere, After Effects tạo lại khi mở dự án)", "Video", false,
             Kind::Dirs(paths::adobe)),
         r("zalo_cache", "Cache Zalo & gói cập nhật đã cài", "Zalo", false, Kind::Dirs(paths::zalo_cache)),

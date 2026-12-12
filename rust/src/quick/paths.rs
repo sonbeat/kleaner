@@ -69,8 +69,8 @@ pub fn capcut() -> Vec<String> {
             join(&h, &["Library", "Containers", "com.lemon.lvoverseas", "Data", "Movies", "CapCut", "User Data"]),
         ]
     };
-    let subs = ["Cache", "Download", "CEF", "Log", "ByteBench"];
-    keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, &[x]))).collect(), exists)
+    let subs: [&[&str]; 3] = [&["Cache", "prerender"], &["Cache", "agencycache"], &["Log"]];
+    keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, x))).collect(), exists)
 }
 
 // ponytail: chỉ Media Cache mặc định, không Auto-Save

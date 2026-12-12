@@ -24,7 +24,7 @@
   "Bộ cài Extension cũ (.vsix & CachedData)": "Instaladores antigos de extensões do editor (.vsix e CachedData)",
   "Bộ cài cập nhật bỏ quên (Updaters, installer.exe, .nupkg, ShipIt)": "Instaladores de atualização que sobraram (Updaters, installer.exe, .nupkg, ShipIt)",
   "Bộ nhớ ảo của Windows": "Memória virtual do Windows",
-  "Bộ đệm & tài nguyên tải thừa CapCut": "Cache do CapCut e downloads que sobraram",
+  "Cache video CapCut quá 30 ngày (dự án cũ; giữ hiệu ứng, bộ lọc)": "Cache de vídeo do CapCut com mais de 30 dias (projetos antigos; mantém efeitos e filtros)",
   "Bộ đệm tải về NPM / PIP / NuGet (cài mới sẽ tải lại)": "Cache de download do NPM / PIP / NuGet (baixado de novo na próxima instalação)",
   "Cache Zalo & gói cập nhật đã cài": "Cache do Zalo e pacotes de atualização instalados",
   "Cache build, tạo lại khi build": "Cache de build, recriado no próximo build",
