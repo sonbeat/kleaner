@@ -49,6 +49,8 @@ Kleaner はそれらをすべて見つけて一覧にします。ゴミは消し
 | ディスク全体のゴミ | ディスクの健康状態 |
 |---|---|
 | <img src="docs/images/deep.png" alt="詳細クリーンアップ"> | <img src="docs/images/health.png" alt="ディスクの健康状態"> |
+| **大きなファイル** | **フォルダツリー** |
+| <img src="docs/images/big.png" alt="大きなファイル"> | <img src="docs/images/tree.png" alt="フォルダツリー"> |
 
 ## ページ
 

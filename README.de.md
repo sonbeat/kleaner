@@ -49,6 +49,8 @@ Außerdem zeigt Kleaner, welche Ordner auf einem Laufwerk am meisten Platz beleg
 | Müll auf dem ganzen Laufwerk | Zustand der Festplatte |
 |---|---|
 | <img src="docs/images/deep.png" alt="Tiefenreinigung"> | <img src="docs/images/health.png" alt="Zustand der Festplatte"> |
+| **Große Dateien** | **Ordnerbaum** |
+| <img src="docs/images/big.png" alt="Große Dateien"> | <img src="docs/images/tree.png" alt="Ordnerbaum"> |
 
 ## Seiten
 

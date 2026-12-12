@@ -49,6 +49,8 @@ Também mostra quais pastas ocupam mais espaço em um disco e verifica a saúde 
 | Lixo em todo o disco | Saúde do disco |
 |---|---|
 | <img src="docs/images/deep.png" alt="Limpeza profunda"> | <img src="docs/images/health.png" alt="Saúde do disco"> |
+| **Arquivos grandes** | **Árvore de pastas** |
+| <img src="docs/images/big.png" alt="Arquivos grandes"> | <img src="docs/images/tree.png" alt="Árvore de pastas"> |
 
 ## Páginas
 

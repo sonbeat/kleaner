@@ -49,6 +49,8 @@ Kleaner 会找出并列出这些东西。垃圾清掉，你还在用的留下。
 | 全盘垃圾 | 磁盘健康 |
 |---|---|
 | <img src="docs/images/deep.png" alt="深度清理"> | <img src="docs/images/health.png" alt="磁盘健康"> |
+| **大文件** | **文件夹树** |
+| <img src="docs/images/big.png" alt="大文件"> | <img src="docs/images/tree.png" alt="文件夹树"> |
 
 ## 功能页面
 
