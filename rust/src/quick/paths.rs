@@ -73,10 +73,26 @@ pub fn capcut() -> Vec<String> {
     keep(uds.iter().flat_map(|u| subs.iter().map(move |x| join(u, x))).collect(), exists)
 }
 
-// ponytail: chỉ Media Cache mặc định, không Auto-Save
+// ponytail: chỉ Media Cache, Camera Raw cache mặc định; không Auto-Save, preset
 pub fn adobe() -> Vec<String> {
     let common = if IS_WIN { join(&env("APPDATA"), &["Adobe", "Common"]) } else { join(&h(), &["Library", "Application Support", "Adobe", "Common"]) };
-    keep(["Media Cache Files", "Media Cache"].iter().map(|d| join(&common, &[d])).collect(), is_dir)
+    let mut v: Vec<String> = ["Media Cache Files", "Media Cache"].iter().map(|d| join(&common, &[d])).collect();
+    let (raw, pre) = if IS_WIN { (join(&env("LOCALAPPDATA"), &["Adobe", "CameraRaw"]), "Cache") } else { (join(&h(), &["Library", "Caches"]), "Adobe Camera Raw") };
+    v.extend(list(&raw, true).into_iter().filter(|(n, _)| n.starts_with(pre)).map(|x| x.1));
+    keep(v, is_dir)
+}
+
+/// Cache Electron của Figma, chừa IndexedDB
+pub fn figma() -> Vec<String> {
+    let root = if IS_WIN { join(&env("APPDATA"), &["Figma"]) } else { join(&h(), &["Library", "Application Support", "Figma"]) };
+    let mut v: Vec<String> = ["ShaderCache", "GPUPersistentCache"].iter().map(|d| join(&root, &[d])).collect();
+    for (_, prof) in list(&join(&root, &["DesktopProfile"]), true) {
+        v.extend(PROFILE_CACHES.iter().chain(&["GrShaderCache", "ShaderCache"]).map(|c| join(&prof, &[c])));
+    }
+    if !IS_WIN {
+        v.push(join(&h(), &["Library", "Caches", "com.figma.Desktop"]));
+    }
+    keep(v, is_dir)
 }
 
 pub fn ide_vsix() -> Vec<String> {

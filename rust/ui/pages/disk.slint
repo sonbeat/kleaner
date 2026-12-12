@@ -21,6 +21,7 @@ component Foot inherits HorizontalLayout {
     min-height: 20px;
     if DiskState.busy != "": Spinner { y: (parent.height - 15px) / 2; size: 15px; }
     if DiskState.busy == "scan": Text {
+        width: 40px;
         text: "\{Math.round(DiskState.ratio * 100)}%";
         color: Theme.fg-a(0.85);
         font-size: 14px;
@@ -28,6 +29,7 @@ component Foot inherits HorizontalLayout {
         vertical-alignment: center;
     }
     Text {
+        horizontal-stretch: 1;
         text: DiskState.status;
         color: Theme.fg-a(0.55);
         font-size: 14px;

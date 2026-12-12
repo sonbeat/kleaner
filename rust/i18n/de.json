@@ -284,9 +284,11 @@
   "Đã bỏ qua": "Ignoriert",
   "Báo lại": "Wieder melden",
   "Đã bỏ qua cảnh báo, chỉ báo lại khi nặng hơn": "Warnung ignoriert, wird erneut gemeldet, wenn es schlimmer wird",
-  "Media Cache Adobe (Premiere, After Effects tạo lại khi mở dự án)": "Adobe-Mediencache (Premiere, After Effects erstellen ihn beim Öffnen von Projekten neu)",
   "dùng chung": "gemeinsam",
   "Loại trừ": "Ausschließen",
   "Đã loại trừ": "Ausgeschlossen",
-  "Tìm theo tên hoặc đường dẫn": "Nach Name oder Pfad suchen"
+  "Tìm theo tên hoặc đường dẫn": "Nach Name oder Pfad suchen",
+  "Cache Adobe (Premiere, After Effects, Photoshop tạo lại khi cần)": "Adobe-Cache (Premiere, After Effects, Photoshop erstellen ihn bei Bedarf neu)",
+  "Cache Figma (giữ file, đăng nhập)": "Figma-Cache (Dateien und Anmeldung bleiben)",
+  "Media": "Medien"
 }

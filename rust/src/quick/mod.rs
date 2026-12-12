@@ -11,7 +11,7 @@ mod updaters;
 
 use crate::util::{self, Ask, fmt_num, fmt_size, tr, trf};
 use crate::{App, AppWindow, QCat, QGroup, QItem, QSeg, QSub, QuickState};
-use rules::{Item, Kind, Rule, base_name};
+use rules::{Item, Kind, Rule, base_name, split_note};
 use scan::Cat;
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
@@ -106,6 +106,11 @@ fn search_key(s: &str) -> String {
 
 const SKIP_KEY: &str = "quick_skip";
 
+/// Tên ngắn đã dịch, bỏ phần trong ngoặc
+fn title(i: usize) -> String {
+    split_note(&tr(RULES[i].name)).0
+}
+
 fn data() -> MutexGuard<'static, Vec<Cat>> {
     DATA.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -144,7 +149,8 @@ fn refresh(ui: &AppWindow) {
                     mixed: part,
                     subs: util::model(subs),
                     id: RULES[i].id.into(),
-                    name: tr(RULES[i].name).into(),
+                    name: title(i).into(),
+                    note: split_note(&tr(RULES[i].name)).1.into(),
                     size: c.size as f32,
                     count: c.count as f32,
                     items: c.items.len() as i32,
@@ -167,7 +173,7 @@ fn refresh(ui: &AppWindow) {
                     }
                 }
                 if c.size > 0 {
-                    segs.push(QSeg { group: g.name.into(), size: c.size as f32, on: sel, tip: format!("{}: {}", tr(RULES[i].name), fmt_size(c.size)).into() });
+                    segs.push(QSeg { group: g.name.into(), size: c.size as f32, on: sel, tip: format!("{}: {}", title(i), fmt_size(c.size)).into() });
                 }
             }
             let row = QGroup {
@@ -236,7 +242,7 @@ fn start_scan(ui: &AppWindow, keep_result: bool) {
                 return;
             }
             last.set(Instant::now());
-            let text = trf("Đang quét: {name}", &[("name", &tr(RULES[i].name))]);
+            let text = trf("Đang quét: {name}", &[("name", &title(i))]);
             let _ = w.upgrade_in_event_loop(move |ui| ui.global::<QuickState>().set_status(text.into()));
         };
         let done = &mut |i: usize, c: Cat| {
@@ -324,7 +330,7 @@ fn ask_clean(ui: &AppWindow) {
             let picked = |i: usize| st.picked(i, &d[i]);
             let ids: Vec<usize> =
                 (0..RULES.len()).filter(|&i| st.sel.contains(&i) && (picked(i) > 0 || d[i].size == 0 && d[i].count > 0)).collect();
-            let lines = ids.iter().map(|&i| format!("{} · {}", fmt_size(picked(i)), tr(RULES[i].name))).collect();
+            let lines = ids.iter().map(|&i| format!("{} · {}", fmt_size(picked(i)), title(i))).collect();
             let size: u64 = ids.iter().map(|&i| picked(i)).sum();
             (ids, lines, size)
         })
@@ -376,7 +382,7 @@ fn details(ui: &AppWindow, id: &str) {
     let q = ui.global::<QuickState>();
     q.set_det_max(rows.len().min(SHOW) as i32);
     DET.with_borrow_mut(|d| *d = Det { rule: i, rows, ..Default::default() });
-    q.set_det_name(tr(RULES[i].name).into());
+    q.set_det_name(title(i).into());
     q.set_det_size(c.size as f32);
     q.set_det_count(c.count as f32);
     drop(d);

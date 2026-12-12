@@ -4,7 +4,7 @@ import { Theme, Icons, Util, Ico, Spinner, Button, IconButton, Checkbox, Card, T
 import { TickLabel } from "disk-rows.slint";
 
 export struct QSub { name: string, size: float, sel: bool }
-export struct QCat { id: string, name: string, size: float, count: float, items: int, done: bool, error: string, sel: bool, mixed: bool, subs: [QSub] }
+export struct QCat { id: string, name: string, note: string, size: float, count: float, items: int, done: bool, error: string, sel: bool, mixed: bool, subs: [QSub] }
 export struct QGroup { name: string, title: string, checked: bool, mixed: bool, on-size: float, total: float, busy: bool, cats: [QCat] }
 export struct QSeg { group: string, size: float, on: bool, tip: string }
 export struct QItem { name: string, path: string, size: float, can-open: bool, can-skip: bool, skip: bool }
@@ -259,6 +259,13 @@ component CatRow inherits VerticalLayout {
                                 QuickState.toggle(root.c.id, root.sel);
                             }
                         }
+                    }
+                    if root.c.note != "": Tip {
+                        x: min(parent.preferred-width + 8px, parent.width - 16px);
+                        y: (parent.height - 16px) / 2;
+                        icon: Icons.info;
+                        tint: Theme.fg-a(0.3);
+                        text: root.c.note;
                     }
                 }
                 if root.has-subs: Ico {

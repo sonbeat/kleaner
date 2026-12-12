@@ -46,6 +46,17 @@ pub struct Rule {
     pub min_age_h: u64,
 }
 
+/// "Tên (chú thích)" → (tên, Chú thích)
+pub fn split_note(s: &str) -> (String, String) {
+    match s.strip_suffix(')').and_then(|x| x.rsplit_once(" (")) {
+        Some((a, b)) => {
+            let mut c = b.chars();
+            (a.into(), c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default())
+        }
+        None => (s.into(), String::new()),
+    }
+}
+
 pub fn base_name(p: &str) -> &str {
     let seps: &[char] = if IS_WIN { &['/', '\\'] } else { &['/'] };
     match p.rsplit(seps).next() {
@@ -113,9 +124,9 @@ pub fn rules() -> Vec<Rule> {
             Kind::Custom(updaters::scan)),
         r("ide_vsix_cache", "Bộ cài Extension cũ (.vsix & CachedData)", "Bản cập nhật & Bộ cài cũ", true, Kind::Dirs(paths::ide_vsix)),
         r("browser_cache", "Cache trình duyệt (giữ lịch sử, cookie, đăng nhập)", "Trình duyệt", true, Kind::Subs(paths::browser)),
-        Rule { min_age_h: 30 * 24, ..r("capcut_junk", "Cache video CapCut quá 30 ngày (dự án cũ; giữ hiệu ứng, bộ lọc)", "Video", true, Kind::Dirs(paths::capcut)) },
-        r("adobe_media_cache", "Media Cache Adobe (Premiere, After Effects tạo lại khi mở dự án)", "Video", false,
-            Kind::Dirs(paths::adobe)),
+        Rule { min_age_h: 30 * 24, ..r("capcut_junk", "Cache video CapCut quá 30 ngày (dự án cũ; giữ hiệu ứng, bộ lọc)", "Media", true, Kind::Dirs(paths::capcut)) },
+        r("adobe_media_cache", "Cache Adobe (Premiere, After Effects, Photoshop tạo lại khi cần)", "Media", false, Kind::Dirs(paths::adobe)),
+        r("figma_cache", "Cache Figma (giữ file, đăng nhập)", "Media", true, Kind::Dirs(paths::figma)),
         r("zalo_cache", "Cache Zalo & gói cập nhật đã cài", "Zalo", false, Kind::Dirs(paths::zalo_cache)),
         r("zalo_media", "Ảnh, video đã xem trong chat Zalo (mở lại sẽ tải lại, tin quá cũ có thể mất)", "Zalo", false,
             Kind::Dirs(paths::zalo_media)),
@@ -159,5 +170,17 @@ impl Rule {
     pub fn matches(&self, name: &str) -> bool {
         let n = name.to_lowercase();
         self.patterns.is_empty() || self.patterns.iter().any(|p| n.ends_with(&p.trim_start_matches('*').to_lowercase()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notes() {
+        assert_eq!(split_note("Cache trình duyệt (giữ lịch sử)"), ("Cache trình duyệt".into(), "Giữ lịch sử".into()));
+        assert_eq!(split_note("Tệp tạm (%TEMP%)"), ("Tệp tạm".into(), "%TEMP%".into()));
+        assert_eq!(split_note("Papierkorb"), ("Papierkorb".into(), String::new()));
     }
 }
