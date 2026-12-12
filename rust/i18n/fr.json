@@ -292,6 +292,6 @@
   "Tệp lớn": "Gros fichiers",
   "Tìm tệp lớn": "Trouver les gros fichiers",
   "Chọn ổ để tìm tệp lớn": "Choisissez un disque pour trouver les gros fichiers",
-  "Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.": "Fichiers de 100 Mo ou plus, les plus gros en premier. Choisissez vous-même quoi supprimer.",
+  "Tệp của bạn từ 100 MB, lớn nhất xếp trên. Không gồm tệp hệ thống, ứng dụng.": "Vos fichiers de 100 Mo ou plus, les plus gros en premier. Sans fichiers système ni d'applications.",
   "Không có tệp nào từ 100 MB.": "Aucun fichier de 100 Mo ou plus."
 }

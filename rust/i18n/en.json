@@ -292,6 +292,6 @@
   "Tệp lớn": "Large files",
   "Tìm tệp lớn": "Find large files",
   "Chọn ổ để tìm tệp lớn": "Choose a drive to find large files",
-  "Tệp từ 100 MB, lớn nhất xếp trên. Tự chọn tệp muốn xoá.": "Files of 100 MB or more, largest first. Pick the ones to delete yourself.",
+  "Tệp của bạn từ 100 MB, lớn nhất xếp trên. Không gồm tệp hệ thống, ứng dụng.": "Your files of 100 MB or more, largest first. System and app files are left out.",
   "Không có tệp nào từ 100 MB.": "No files of 100 MB or more."
 }
