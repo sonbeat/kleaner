@@ -68,13 +68,13 @@ Kleaner peut aussi montrer quels dossiers occupent le plus de place sur un disqu
 
 ## Installation
 
-Dernière version : **v3.0.3**
+Dernière version : **v3.0.4**
 
 | Téléchargement | Plateforme | Taille |
 |---|---|---|
-| [Kleaner-3.0.3-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, avec programme d'installation | 13 Mo |
-| [Kleaner-Portable-3.0.3.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, sans installation, lancement direct | 34 Mo |
-| [Kleaner-3.0.3-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel et Apple Silicon | 26 Mo |
+| [Kleaner-3.0.4-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, avec programme d'installation | 13 Mo |
+| [Kleaner-Portable-3.0.4.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows, sans installation, lancement direct | 34 Mo |
+| [Kleaner-3.0.4-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS, Intel et Apple Silicon | 26 Mo |
 
 **Configuration requise**
 
@@ -96,7 +96,7 @@ Mesurée une seule fois sur une machine. Pas encore testée sur de très gros di
 
 ## Stack
 
-Kleaner 3.0.3 est entièrement écrit en Rust. Pas d'Electron, pas de navigateur intégré.
+Kleaner 3.0.4 est entièrement écrit en Rust. Pas d'Electron, pas de navigateur intégré.
 
 - **[Rust](https://www.rust-lang.org) :** le langage principal, donc RAM et CPU restent bas, et aucun ramasse-miettes ne tourne en arrière-plan.
 - **[Slint 1.19](https://slint.dev) :** l'interface. Dessinée avec Skia sur le CPU (rendu logiciel), sans GPU ni navigateur.

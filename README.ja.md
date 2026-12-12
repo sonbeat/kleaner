@@ -68,13 +68,13 @@ Kleaner はそれらをすべて見つけて一覧にします。ゴミは消し
 
 ## インストール
 
-最新バージョン：**v3.0.3**
+最新バージョン：**v3.0.4**
 
 | ダウンロード | プラットフォーム | サイズ |
 |---|---|---|
-| [Kleaner-3.0.3-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストーラー付き | 13 MB |
-| [Kleaner-Portable-3.0.3.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストール不要、そのまま起動 | 34 MB |
-| [Kleaner-3.0.3-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS、Intel と Apple Silicon | 26 MB |
+| [Kleaner-3.0.4-Setup.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストーラー付き | 13 MB |
+| [Kleaner-Portable-3.0.4.exe](https://github.com/sonbeat/kleaner/releases/latest) | Windows、インストール不要、そのまま起動 | 34 MB |
+| [Kleaner-3.0.4-macOS.dmg](https://github.com/sonbeat/kleaner/releases/latest) | macOS、Intel と Apple Silicon | 26 MB |
 
 **動作環境**
 
@@ -96,7 +96,7 @@ Windows 11 で、リリースビルドを使い、C: ドライブの詳細分析
 
 ## 使用技術
 
-Kleaner 3.0.3 は完全に Rust で書かれています。Electron は使わず、ブラウザーも内蔵していません。
+Kleaner 3.0.4 は完全に Rust で書かれています。Electron は使わず、ブラウザーも内蔵していません。
 
 - **[Rust](https://www.rust-lang.org)：** 主言語です。そのため、メモリと CPU の使用量が少なく、バックグラウンドでガベージコレクターも動きません。
 - **[Slint 1.19](https://slint.dev)：** 画面です。Skia で CPU 上に描画します（ソフトウェアレンダラー）。GPU もブラウザーも不要です。
