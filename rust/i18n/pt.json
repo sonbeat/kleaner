@@ -277,5 +277,8 @@
   "Xong": "Concluído",
   "Đã chuyển {size} vào Thùng rác · {n} mục": "{size} movidos para a Lixeira · {n} itens",
   "Các app còn lại, sắp theo dung lượng": "Outros apps, ordenados por tamanho",
-  "Dọn sâu": "Deep Clean"
+  "Dọn sâu": "Deep Clean",
+  "Bỏ qua": "Ignorar",
+  "Bỏ qua cảnh báo?": "Ignorar o aviso?",
+  "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "As próximas verificações não vão avisar de novo esses problemas de {name}, a menos que piorem."
 }

@@ -277,5 +277,8 @@
   "Xong": "Done",
   "Đã chuyển {size} vào Thùng rác · {n} mục": "Moved {size} to the Trash · {n} items",
   "Các app còn lại, sắp theo dung lượng": "Other apps, sorted by size",
-  "Dọn sâu": "Deep Clean"
+  "Dọn sâu": "Deep Clean",
+  "Bỏ qua": "Ignore",
+  "Bỏ qua cảnh báo?": "Ignore this warning?",
+  "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "Future scans won't report these issues for {name} again unless they get worse."
 }

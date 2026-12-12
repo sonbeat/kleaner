@@ -277,5 +277,8 @@
   "Xong": "Listo",
   "Đã chuyển {size} vào Thùng rác · {n} mục": "{size} movidos a la Papelera · {n} elementos",
   "Các app còn lại, sắp theo dung lượng": "Otras apps, ordenadas por tamaño",
-  "Dọn sâu": "Deep Clean"
+  "Dọn sâu": "Deep Clean",
+  "Bỏ qua": "Ignorar",
+  "Bỏ qua cảnh báo?": "¿Ignorar la advertencia?",
+  "Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.": "Los próximos análisis no volverán a avisar de estos problemas de {name}, salvo que empeoren."
 }

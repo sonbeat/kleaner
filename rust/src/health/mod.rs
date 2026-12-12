@@ -31,6 +31,10 @@ pub fn init(ui: &AppWindow) {
         let w = w.clone();
         move || elevate(&w)
     });
+    s.on_ignore({
+        let w = w.clone();
+        move |key| ignore(&w, key.into())
+    });
     util::on_lang({
         let w = w.clone();
         move || {
@@ -83,19 +87,47 @@ fn elevate(w: &Weak<AppWindow>) {
     );
 }
 
+const OK_KEY: &str = "health_ok";
+
+fn oks() -> serde_json::Map<String, serde_json::Value> {
+    util::prefs().get(OK_KEY).and_then(|v| v.as_object().cloned()).unwrap_or_default()
+}
+
+fn ignore(w: &Weak<AppWindow>, key: String) {
+    let Some(ui) = w.upgrade() else { return };
+    let Some(d) = LAST.with_borrow(|l| l.as_ref().and_then(|(ds, _)| ds.iter().find(|d| d.key() == key).cloned())) else { return };
+    let ask = util::Ask {
+        title: tr("Bỏ qua cảnh báo?"),
+        body: trf("Lần quét sau không báo lại các lỗi này của {name}, trừ khi nặng hơn.", &[("name", &d.name.clone().unwrap_or_default())]),
+        lines: d.verdict(&Disk::default()).1,
+        ok: tr("Bỏ qua"),
+        ..Default::default()
+    };
+    let w = w.clone();
+    util::confirm(&ui, ask, move |yes| {
+        let Some(ui) = w.upgrade().filter(|_| yes) else { return };
+        let mut m = oks();
+        m.insert(key, serde_json::to_value(&d).unwrap_or_default());
+        util::set_pref(OK_KEY, m.into());
+        push(&ui);
+    });
+}
+
 fn push(ui: &AppWindow) {
     LAST.with_borrow(|l| {
         let Some((ds, vs)) = l else { return };
         let admin = util::is_admin();
         let s = ui.global::<HealthState>();
         s.set_can_elevate(util::IS_WIN && !admin);
-        s.set_disks(util::model(ds.iter().map(|d| disk_row(d, admin)).collect()));
+        let oks = oks();
+        let ok = |d: &Disk| oks.get(&d.key()).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+        s.set_disks(util::model(ds.iter().map(|d| disk_row(d, admin, &ok(d))).collect()));
         s.set_vols(util::model(vs.iter().map(vol_row).collect()));
     });
 }
 
-fn disk_row(d: &Disk, admin: bool) -> HealthDisk {
-    let (level, issues) = d.verdict();
+fn disk_row(d: &Disk, admin: bool, ok: &Disk) -> HealthDisk {
+    let (level, issues) = d.verdict(ok);
     let (text, tint) = match level {
         Level::Ok => ("Tốt", 0x34d399),
         Level::Warn => ("Cảnh báo", 0xfbbf24),
@@ -134,6 +166,7 @@ fn disk_row(d: &Disk, admin: bool) -> HealthDisk {
     };
     HealthDisk {
         name: d.name.clone().unwrap_or_default().into(),
+        key: d.key().into(),
         kind: kind.join(" · ").into(),
         badge: (tr(text) + &pct.map(|p| format!(" {p}%")).unwrap_or_default()).into(),
         tint: Color::from_argb_encoded(0xff00_0000 | tint),

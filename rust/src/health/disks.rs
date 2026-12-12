@@ -1,23 +1,24 @@
 // Copyright (c) 2026 SONBEAT. All rights reserved. Kleaner License, see LICENSE.
 use crate::util::{tr, trf};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[cfg(windows)]
 const PS: &str = r#"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $d = Get-PhysicalDisk | ForEach-Object {
   $r = $null; try { $r = $_ | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}
-  [pscustomobject]@{ name=$_.FriendlyName; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
+  [pscustomobject]@{ name=$_.FriendlyName; serial=[string]$_.SerialNumber; media=[string]$_.MediaType; bus=[string]$_.BusType; size=$_.Size;
     health=[string]$_.HealthStatus; temp=$r.Temperature; temp_max=$r.TemperatureMax; wear=$r.Wear;
     hours=$r.PowerOnHours; read_err=$r.ReadErrorsTotal; write_err=$r.WriteErrorsTotal }
 }
 ConvertTo-Json @($d) -Compress
 "#;
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Disk {
     pub name: Option<String>,
+    pub serial: Option<String>,
     pub media: Option<String>,
     pub bus: Option<String>,
     pub size: Option<u64>,
@@ -56,10 +57,18 @@ impl Disk {
         self.read_err.unwrap_or(0) + self.write_err.unwrap_or(0)
     }
 
-    pub fn verdict(&self) -> (Level, Vec<String>) {
+    pub fn key(&self) -> String {
+        let s = self.serial.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        s.or(self.name.as_deref()).unwrap_or("").to_string()
+    }
+
+    /// ok: lần người dùng bấm Bỏ qua, chỉ báo lại khi nặng hơn
+    pub fn verdict(&self, ok: &Disk) -> (Level, Vec<String>) {
         let h = self.health();
         let mut issues = Vec::new();
-        if !h.is_empty() && h != "Healthy" {
+        let mut bad = false;
+        if !h.is_empty() && h != "Healthy" && ok.health() != h {
+            bad = h == "Unhealthy";
             let vi = match h {
                 "Warning" => "Cảnh báo",
                 "Unhealthy" => "Hỏng",
@@ -67,16 +76,16 @@ impl Disk {
             };
             issues.push(trf("Windows báo: {state}", &[("state", &tr(vi))]));
         }
-        if self.wear.is_some_and(|w| w >= 80) {
+        if self.wear.is_some_and(|w| w >= 80) && ok.wear < self.wear {
+            bad |= self.wear >= Some(90);
             issues.push(trf("sức khoẻ còn {pct}%, nên sao lưu và tính thay ổ", &[("pct", &self.health_pct().unwrap_or(0))]));
         }
-        if let Some(t) = self.temp.filter(|t| *t >= 70) {
+        if let Some(t) = self.temp.filter(|t| *t >= 70 && !ok.temp.is_some_and(|x| x >= 70)) {
             issues.push(trf("nóng {temp}°C", &[("temp", &t)]));
         }
-        if self.errors() > 0 {
+        if self.errors() > ok.errors() {
             issues.push(trf("{n} lỗi đọc/ghi", &[("n", &self.errors())]));
         }
-        let bad = h == "Unhealthy" || self.wear.unwrap_or(0) >= 90;
         if h.is_empty() && issues.is_empty() {
             return (Level::Unknown, issues);
         }
@@ -230,14 +239,27 @@ mod tests {
     }
 
     #[test]
+    fn ignore() {
+        let hot = Disk { read_err: Some(3), temp: Some(75), ..d("Warning") };
+        assert_eq!(hot.verdict(&Disk::default()).0, Level::Warn);
+        assert_eq!(hot.verdict(&hot), (Level::Ok, vec![]));
+        assert_eq!(Disk { read_err: Some(5), temp: Some(80), ..hot.clone() }.verdict(&hot).1.len(), 1);
+        assert_eq!(d("Unhealthy").verdict(&hot).0, Level::Bad);
+        let worn = Disk { wear: Some(85), ..d("Healthy") };
+        assert_eq!(Disk { wear: Some(92), ..worn.clone() }.verdict(&worn).0, Level::Bad);
+        assert_eq!(Disk { serial: Some(" ".into()), name: Some("A".into()), ..worn }.key(), "A");
+    }
+
+    #[test]
     fn verdict() {
-        assert_eq!(Disk { wear: Some(95), ..d("Healthy") }.verdict().0, Level::Bad);
-        let ok = Disk { temp: Some(40), wear: Some(2), ..d("Healthy") }.verdict();
+        let v = |x: Disk| x.verdict(&Disk::default());
+        assert_eq!(v(Disk { wear: Some(95), ..d("Healthy") }).0, Level::Bad);
+        let ok = v(Disk { temp: Some(40), wear: Some(2), ..d("Healthy") });
         assert!(ok.0 == Level::Ok && ok.1.is_empty());
         assert_eq!(Disk { wear: Some(3), ..d("Healthy") }.health_pct(), Some(97));
-        assert_eq!(Disk { read_err: Some(3), ..d("Healthy") }.verdict().0, Level::Warn);
-        assert_eq!(d("").verdict().0, Level::Unknown);
-        assert_eq!(d("Unhealthy").verdict().0, Level::Bad);
+        assert_eq!(v(Disk { read_err: Some(3), ..d("Healthy") }).0, Level::Warn);
+        assert_eq!(v(d("")).0, Level::Unknown);
+        assert_eq!(v(d("Unhealthy")).0, Level::Bad);
         let p = parse(r#"[{"name":"Samsung","media":"SSD","bus":"NVMe","size":512110190592,"health":"Healthy","temp":null,"temp_max":null,"wear":null,"hours":null,"read_err":null,"write_err":null}]"#);
         assert!(p.len() == 1 && !p[0].has_smart() && p[0].size == Some(512110190592));
     }

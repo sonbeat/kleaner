@@ -3,7 +3,7 @@ import { Theme, Icons, Ico, Spinner, Button, Card } from "../kit.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct HealthStat { value: string, label: string }
-export struct HealthDisk { name: string, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
+export struct HealthDisk { name: string, key: string, kind: string, badge: string, tint: color, smart: bool, stats: [HealthStat], note: string, issues: string }
 export struct HealthVol { root: string, used: float, text: string, low: bool }
 
 export global HealthState {
@@ -15,6 +15,7 @@ export global HealthState {
     callback shown();
     callback refresh();
     callback elevate();
+    callback ignore(string);
 }
 
 // card + rise
@@ -124,8 +125,7 @@ component DiskCard inherits RiseCard {
             padding-top: 16px;
             spacing: 8px;
             VerticalLayout {
-                padding-top: 1px;
-                alignment: start;
+                alignment: center;
                 Ico {
                     size: 18px;
                     source: Icons.warning;
@@ -139,6 +139,15 @@ component DiskCard inherits RiseCard {
                 font-size: 14px;
                 font-weight: 500;
                 wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    variant: "ghost";
+                    text: @tr("Bỏ qua");
+                    clicked => { HealthState.ignore(root.d.key); }
+                }
             }
         }
     }
